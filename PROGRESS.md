@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M7 RESUMED — Windows Git fast-forward completed, local backup and stash preserved; Bun install, icon generation, native copy regression and TypeScript checks all passed on owner's PC. Android SDK repair, new APK rebuild and emulator confirmation still pending.
+**Current milestone:** M7 emulator Discover now connects to local API and renders signed-in navigation/category filters without the earlier connection exception (owner screenshot, 2026-12-07); local source checks passed. Age verification is unapproved; no available sessions in current Discover results. Launcher/first-run onboarding and native phone OTP E2E still unverified.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -27,10 +27,15 @@
 | Hosted web demo | **Vercel deployment READY** | https://tokea-demo.vercel.app · SSO protection enabled · browser routes not yet independently smoke-tested |
 | Production backend | **M7 sandbox OTP/login verified locally** | PostgreSQL 18, 13 migrations, API health ok; SMS received in AT sandbox and OTP verified to JWT; ageVerified=false. Not production |
 | Native push notifications | **M4 code verified, delivery unverified** | Explicit opt-in and Expo token registration, in-app inbox and native notification tap handling; push needs EAS ID, APNs/FCM credentials, real authentication and device testing |
-| Native iOS/Android | **Owner's local APK built before current icon update** | Android CMake/Ninja fixes achieved BUILD SUCCESSFUL, then user hit Gradle SDK location not found after config changes; corrected Android SDK path instructions supplied. New PNG assets require generation + prebuild + rebuild |
+| Native iOS/Android | **Emulator Discover + API smoke visually verified 2026-12-07** | Screen renders Tokea wordmark, category filters and tabs; previous `10.0.2.2:4400` ConnectException resolved once backend started. No current sessions; exact native APK/icon rebuild not evidenced |
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner's 2026-12-07 Android emulator screenshot confirms Discover rendered and local backend connection failure disappeared; live `/v1/sessions` screen produces empty-result state, not fetch failure. Account displays unverified-age browse guidance. Do not infer database is globally empty from this one result.
+- [ ] Next native visual QA: open Profile → **Verify my age** and inspect six ID/selfie instruction rows for literal `\\n`, consistent spacing and logo; **do not upload real ID/selfie during local testing** until privacy/security readiness.
+- [ ] If Discover still shows zero sessions, inspect local session data and account verification constraints; don't insert fake production sessions or bypass age approval.
+- [ ] Test signed-out welcome presentation, exact supplied launcher artwork in OS launcher (not just top-left brand mark), and full phone OTP on an Android device/emulator separately. Existing screenshots do not establish those.
 
 - [x] **RESUMED BY OWNER (2026-12-07):** Safely fast-forwarded feature branch to `63cfafa` after backing up edited files and icons and creating an unpopped stash. Original pause history retained below.
 - [x] Local tracked edits backed up to `C:\Users\promi\tokea-local-backup\resume-20261207-161755`; stash `tokea-resume-20261207-161755` retained as `stash@{0}` at the time. Fast-forward succeeded. Untracked `apps/mobile/bun.lock` and `services/api/bun.lock` remain; DO NOT stash pop or discard.
@@ -72,6 +77,10 @@
 - **Sandbox phone possession was verified** via owner's M7 local backend + Africa's Talking simulator (JWT issued, `ageVerified=false`). This is not production phone service or proof of age/identity/location; adult verification, production uploads, physical-device OTP and push delivery are unverified.
 - The **approved GitHub checked-in** preview (`src/components/tokea/`, `src/styles.css`) is the design source of truth; Lovable is historical and may not override it.
 - Draft privacy and terms effective date: **November 16, 2026**; no public support email yet.
+
+## VERIFIED EMULATOR DISCOVER — 2026-12-07
+
+Owner supplied a second Android emulator screenshot of **Discover** after starting/reconnecting the local API. Unlike the previous screenshot with `java.net.ConnectException ... /10.0.2.2:4400`, the new screenshot shows the normal browse state: Tokea paired-glass mark beside wordmark, Notifications, "Who's out nearby?", Host button, unverified-age browse warning, category pills, and bottom navigation. Discover renders `No sessions match this filter yet. You can create one.` for All, with no connection-error banner. This is **evidence that app/API requests are working well enough to render a normal response**, not proof that tables have no rows globally, nor proof of native OTP or full host flow. Signed-in token remains present (Discover screen would redirect to welcome otherwise). User has not yet shown Profile verification guidance, launcher on OS homescreen, or new APK build output. Next: tap Profile → Verify my age, review real bullet rows and test navigation **without uploading real identity images**. Preserve previously stashed local config. Do not start a new simulator/production auth flow merely to validate this screenshot.
 
 ## RESUMED — local Git recovery + successful source validation (2026-12-07)
 
@@ -142,6 +151,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Discover emulator/backend connection recovery visually confirmed
+- User screenshot shows native signed-in Discover with Tokea wordmark/mark, category filters and bottom tabs; prior emulator `10.0.2.2:4400` fetch exception no longer displayed. The empty sessions list renders its normal message.
+- Age gate remains unapproved; manual ID/selfie uploads are not validated and must not be attempted with real IDs during local experimentation. On-device icon launcher, signed-out welcome, and full native OTP remain pending.
+- This is a GitHub documentation-only update based on screenshot evidence; no API/database or local user files modified.
 
 ### 2026-12-07 — M7 Git synchronization recovered; local mobile checks all passed
 - Owner successfully backed up local tracked edits/icons, made a named Git stash, and fast-forwarded local feature branch to `63cfafa` with no manual deletion or force operations. Backup location `C:\Users\promi\tokea-local-backup\resume-20261207-161755`; stash preserved and not restored.
