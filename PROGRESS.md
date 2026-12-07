@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M7 OTP → Discover and notification consent confirmed by owner; inbox now clears unread badges on view, and staff age-review endpoints require linked, Google-verified identities. All six native/API/web checks passed on each of commits `7f106d7` and `618e71c` (2026-12-07). Local badge check and Google owner setup pending; real ID uploads remain disabled.
+**Current milestone:** M7 Google OAuth credentials and local Tokea owner role are now configured/prepared by owner (2026-12-07), following successful `admin:check` and one-time owner bootstrap. First Google sign-in, Google subject linkage and actual reviewer console authorization remain to be verified. Notification badge fix and restricted-reviewer tests passed CI. Real ID uploads still disabled.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,10 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] **Owner report 2026-12-07:** Safe readiness check returned local PostgreSQL READY, Google OAuth redirect READY, Google credentials PRESENT, local JWT signer READY, identity uploads OFF, owner initially not bootstrapped. One-time `bootstrap-owner.mjs` then returned **"Owner email prepared. Sign in using Google with the same email."** This confirms local owner role preparation, not Google subject linkage or end-to-end admin login. Do not store the personal owner email, OAuth secrets or tokens in this progress file.
+- [ ] **Immediate next test:** Restart existing local API so it reads new OAuth variables; on the same Windows PC open `http://127.0.0.1:4400/admin`, click **Sign in with your work account**, and use the same verified Google account chosen for bootstrap. If Google Cloud OAuth is in Testing status, verify that account is listed under test users. Successful browser login must display reviewer queue (possibly empty) and owner-only invite section. Re-run `bun --env-file=.env.local scripts/check-admin-readiness.mjs`; expect owner role PREPARED and owner Google login VERIFIED & LINKED. Never run owner bootstrap again.
+- [ ] After Google owner login passes, validate reviewer workflow with CI synthetic images on isolated disposable database; do not enable real uploads on the active `tokea_dev` instance or supply real ID/selfie until privacy, security, deletion auditing and independent always-on cleanup are operational.
 
 - [x] CI result (2026-12-07): both code commits `7f106d7` and `618e71c` passed six GitHub Actions checks each: native-foundation, API/PostgreSQL/synthetic age-review and reference web. This is not a completed Google admin login or Android badge retest.
 
@@ -163,6 +167,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**2026-12-07 NEWEST OWNER BOOTSTRAP RESULT:** Owner privately configured Google OAuth credentials in `.env.local`. Their local `check-admin-readiness.mjs` output showed all infrastructure ready, including Google credentials, but owner role initially not bootstrapped. Owner then executed `bun --env-file=.env.local scripts/bootstrap-owner.mjs` with their chosen verified Google email, and tool output was **"Owner email prepared. Sign in using Google with the same email."** Therefore a local owner role was inserted successfully, **but Google sign-in has not yet happened**, and `staff_google_identities.google_subject` remains unconfirmed. DO NOT bootstrap twice or print/retrieve/persist the email or secrets. Next: restart local API and visit `http://127.0.0.1:4400/admin` to sign in with the same Google account, then rerun readiness check and confirm owner Google login `VERIFIED & LINKED`. If redirect fails check consent test user and callback exact match. Real ID upload stays OFF. Google staff login and reviewer photo access need real on-device owner confirmation before declaring done.
+
+
 **2026-12-07 OWNER ACCOUNT SETUP STATUS:** Added `services/api/scripts/check-admin-readiness.mjs` (script alias `bun run admin:check`) that prints only safe config and owner-role statuses, and hardened one-time `scripts/bootstrap-owner.mjs` against nonlocal/non-Tokea databases and missing Google sign-in configuration. Detailed runbook in `services/api/README.md`. Actual verified Google owner email, OAuth client ID/secret, OIDC consent setup and staff browser login are still user-specific and **not configured by this GitHub update**. The owner must do those locally; do not invent email or secrets. Keep real ID uploads off. Once Google staff reviewer access is established, use only isolated synthetic photos to test submission, approval/rejection, encrypted deletion and host/join enforcement. Never modify other local PostgreSQL databases.
 
 
@@ -203,6 +210,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Owner configured local Google OAuth and bootstrapped first owner role
+- Owner's local status output reports Google OAuth credentials PRESENT, local PostgreSQL and signing READY, ID uploads OFF. One-time bootstrap printed "Owner email prepared. Sign in using Google with the same email." Local owner role now prepared.
+- No Google browser sign-in or subject linkage yet confirmed; no identity images captured. Next checkpoint: Google owner login at loopback admin URL and readiness output owner Google login VERIFIED & LINKED.
+- Documentation-only GitHub update; no change to user accounts, secrets or local database made by assistant.
 
 ### 2026-12-07 — CI verification of inbox and reviewer hardening
 - Both source commits `7f106d7` and `618e71c` passed all six native/API/web GitHub Actions checks each.
