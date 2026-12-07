@@ -1,17 +1,22 @@
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import { Stack, router } from "expo-router";
 import * as Notifications from "expo-notifications";
-import { listenForPushTap } from "@/push";
+import { listenForPushTap, syncPhoneNotificationPermissions } from "@/push";
 import { colors } from "@/theme";
 
 export default function RootLayout() {
   useEffect(() => {
     const sub = listenForPushTap(() => router.push("/notifications"));
+    // Detect permission changes made in the phone's Settings app.
+    const foreground = AppState.addEventListener("change", (state) => {
+      if (state === "active") void syncPhoneNotificationPermissions();
+    });
     // Handles tapping a notification when Tokea was closed.
     void Notifications.getLastNotificationResponseAsync().then((response) => {
       if (response) router.push("/notifications");
     });
-    return () => sub.remove();
+    return () => { sub.remove(); foreground.remove(); };
   }, []);
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>

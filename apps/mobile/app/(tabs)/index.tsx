@@ -8,6 +8,7 @@ import { Action, MessageBox, Pill, SessionCard } from "@/native-cards";
 import { CATEGORIES, listSessions, type Category, type NativeSession } from "@/sessions";
 import { fetchInbox, getAccessToken } from "@/api";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
+import { syncPhoneNotificationPermissions } from "@/push";
 
 export default function DiscoverScreen() {
   const [category,setCategory]=useState<Category|undefined>(undefined);
@@ -29,6 +30,8 @@ export default function DiscoverScreen() {
       if(!mounted)return;
       if(!t){setSignedIn(false);router.replace("/welcome");return;}
       setSignedIn(true);
+      // OS permission prompt is one-time; no in-profile enable switch.
+      void syncPhoneNotificationPermissions();
       void refresh();
       void fetchInbox().then(items=>{
         if(mounted)setUnreadCount(items.filter(item=>item.readAt===null).length);
@@ -44,9 +47,23 @@ export default function DiscoverScreen() {
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:48}}>
       <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:24,gap:12}}>
         <TokeaLogo size={27}/>
-        <Pressable onPress={()=>router.push("/notifications")} accessibilityRole="button" accessibilityLabel="Open notifications"
-          style={{borderColor:colors.border,borderWidth:1,borderRadius:30,minHeight:44,paddingHorizontal:12,justifyContent:"center"}}>
-          <Text style={{color:colors.text,fontSize:12}}>{`Notifications${unreadCount>0?` (${unreadCount} new)`:""}`}</Text>
+        <Pressable testID="tokea-notifications-button" onPress={()=>router.navigate("/notifications")}
+          accessibilityRole="button"
+          accessibilityLabel={unreadCount>0?`Notifications, ${unreadCount} unread`:"Open notifications"}
+          hitSlop={12}
+          android_ripple={{color:colors.border}}
+          style={({pressed})=>({
+            width:52,height:52,flexShrink:0,justifyContent:"center",alignItems:"center",
+            borderColor:colors.border,borderWidth:1,borderRadius:26,backgroundColor:colors.card,
+            opacity:pressed?0.72:1,
+          })}>
+          <Text style={{fontSize:23}}>🔔</Text>
+          {unreadCount>0?<View pointerEvents="none" style={{
+            position:"absolute",top:-5,right:-5,minWidth:21,height:21,borderRadius:11,
+            backgroundColor:colors.brand,alignItems:"center",justifyContent:"center",paddingHorizontal:4,
+          }}>
+            <Text style={{color:"#FFFFFF",fontSize:11,fontWeight:"700"}}>{unreadCount>9?"9+":unreadCount}</Text>
+          </View>:null}
         </Pressable>
       </View>
       <Heading title="Who's out nearby?" subtitle="Find your people. Share a drink at a public place." />

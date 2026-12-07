@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { displayCopy } from "../src/display-copy.ts";
+import { shouldAskNotificationPermission } from "../src/notification-policy.ts";
 
 assert.equal(displayCopy("First\\nSecond"),"First\nSecond");
 assert.equal(displayCopy("First\\r\\nSecond"),"First\nSecond");
@@ -29,4 +30,21 @@ const inbox=await readFile(new URL("../app/notifications.tsx",import.meta.url),"
 assert.ok(inbox.includes('item.route === "/profile"')&&inbox.includes('router.push("/(tabs)/profile")'),
   "Tapping the in-app age reminder must open Profile");
 
-console.log("Native display-copy, OTP landing and adult-only welcome checks passed.");
+assert.equal(shouldAskNotificationPermission("undetermined",true,false),true);
+assert.equal(shouldAskNotificationPermission("undetermined",true,true),false);
+assert.equal(shouldAskNotificationPermission("denied",true,false),false);
+assert.equal(shouldAskNotificationPermission("granted",true,false),false);
+assert.equal(shouldAskNotificationPermission("undetermined",false,false),false);
+const discover=await readFile(new URL("../app/(tabs)/index.tsx",import.meta.url),"utf8");
+assert.ok(discover.includes('testID="tokea-notifications-button"') &&
+  discover.includes('router.navigate("/notifications")') &&
+  discover.includes("hitSlop={12}"),"Discover must have a visible, tappable notification bell");
+const profileWithPermissions=await readFile(new URL("../app/(tabs)/profile.tsx",import.meta.url),"utf8");
+assert.ok(!profileWithPermissions.includes("Enable phone notifications"),
+  "Phone permissions should be managed by the OS prompt and settings, not a Profile button");
+const push=await readFile(new URL("../src/push.ts",import.meta.url),"utf8");
+assert.ok(push.includes("Notifications.requestPermissionsAsync()") &&
+  push.includes("syncPhoneNotificationPermissions") &&
+  push.includes('await SecureStore.setItemAsync(ASKED_KEY, "1")'),
+  "Request the standard OS permission once and remember a decline");
+console.log("Native copy, OTP landing, tappable inbox and OS notification policy checks passed.");

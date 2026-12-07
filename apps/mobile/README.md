@@ -36,6 +36,14 @@ The base `EXPO_PUBLIC_API_URL` should use HTTPS. For an **emulator only**, devel
 
 No remote app hosting, production database, EAS build or credentials were created.
 
+## Native notification consent and inbox (M7)
+
+- After successful OTP, users enter Discover. The top-right **bell** has a 52px native touch target and unread count, and opens the authenticated Notifications inbox (including the Profile → Verify my age reminder).
+- Tokea now offers the platform's **one-time OS notification permission** on the first authenticated Discover visit. If declined, the app does **not** repeatedly ask; users can turn on notifications later under the phone's Tokea app permissions. Foreground resume rechecks settings.
+- No "Enable phone notifications" button appears in Profile. The "See in-app notifications" link remains available regardless of OS permission: **in-app inbox notifications do not depend on phone OS permission**.
+- Device registration is attempted only after permission is granted **and** a real EAS project ID and HTTPS backend are configured. The current placeholder project ID and local HTTP emulator API mean actual phone push delivery is still **unavailable** until EAS FCM/APNs, server Expo access token and device delivery testing are completed.
+- Signed-out users are deregistered when a secure API connection permits; offline deregistration remains an operational edge case to address before production. Do not claim the OS permission prompt by itself proves that a push was delivered.
+
 ## User accounts and profile pictures
 
 The native sign-in screen takes a Kenyan mobile number beginning with `07`, `01` or `+254`. Africa's Talking sends an SMS code after the provider is securely configured. Phone verification alone does not unlock hosting or joining—ID plus selfie and an admin age-review decision are separate.

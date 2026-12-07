@@ -5,7 +5,6 @@ import { router, useFocusEffect } from "expo-router";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { Heading, Paper, Screen } from "@/ui";
 import { colors } from "@/theme";
-import { enablePhoneNotifications } from "@/push";
 import { Action, MessageBox } from "@/native-cards";
 import { currentUserId,signOut } from "@/phone-login";
 import { changeDisplayName,currentAvatarUri,loadPublicProfile,persistProfilePhoto,
@@ -13,8 +12,6 @@ import { changeDisplayName,currentAvatarUri,loadPublicProfile,persistProfilePhot
 import { PersonAvatar } from "@/person-avatar";
 
 export default function ProfileScreen(){
-  const [loading,setLoading]=useState(false);
-  const [enabled,setEnabled]=useState(false);
   const [verification,setVerification]=useState<VerificationStatus|null>(null);
   const [profile,setProfile]=useState<PublicProfile|null>(null);
   const [name,setName]=useState("");
@@ -67,14 +64,6 @@ export default function ProfileScreen(){
     }catch(e){Alert.alert("Couldn't save name",e instanceof Error?e.message:"Try again.");}
     finally{setBusy(false);}
   }
-  async function optIn(){
-    setLoading(true);
-    try{
-      await enablePhoneNotifications();setEnabled(true);
-      Alert.alert("Notifications enabled","Important Tokea updates can now appear on your phone.");
-    }catch(e){Alert.alert("Unable to enable notifications",e instanceof Error?e.message:"Please try again.");}
-    finally{setLoading(false);}
-  }
   return <Screen><ScrollView showsVerticalScrollIndicator={false}
     contentContainerStyle={{paddingBottom:55}}>
     <Heading title="My profile" subtitle="The way people get to know you on Tokea."/>
@@ -125,14 +114,6 @@ export default function ProfileScreen(){
         style={{minHeight:44,justifyContent:"center"}}>
         <Text style={{color:colors.muted,fontWeight:"600"}}>Privacy Policy</Text>
       </Pressable>
-    </Paper>
-    <Paper>
-      <Text style={{color:colors.text,fontSize:16,fontWeight:"600"}}>Phone notifications</Text>
-      <Text style={{color:colors.muted,lineHeight:21,marginVertical:11}}>
-        Receive updates when you're approved, invited, or have a new message. You can always see updates in Tokea too.
-      </Text>
-      <Action label={loading?"Enabling…":enabled?"Notifications enabled":"Enable phone notifications"}
-        disabled={loading||enabled} onPress={()=>void optIn()}/>
     </Paper>
     <Paper><Action label="See in-app notifications" secondary
       onPress={()=>router.push("/notifications")}/></Paper>

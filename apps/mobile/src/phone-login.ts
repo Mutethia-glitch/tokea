@@ -54,6 +54,12 @@ export async function refreshAccessToken(){
 export function currentUserId(){return SecureStore.getItemAsync(userKey);}
 export async function signOut(){
   const secret=await SecureStore.getItemAsync(refreshKey);
+  // Unregister this account's phone-push device before removing the auth token.
+  // Dynamic import avoids a static phone-login -> push -> api module cycle.
+  try {
+    const { unregisterPhonePushForSignOut } = await import("./push");
+    await unregisterPhonePushForSignOut();
+  } catch { /* Local sign-out must work without network access. */ }
   // Always clear local access, even without connectivity.
   await SecureStore.deleteItemAsync(accessKey);
   await SecureStore.deleteItemAsync(refreshKey);
