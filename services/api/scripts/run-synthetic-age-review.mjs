@@ -17,8 +17,9 @@ let liveURL;
 try{liveURL=new URL(process.env.DATABASE_URL);}catch{/* fail closed */}
 if(!liveURL||!["postgres:","postgresql:"].includes(liveURL.protocol)||
    !["localhost","127.0.0.1"].includes(liveURL.hostname)||
-   liveURL.pathname!=="/tokea_dev"){
-  console.error("Refusing to run: configure the local tokea_dev database in .env.local.");
+   !(liveURL.pathname==="/tokea_dev" ||
+     (process.env.CI==="true"&&liveURL.pathname==="/tokea_ci"))){
+  console.error("Refusing to run: use local tokea_dev, or tokea_ci inside CI only.");
   process.exit(1);
 }
 // Use the same PostgreSQL instance/credentials, but NEVER execute SQL on tokea_dev.

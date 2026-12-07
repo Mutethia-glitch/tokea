@@ -84,6 +84,8 @@ jobs:
         run: bun run cleanup:verification
       - name: Test API, reviews, database transactions and image expiry
         run: bun run test
+      - name: Run isolated synthetic DB create-test-drop harness (CI only)
+        run: bun scripts/run-synthetic-age-review.mjs
 
   native-foundation:
     runs-on: ubuntu-24.04
