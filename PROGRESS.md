@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M7 owner confirms notifications and phone consent working; added auto-read inbox on Notifications view and stronger Google-linked staff identity authorization for encrypted age-review documents (2026-12-07). Tests/CI and local owner Google setup pending; real ID uploads remain disabled.
+**Current milestone:** M7 OTP → Discover and notification consent confirmed by owner; inbox now clears unread badges on view, and staff age-review endpoints require linked, Google-verified identities. All six native/API/web checks passed on each of commits `7f106d7` and `618e71c` (2026-12-07). Local badge check and Google owner setup pending; real ID uploads remain disabled.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,8 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] CI result (2026-12-07): both code commits `7f106d7` and `618e71c` passed six GitHub Actions checks each: native-foundation, API/PostgreSQL/synthetic age-review and reference web. This is not a completed Google admin login or Android badge retest.
 
 - [x] Added secure local-only owner bootstrap guard, `admin:check` readiness utility and Google OAuth owner/reviewer configuration runbook to `services/api/README.md`. No owner email or credentials were supplied, so **no actual staff account has been created or logged in**.
 - [ ] Next owner action: configure local Google OAuth client ID/secret and redirect privately, check readiness, choose their real verified Google email, bootstrap only if no owner exists, test Google console at `http://127.0.0.1:4400/admin` with synthetic review fixtures. Real IDs remain forbidden until privacy, deletion and access auditing are validated.
@@ -201,6 +203,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — CI verification of inbox and reviewer hardening
+- Both source commits `7f106d7` and `618e71c` passed all six native/API/web GitHub Actions checks each.
+- Server-side account-isolated notification read-all and verified Google-linked reviewer policy passed integration tests using synthetic, isolated CI data; local Android UI and real owner account remain pending.
+
 
 ### 2026-12-07 — Add safe staff Google owner preparation and readiness checker
 - Created read-only admin readiness command reporting local DB, Google callback credentials, JWT signing and owner-role linkage without printing secrets/emails.
