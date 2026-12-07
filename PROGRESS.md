@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M9 isolated age-review runner validated in GitHub CI; on Windows owner found local app role lacks PostgreSQL CREATEDB (2026-12-07). Added admin-assisted scratch DB create/drop fallback without granting permanent privileges or touching tokea_dev; CI regression and owner retry pending. Real ID uploads OFF, Google owner linked.
+**Current milestone:** M9 Windows restricted PostgreSQL role workaround implemented; all six GitHub checks passed for commit `d07cda8` (2026-12-07), including non-CREATEDB app role using a one-shot PostgreSQL DBA to create and drop a new isolated synthetic test DB. User's Windows retry with their local DBA credentials pending. No changes to `tokea_dev`, Google owner, or real ID-upload flag.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,8 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] **CI green:** all six GitHub Actions native/API/web checks passed for `d07cda8`, including the CI step that creates a restricted non-CREATEDB PostgreSQL login, uses separate temporary DBA credentials to create an owned scratch database, migrates and runs synthetic verification tests, then drops the scratch DB. This validates the exact code-path needed for the owner's Windows error without modifying member data.
 
 - [x] Owner confirmed GitHub branch up to date but local isolated synthetic test stopped with `permission denied to create database`. No scratch DB was created and existing `tokea_dev` remained untouched. Root cause: app DB role has no CREATEDB privilege; not a verification-code defect.
 - [x] Added `TOKEA_TEST_ADMIN_PASSWORD` optional local-only DBA connection for scratch CREATE/DROP; scratch DB `OWNER` set to ordinary app DB role. Removed DBA and other real credentials from test-child environment. No global ALTER ROLE/GRANT, no app DB mutation, real ID uploads remain OFF. Documented secure PowerShell Read-Host credentials flow in `services/api/README.md`; never ask for password in chat.
@@ -268,6 +270,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Validate DBA-assisted isolated review runner
+- All six GitHub checks passed for code commit `d07cda8` including deliberately restricted PostgreSQL app role and separate DBA-assisted synthetic review create/migrate/test/drop. Owner Windows test still pending; their local PostgreSQL administrator password is required privately and never goes to chat.
 
 ### 2026-12-07 — Resolve Windows CREATEDB error without broadening app privileges
 - Owner local synthetic runner reported `permission denied to create database`; Git branch already current, no scratch or member DB writes completed.
