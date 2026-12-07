@@ -1,8 +1,8 @@
 # Tokea — Development Progress
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
-**Last updated:** 2026-11-20  
-**Current milestone:** M7 PAUSED at Windows local Git synchronization blocker. GitHub feature-branch native/API/web CI passes; local Android device revalidation and icon rebuild remain pending. **No code changes requested while paused.**
+**Last updated:** 2026-12-07  
+**Current milestone:** M7 RESUMED — Windows Git fast-forward completed, local backup and stash preserved; Bun install, icon generation, native copy regression and TypeScript checks all passed on owner's PC. Android SDK repair, new APK rebuild and emulator confirmation still pending.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,9 +32,11 @@
 
 ## Immediate next steps
 
-- [ ] **PAUSED BY OWNER (2026-11-20):** Safely reconcile Windows checkout with updated M7 feature branch before any build. See the `PAUSED — local Git synchronization` section and handover below. Do not discard local tracked/untracked files.
-- [ ] Once resumed, inspect incoming asset collision and protected local modifications; back them up, selectively stash tracked changes and fast-forward Git with no automatic stash pop.
-- [ ] After successful sync, repair local Android SDK path, regenerate icon resources, run native copy/type checks, and rebuild/review emulator launcher and UI. This has **not** happened on owner's latest checkout.
+- [x] **RESUMED BY OWNER (2026-12-07):** Safely fast-forwarded feature branch to `63cfafa` after backing up edited files and icons and creating an unpopped stash. Original pause history retained below.
+- [x] Local tracked edits backed up to `C:\Users\promi\tokea-local-backup\resume-20261207-161755`; stash `tokea-resume-20261207-161755` retained as `stash@{0}` at the time. Fast-forward succeeded. Untracked `apps/mobile/bun.lock` and `services/api/bun.lock` remain; DO NOT stash pop or discard.
+- [x] On 2026-12-07, owner ran `bun install` (added `sharp@0.35.6`), `bun run generate:icons`, `bun run test:copy`, and `bun run typecheck` under `apps/mobile`; all passed. Generated launcher assets have NOT yet been rebuilt into installed APK.
+- [ ] Repair local Android SDK location with `ANDROID_HOME`/`android/local.properties`; run Expo prebuild **without `--clean`** and Android Gradle `app:assembleDebug --no-daemon --max-workers=1`; install rebuilt APK on emulator.
+- [ ] Inspect launcher icon against owner-provided purple/white artwork, welcome layout/paired-glass logo, standalone `For adults 18+ only` notice, age-photo bullet rows, formatted API copy, and native Africa's Talking sandbox OTP to age review.
 
 - [x] Owner tested Africa's Talking sandbox OTP end-to-end via **M7** local API, with SMS delivered to simulator and JWT issued after verification (`ageVerified=false`).
 - [x] Owner reported **BUILD SUCCESSFUL** of Android debug APK and provided emulator screenshot of age screen, prior to these UI changes.
@@ -71,6 +73,18 @@
 - The **approved GitHub checked-in** preview (`src/components/tokea/`, `src/styles.css`) is the design source of truth; Lovable is historical and may not override it.
 - Draft privacy and terms effective date: **November 16, 2026**; no public support email yet.
 
+## RESUMED — local Git recovery + successful source validation (2026-12-07)
+
+**Newest confirmed owner evidence (supersedes the older PAUSED history below):**
+
+- Windows repo `C:\Users\promi\tokea`, feature branch `feat/kenya-otp-gmail-photos-push-local`. Owner's backup was created at `C:\Users\promi\tokea-local-backup\resume-20261207-161755`; tracked edits were stashed as `stash@{0}: tokea-resume-20261207-161755`. The script did **not** pop the stash or reset files. Git `pull --ff-only` succeeded, advancing local HEAD from `df617e2` to `63cfafa`, and reported local/remote feature branch synchronized. At that moment only two untracked lockfiles remained: `apps/mobile/bun.lock` and `services/api/bun.lock`. Generated `android/` and PNG assets are now ignored by repository rules, **not deleted**.
+- Owner then ran `cd apps/mobile; bun install; bun run generate:icons; bun run test:copy; bun run typecheck`. Each command succeeded. Bun 1.4.4 installed `sharp@0.35.6`, icon generation printed success, copy/adult-only welcome regressions passed, and `tsc --noEmit` completed without error.
+- **Still unverified:** Android SDK path fix on user's computer, the **new** Android Gradle build, APK installation/new launcher icon appearance, actual welcome/verification display, and native OTP sign-in (earlier sandbox OTP was proven via PowerShell only). GitHub CI previously passed but does not substitute for local emulator testing.
+- **Next action:** Fix local SDK: `$sdk="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_HOME=$sdk; $env:ANDROID_SDK_ROOT=$sdk`; verify `$sdk\platform-tools\adb.exe`, then write `sdk.dir=` plus `$sdk.Replace("\","/")` to ignored `apps/mobile/android/local.properties`. From `apps/mobile`, use `bunx expo prebuild --platform android --no-install` (NOT `--clean`); then reassert `local.properties`, and `cd android; .\gradlew.bat app:assembleDebug --no-daemon --max-workers=1 --console=plain -PreactNativeDevServerPort=8081 -PreactNativeArchitectures=x86_64`. Keep CMake 3.31.6 / Ninja 1.12.1 memory/path fixes and Java 17.
+- Install new debug APK with local `adb install -r`, launch emulator's Tokea icon, and start Metro `bunx expo start --dev-client --localhost -c`. Preserve private `.env.local` and check `http://127.0.0.1:4400/healthz` only if testing sandbox OTP.
+- **Git caution:** This new progress-only GitHub commit means owner may need one more simple `git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local` to refresh `PROGRESS.md`. Worktree was clean except untracked lock files after recovery; no tracked local edits should be overwritten. Do **not** pop historical stash or overwrite new `app.json` with old stashed configuration. Evaluate preserved diffs only when explicitly needed. No local passwords, IDs, tokens, or photos belong in Git.
+- Project remains native-only, 18+ Kenya, with approved GitHub preview as design authority. Original purple icon + two glasses, plus one-line-only adult notice. No live age verification, no public deployment or production SMS.
+
 ## PAUSED — local Git synchronization (2026-11-20)
 
 **Owner's explicit instruction:** Pause active Tokea development now; preserve all local work. This documentation-only update is made directly to the **M7 feature branch** so future AIs can resume. Do not attempt additional code, Gradle, deployment, or physical-device testing until owner asks to continue.
@@ -106,6 +120,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**NEWEST HANDOVER / 2026-12-07:** Development has resumed and the Git pull blocker is RESOLVED. Read `RESUMED — local Git recovery + successful source validation (2026-12-07)` above first. Do NOT follow any historical instructions that describe the checkout as still blocked or paused. Preserve `stash@{0}`, the external backup, and any untracked Bun lockfiles. Source tests and icon generation passed locally; next is SDK-path fix and on-device Android rebuild/QA. This is a GitHub-only status update; it does not alter the owner's Windows files.
+
+
 **MOST RECENT — PAUSED:** Read `PAUSED — local Git synchronization (2026-11-20)` above **before** following the historical handover. The owner specifically asked to stop building and document the blocker. The latest local status has four tracked edits + three untracked directories/filesets; Git pull is aborted. Older advice below to immediately pull or prebuild is **superseded** until the conflict is safely resolved. This is a GitHub-only documentation commit; it does not alter the owner's Windows files. Keep original local design, assets, files, branch, database and API secrets safe.
 
 
@@ -125,6 +142,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — M7 Git synchronization recovered; local mobile checks all passed
+- Owner successfully backed up local tracked edits/icons, made a named Git stash, and fast-forwarded local feature branch to `63cfafa` with no manual deletion or force operations. Backup location `C:\Users\promi\tokea-local-backup\resume-20261207-161755`; stash preserved and not restored.
+- Local `bun install` added sharp 0.35.6; icon generator, escaped-display-text/adult-only copy test, and TypeScript typecheck all passed.
+- New icon and UI are **NOT** yet validated on Android emulator; SDK path config, prebuild, low-memory Gradle build, APK install and UX/OTP test are next. No user runtime configuration was changed from GitHub.
 
 ### 2026-11-20 — Owner-requested pause and local pull blocker documented
 - No code, app assets or environment files were changed in this update. Recorded owner's exact Windows `git status -sb`, tracked edits, untracked `android/`, `assets/`, mobile/API Bun locks, and empty stash list.
