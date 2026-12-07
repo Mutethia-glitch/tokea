@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M9 Windows one-shot synthetic age review passed locally and removed scratch database (owner report, 2026-12-07). Preparing interactive localhost Google admin demonstration with two fabricated encrypted ID/selfie cases in a new disposable DB; live `tokea_dev` data and real upload flag remain unchanged. CI and owner interactive click-through pending.
+**Current milestone:** M9 Windows synthetic encrypted age review PASS and scratch DB removed (owner-confirmed, 2026-12-07). Interactive Google-admin Approve/Decline sandbox implemented; all six GitHub native/API/web checks passed for code commit `1e16351`, including fabricated-ID queue, review, dual decisions, photo decryption/deletion and scratch cleanup in CI. Owner browser click-through pending. Live `tokea_dev`, Google owner role and real ID-upload flag unchanged.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Code commit `1e16351` passed **all six GitHub Actions jobs**, including CI execution of `run-interactive-review-demo.mjs --smoke-test` using isolated PostgreSQL and fake photo fixtures. Synthetic owner/reviewer queue, two final outcomes, age status and encrypted photo deletion passed. **Browser Google OAuth click-through not yet run on owner's PC**, and CI didn't access the owner's data.
+- [ ] Owner interactive dashboard QA: stop ordinary port-4400 Tokea API, pull branch, privately enter prior verified Google owner email and PostgreSQL DBA password via documented PowerShell, run `bun --env-file=.env.local scripts/run-interactive-review-demo.mjs`, sign in at local `/admin`, Approve labeled synthetic case and Decline other with reason, watch PASS, Ctrl+C to clean scratch DB/files. Restart real API afterward. Never change real `VERIFICATION_UPLOADS_ENABLED=false`.
 
 - [x] **Owner confirmed Windows synthetic runner PASS**: "PASS: synthetic review, permission boundaries, expiry and private-photo deletion." Followed by "Removed the temporary test database." This validates local CRUD/expiry/case tests while preserving original Tokea DB.
 - [x] Added `services/api/scripts/run-interactive-review-demo.mjs` for the *next step*: stop normal API, temporarily run real localhost Google staff console on port 4400 connected only to a newly created random `tokea_review_demo_<hex>` scratch database. It seeds two distinct **synthetic** pending users and encrypted generated photos (no real ID), and polls approval/decline/verified-age/deletion outcomes. Cleanup on Ctrl+C closes child server, drops only created database, deletes temporary images. Original Google OAuth client/owner email used only for browser sign-in, with no real owner record copied. CI smoke test added; **not validated on owner's Windows yet**.
@@ -277,6 +280,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Interactive synthetic reviewer harness verified in CI
+- All six GitHub workflow jobs green on `1e16351`. The API smoke runner created a random local PostgreSQL database, seeded synthetic images, queried real owner-only review queue, decrypted fake ID, approved one, declined another, asserted only approved user became age-verified, confirmed encrypted photos deleted, and dropped scratch DB.
+- Real owner's browser Google OAuth and button clicks remain pending; do not conflate CI simulated calls with UI sign-in success.
 
 ### 2026-12-07 — Windows synthetic review green; prepare interactive reviewer GUI demo
 - User's local synthetic age-review suite passed and removed the temporary database. Prior CREATEDB permission issue resolved without changing normal app DB privileges.
