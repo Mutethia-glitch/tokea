@@ -73,3 +73,26 @@ export function EmptyState({title,description,icon="sparkles-outline",action,onP
     </Pressable>:null}
   </View>;
 }
+
+/** Readable age gate that always navigates to the Profile verification entry point. */
+export function GateCard({title,description,onPress}:{
+  title:string;description:string;onPress:()=>void;
+}){
+  return <View style={{borderRadius:23,borderWidth:1,borderColor:"#E5D9F8",
+    backgroundColor:colors.brandPale,padding:21,marginBottom:17}}>
+    <View style={{height:46,width:46,borderRadius:15,alignItems:"center",justifyContent:"center",
+      backgroundColor:colors.card,marginBottom:15}}>
+      <Ionicons name="shield-checkmark-outline" color={colors.brand} size={24}/>
+    </View>
+    <Text style={{fontSize:18,fontWeight:"800",letterSpacing:-.45,color:colors.ink}}>{title}</Text>
+    <Text style={{fontSize:13,color:colors.muted,lineHeight:21,marginTop:8,marginBottom:17}}>
+      {description}
+    </Text>
+    <Pressable accessibilityRole="button" onPress={onPress}
+      style={{backgroundColor:colors.brand,borderRadius:13,minHeight:45,paddingHorizontal:14,
+        alignItems:"center",justifyContent:"center",flexDirection:"row",gap:8}}>
+      <Text style={{fontSize:13,color:"#FFFFFF",fontWeight:"800"}}>Go to my profile</Text>
+      <Ionicons name="arrow-forward" size={16} color="#FFFFFF"/>
+    </Pressable>
+  </View>;
+}

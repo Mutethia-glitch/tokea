@@ -25,7 +25,7 @@ export default function RootLayout() {
       <Stack.Screen name="sign-in" options={{headerShown:false}}/>
       <Stack.Screen name="verification" options={{ headerShown:false }}/>
       <Stack.Screen name="privacy" options={{ headerShown:false }}/>
-      <Stack.Screen name="notifications" options={{ headerShown: true, title: "Notifications", headerTintColor: colors.brand }} />
+      <Stack.Screen name="notifications" options={{ headerShown: false }} />
     </Stack>
   );
 }
