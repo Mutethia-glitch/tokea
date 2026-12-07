@@ -24,6 +24,15 @@ export function identityDirectory(raw=process.env.VERIFICATION_PHOTO_DIR):string
   return dir;
 }
 export async function validateIdentityDirectory(dir:string,create=false):Promise<boolean>{
+  // A historical explicitly empty setting used the API working directory.
+  // Do not silently abandon any old UUID-named encrypted files there.
+  if(process.env.VERIFICATION_PHOTO_DIR!==undefined&&!process.env.VERIFICATION_PHOTO_DIR.trim()&&normal(dir)===normal(dedicated)){
+    for(const old of new Set([api,process.cwd()])){
+      const entries=await readdir(old);
+      if(entries.some(name=>name.endsWith(".enc")&&identityFileId.test(name.slice(0,-4))))
+        throw Error("Legacy identity storage requires operator review before using the dedicated folder.");
+    }
+  }
   // Check the nearest existing ancestor before creating anything through a link.
   let ancestor=dir;
   while(true){

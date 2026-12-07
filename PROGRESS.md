@@ -32,6 +32,8 @@
 
 ## Immediate next steps
 
+- [x] Adjusted synthetic offline/recovery test fixtures to use the newly enforced private POSIX modes (0700 directory/0600 files); added legacy blank-folder guard that refuses switching if UUID-named encrypted files remain in the former API working directory. No actual data moved.
+
 - [x] M11 phase 2 source: versioned AES-GCM envelopes authenticate the photo UUID; legacy files remain readable. Strict key format and distinct write keys, private path isolation, link/hardlink refusal, POSIX owner/mode checks, bounded reads and synthetic crypto/filesystem regression. Read-only local configuration command and storage/key lifecycle runbook added. No key changed, no data moved, no real uploads enabled.
 - [ ] Verify new CI, then owner pulls with intake disabled, runs read-only storage check, rebuilds API, checks cleanup heartbeat and health. Windows ACL/mount identity and production secret manager/rotation/recovery remain separate unverified launch gates.
 

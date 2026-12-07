@@ -28,13 +28,13 @@ function run(...args){
 async function photo(id){
   const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key,iv);
   const bytes=Buffer.concat([cipher.update("synthetic only"),cipher.final()]);
-  await writeFile(join(folder,id+".enc"),Buffer.concat([iv,cipher.getAuthTag(),bytes]));
+  await writeFile(join(folder,id+".enc"),Buffer.concat([iv,cipher.getAuthTag(),bytes]),{mode:0o600});
 }
 const state=async()=>JSON.parse(await readFile(join(statusDir,"status.json"),"utf8"));
 let connected=false;
 try{
   await db.connect();connected=true;
-  await mkdir(folder);
+  await mkdir(folder,{mode:0o700});
   for(const u of users)await db.query("INSERT INTO users(id,display_name) VALUES($1,'Synthetic cleanup fixture')",[u]);
   for(const id of [expired,active,orphan])await photo(id);
   const old=new Date(Date.now()-20*60*1000);await utimes(join(folder,orphan+".enc"),old,old);
