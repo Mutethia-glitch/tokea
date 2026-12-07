@@ -32,6 +32,9 @@
 
 ## Immediate next steps
 
+- [x] Added secure local-only owner bootstrap guard, `admin:check` readiness utility and Google OAuth owner/reviewer configuration runbook to `services/api/README.md`. No owner email or credentials were supplied, so **no actual staff account has been created or logged in**.
+- [ ] Next owner action: configure local Google OAuth client ID/secret and redirect privately, check readiness, choose their real verified Google email, bootstrap only if no owner exists, test Google console at `http://127.0.0.1:4400/admin` with synthetic review fixtures. Real IDs remain forbidden until privacy, deletion and access auditing are validated.
+
 - [x] Auto-acknowledge existing unread notifications upon opening Notifications using account-scoped PATCH /v1/notifications/read-all. Discover reloads the unread count on return; newly arrived notices remain unread.
 - [x] Age-document reviewers now require Google-verified email claim, a matching linked Google subject, and owner/reviewer membership; phone-only OTP never grants admin rights. Updated synthetic reviewer and inbox isolation tests.
 - [ ] Apply latest backend, local tests, CI and emulator validation; confirm bell clears after the user views Notifications.
@@ -158,6 +161,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**2026-12-07 OWNER ACCOUNT SETUP STATUS:** Added `services/api/scripts/check-admin-readiness.mjs` (script alias `bun run admin:check`) that prints only safe config and owner-role statuses, and hardened one-time `scripts/bootstrap-owner.mjs` against nonlocal/non-Tokea databases and missing Google sign-in configuration. Detailed runbook in `services/api/README.md`. Actual verified Google owner email, OAuth client ID/secret, OIDC consent setup and staff browser login are still user-specific and **not configured by this GitHub update**. The owner must do those locally; do not invent email or secrets. Keep real ID uploads off. Once Google staff reviewer access is established, use only isolated synthetic photos to test submission, approval/rejection, encrypted deletion and host/join enforcement. Never modify other local PostgreSQL databases.
+
+
 **LATEST 2026-12-07:** Owner confirms OTP, bell navigation and OS permission UX are good; wants bell badge cleared on viewing inbox and secure owner/admin age-review work. Implemented authenticated PATCH /v1/notifications/read-all, native focus-based acknowledge, and owner-only per-user status refresh on Discover. Tightened requireAdmin to demand verified Google email, matching staff_google_identities google_subject, and admin_memberships role, preventing phone-only JWT access even with misassigned role. Added synthetic server tests. Real Google client/owner email is NOT provided, owner is NOT created. Verification uploads remain disabled; do not collect real identity images until legal/private-storage/cleanup review. CI and emulator evidence not yet established; next steps are secure owner bootstrap and local synthetic review testing.
 
 
@@ -195,6 +201,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Add safe staff Google owner preparation and readiness checker
+- Created read-only admin readiness command reporting local DB, Google callback credentials, JWT signing and owner-role linkage without printing secrets/emails.
+- Restricted one-time owner bootstrap to local Tokea databases with configured Google OIDC and local signed authentication; no automatic owner created.
+- Documented Google Cloud OAuth redirect, owner onboarding, role-gated reviewer invitations and synthetic age-review testing. Identity uploads still disabled pending privacy/security checks.
 
 ### 2026-12-07 — Clear read notifications badge and lock reviewer access to Google identities
 - On opening Notifications, member-scoped read-all endpoint clears existing unread records; future arrivals remain unread. New integration test checks tenant isolation and signed-in requirement.

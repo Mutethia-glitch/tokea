@@ -81,3 +81,17 @@ Use `bun run identity:keygen` to generate an untracked RSA signing key in `servi
 Gmail staff invites use `smtp.gmail.com` with TLS and a dedicated account's app password if available. A Google OAuth client is separately needed for staff sign-in; Gmail SMTP credentials alone do not authenticate administrators. Configure the Google Client ID/Secret and loopback redirect URI, then use `bun run admin:bootstrap -- YOUR_VERIFIED_GOOGLE_EMAIL` once to prepare the owner. Invitations are single-use and role-gated.
 
 Persistent profile photos use `PROFILE_PHOTOS_ENABLED`, `PROFILE_PHOTO_DIR`, and a separate 32-byte `PROFILE_PHOTO_KEY_BASE64`. They are encrypted independently of temporary ID/selfie photos. Do not enable real profile uploads until backup, retention, privacy controls and access are reviewed.
+
+## Secure Google owner account and age-review staff console (M7 local setup)
+
+The reviewer workspace already exists at `http://127.0.0.1:4400/admin`. Only verified Google users whose Google subject is linked to an explicit `owner` or `reviewer` membership can view encrypted documents or approve/decline submissions. A phone OTP token never authorizes reviewer access. Do not use a shared admin password or paste JWTs into the panel.
+
+1. On Google Cloud, create an OAuth **Web Application** and set authorized redirect URI **exactly** to `http://127.0.0.1:4400/admin`. Authorize the intended Google account as a test user if the OAuth app is in test mode.
+2. In your untracked `services/api/.env.local`, privately set `ADMIN_OIDC_CLIENT_ID`, `ADMIN_OIDC_CLIENT_SECRET` and `ADMIN_OIDC_REDIRECT_URI=http://127.0.0.1:4400/admin`. Use your existing local `OTP_AUTH_ENABLED=true`, `AUTH_PRIVATE_KEY_FILE` and Tokea PostgreSQL connection. Never commit or paste these secrets.
+3. On Windows: `cd "$HOME\tokea\services\api"` then `bun --env-file=.env.local scripts/check-admin-readiness.mjs`. This prints *statuses only*, not credentials or staff email.
+4. If no owner is already bootstrapped, run `bun --env-file=.env.local scripts/bootstrap-owner.mjs YOUR_VERIFIED_GOOGLE_EMAIL` using the real Google email chosen by the owner. One owner maximum. The command refuses nonlocal or non-Tokea databases. Do **not** run it on the unrelated SentinelX databases.
+5. Rebuild/restart the existing local API and visit `http://127.0.0.1:4400/admin` in a browser on the same PC. Choose **Sign in with your work account** using that email. This establishes the Google subject link; `admin:check` then reports owner linked.
+6. The owner can invite further reviewers by email if SMTP is configured. A reviewer must sign in with the same verified Google email and accept a single-use invitation expiring after 48 hours. Reviewer privileges cannot invite other staff.
+7. Identity-photo collection must stay **disabled** (`VERIFICATION_UPLOADS_ENABLED=false`) until privacy/legal checks, secure reviewer audit, private encrypted folder, an always-on deletion worker and retention verification are ready. CI integration tests already generate synthetic ID/selfie-shaped image fixtures in an isolated disposable PostgreSQL DB; never run these tests against the active `tokea_dev` database or submit a real ID while experimenting.
+
+**Mobile notifications:** Viewing the inbox sends authenticated `PATCH /v1/notifications/read-all` and clears the Discover badge for messages already received. New messages remain unread. This works independently of OS push permission.
