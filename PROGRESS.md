@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M8 consumer React Native UI overhaul implemented across welcome, OTP, Discover, Requests, Chats, Profile, inbox, Host, session detail, age-verification and privacy (2026-12-07). CI and on-emulator visual QA still pending on final patch; existing real OTP, inbox, 18+ checks, Google admin, encrypted photo security remain unchanged. Separate Lovable design concept generated, but Lovable workspace ran out of credits. Real identity-photo uploads remain OFF.
+**Current milestone:** M8 premium React Native UI redesign implemented across all primary Tokea member screens (2026-12-07). All six GitHub native/API/web checks passed for final code + design regression commit `77c3b71`; owner Android emulator visual QA and `bun install` pending. Separate Lovable design-only prototype generated but exhausted workspace credits, no production use. Prior OTP, 18+ gate, inbox and Google owner staff approval security preserved; real ID uploads remain OFF.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -15,7 +15,7 @@
 | Area | Status | Notes |
 | --- | --- | --- |
 | Blueprint and scope | Reviewed | Adults-only Kenya social discovery; no dating, alcohol commerce, payments, or AI matching |
-| Visual design | Approved | Authoritative design is GitHub checked-in preview (not historical Lovable prototype); preserve typography, paired-glass icon, purple CTA, padding and card spacing. Welcome age card must contain only `For adults 18+ only` |
+| Visual design | **M8 native redesign code + CI passed; owner emulator approval pending** | React Native/Expo implementation is authoritative. Original paired-glasses logo, purple palette, one-line adult age card and all real app behaviors preserved; Lovable is a separate optional, fictional-data concept only |
 | Discover + filters | **M3 verified** | 14 drink categories including Muratina and spirits; grouped hosting/filter controls, themed card banners and mobile browser checks passed |
 | Onboarding + profile | **Age-verification screen visually accepted by owner on emulator (2026-12-07)** | Owner confirmed screen is fine after UI fixes; no claim about actual ID review, photo upload, or age approval. First-run welcome and OS launcher icon still need device checks |
 | Host/create session | **M5 native + API source tested** | Real signed-JWT host endpoint and native form; account provider not yet configured |
@@ -26,11 +26,14 @@
 | React web build | **Verified in CI** | Bun install, TypeScript, Vite/Nitro production build and 16 Vitest tests passed in GitHub Actions run #8 (2026-11-17) |
 | Hosted web demo | **Vercel deployment READY** | https://tokea-demo.vercel.app · SSO protection enabled · browser routes not yet independently smoke-tested |
 | Production backend | **M7 sandbox OTP/login verified locally** | PostgreSQL 18, 13 migrations, API health ok; SMS received in AT sandbox and OTP verified to JWT; ageVerified=false. Not production |
-| Native push notifications | **M4 code verified, delivery unverified** | Explicit opt-in and Expo token registration, in-app inbox and native notification tap handling; push needs EAS ID, APNs/FCM credentials, real authentication and device testing |
-| Native iOS/Android | **Emulator Discover + API smoke visually verified 2026-12-07** | Screen renders Tokea wordmark, category filters and tabs; previous `10.0.2.2:4400` ConnectException resolved once backend started. No current sessions; exact native APK/icon rebuild not evidenced |
+| Native push notifications | **In-app UI and OS consent implemented; OS delivery unverified** | One-time native OS permission prompt, in-app inbox opens Profile age reminder, read-all clears bell. Push delivery still needs EAS ID, APNs/FCM, secure backend and device test |
+| Native iOS/Android | **M8 redesign source checks passed; recheck on owner's emulator** | Redesigned Discover, Profile, Requests, Chats, Notifications, welcome/login, Host, session, manual age-review and privacy screens. Requires `bun install` for Ionicons + Expo font, Metro restart, screen screenshots and owner visual acceptance |
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Final M8 code/regression commit `77c3b71` passed **all six** GitHub Actions jobs (native-foundation, api-foundation, build-and-test across both runs) on 2026-12-07. Source-level UI tests passed, not a visual emulator screenshot or physical push test.
+- [ ] Owner pull branch, `cd apps/mobile`, run `bun install`, `bun run test:copy`, `bun run typecheck`, then restart Expo Metro using `bunx expo start --dev-client --localhost -c` (API still running). If dynamic icon font fails because old APK lacks native ExpoFont, do a safe native rebuild without deleting Android project or stash. Send Discover/Profile emulator screenshots for visual review and fine-tuning.
 
 - [x] Owner approved the professional Trust & Safety *admin* UI and requested a similarly professional, easy-to-use **consumer mobile** UI before continuing with age-review functional testing. Completed M8 native code redesign: new design tokens, icon-based tab nav, premium Discover hero/session cards, OTP and welcome, Profile, Requests, Chats and private thread, inbox, Host, meetup detail and age verification/privacy. Existing API/data/auth permissions unchanged.
 - [x] Created Lovable sandbox `fe9b6fa2-db40-4266-b91e-32d8324444b1` as interactive design reference, not production. Generated 25 changed files, but agent stopped with **out_of_credits/needs_attention**; preview availability and complete cross-screen QA unconfirmed.
@@ -228,6 +231,12 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Final M8 mobile UI CI green
+- On code/design handover commit `77c3b71`, all six GitHub jobs passed: native React Native typecheck/critical-copy UI tests, PostgreSQL/API integration and browser design tests. This is code validation; no owner's Android screenshots of redesigned UI have been received.
+- React Native mobile code, not the Lovable prototype, is the product source of truth. Lovable generated a fictional-data click-through but exhausted free workspace credits; the preview may require further build work.
+- Next action is `bun install` then emulator QA. After owner visual approval, resume synthetic age-review testing on segregated DB. Real ID uploads remain disabled.
+
 
 ### 2026-12-07 — Complete M8 native consumer UI and design handover
 - Full premium native screen/design component sweep: font-safe icon navigation, Discover/meetup cards, empty states, onboarding and 6-digit OTP, Profile age gate, request/chat status, private messages, hosting form, meetup details, review guidance and policy.
