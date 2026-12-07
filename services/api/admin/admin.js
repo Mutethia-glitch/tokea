@@ -47,6 +47,8 @@ async function beginLogin(){
 function signOut(){
   cleanupImages();token="";selected="";sessionStorage.removeItem("tokea_staff_oauth");
   $("workspace").hidden=true;$("sign-in").hidden=false;
+  $("staff-navigation").hidden=true;$("sign-out").hidden=true;$("role-chip").hidden=true;
+  $("team-nav").hidden=true;$("invite-section").hidden=true;
 }
 async function loadQueue(){
   $("state").textContent="Loading applications…";
@@ -55,15 +57,25 @@ async function loadQueue(){
     cleanupImages();$("review").hidden=true;selected="";
   }
   $("queue").replaceChildren();
-  $("state").textContent=data.submissions.length?
-    data.submissions.length+" application(s) waiting for review.":"No applications waiting. You're all caught up!";
+  const total=data.submissions.length;
+  $("pending-count").textContent=String(total);
+  $("queue-count").textContent=total===1?"1 pending":total+" pending";
+  $("queue-empty").hidden=total>0;
+  $("last-updated").textContent="Last updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  $("state").textContent="";
   for(const item of data.submissions){
-    const card=document.createElement("div");card.className="card";
-    const left=document.createElement("div");
+    const card=document.createElement("article");card.className="application-row";
+    const person=document.createElement("div");person.className="application-person";
+    const avatar=document.createElement("div");avatar.className="application-avatar";
+    avatar.setAttribute("aria-hidden","true");
+    avatar.textContent=(item.displayName||"Member").trim().slice(0,2).toUpperCase();
+    const details=document.createElement("div");details.className="application-meta";
     const name=document.createElement("strong");name.textContent=item.displayName;
-    const date=document.createElement("p");date.textContent="Received "+new Date(item.submittedAt).toLocaleString();
-    left.append(name,date);card.append(left);
-    const btn=document.createElement("button");btn.textContent="Review photos";
+    const date=document.createElement("p");
+    date.textContent="Submitted "+new Date(item.submittedAt).toLocaleString();
+    details.append(name,date);person.append(avatar,details);card.append(person);
+    const btn=document.createElement("button");btn.type="button";
+    btn.className="button button-outline";btn.textContent="Review application";
     btn.onclick=()=>openReview(item).catch(e=>$("state").textContent=e.message);
     card.append(btn);$("queue").append(card);
   }
@@ -94,8 +106,8 @@ async function decide(decision){
     await api("/v1/admin/verifications/"+selected+"/decision","POST",
       decision==="declined"?{decision,reason}:{decision});
     cleanupImages();$("review").hidden=true;selected="";
-    $("state").textContent=decision==="verified"?"Age approved. Applicant notified.":"Application declined. Applicant notified.";
     await loadQueue();
+    $("state").textContent=decision==="verified"?"Age approved. Applicant notified.":"Application declined. Applicant notified.";
   }catch(e){$("review-error").textContent=e.message;}
   finally{for(const id of ["approve","decline"])$(id).disabled=false;}
 }
@@ -105,9 +117,18 @@ async function afterLogin(){
     currentInvitation="";sessionStorage.removeItem("tokea_staff_invite");
   }
   await loadQueue();$("sign-in").hidden=true;$("workspace").hidden=false;
+  $("staff-navigation").hidden=false;$("sign-out").hidden=false;$("role-chip").hidden=false;
   // Owner-only invitation capabilities are determined by the API.
-  try{const role=await api("/v1/admin/me");$("invite-section").hidden=role.role!=="owner";}
-  catch{$("invite-section").hidden=true;}
+  try{
+    const role=await api("/v1/admin/me");
+    const isOwner=role.role==="owner";
+    $("role-chip").textContent=isOwner?"Owner":"Reviewer";
+    $("stat-role").textContent=isOwner?"Owner":"Reviewer";
+    $("invite-section").hidden=!isOwner;$("team-nav").hidden=!isOwner;
+  }catch{
+    $("invite-section").hidden=true;$("team-nav").hidden=true;
+    $("role-chip").textContent="Reviewer";$("stat-role").textContent="Reviewer";
+  }
 }
 async function returnFromLogin(){
   const search=new URLSearchParams(location.search),code=search.get("code"),state=search.get("state");

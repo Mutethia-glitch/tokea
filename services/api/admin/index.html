@@ -1,34 +1,211 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tokea · Verification Team</title>
-<link rel="stylesheet" href="/admin/admin.css"><script src="/admin/admin.js" defer></script>
-</head><body><main>
-<header><div class="wordmark">tokea <span>team</span></div><p>Age verification</p></header>
-<section class="panel" id="sign-in">
-  <h1>Welcome, Tokea team</h1>
-  <p>Sign in to review age-verification requests. Only invited staff members can access identity photos.</p>
-  <button id="connect">Sign in with your work account</button>
-  <p class="error" id="sign-error" role="alert"></p>
-</section>
-<section id="workspace" hidden>
-  <div class="toolbar"><h1>Waiting for review</h1><div><button class="secondary" id="refresh">Refresh list</button><button class="secondary" id="sign-out">Sign out</button></div></div>
-  <p>Review applications in order. Check the person's age on their ID and compare the photo with their selfie.</p>
-  <p id="state" aria-live="polite"></p>
-  <div id="queue"></div>
-  <section class="panel" id="review" hidden>
-    <h2 id="review-title">Review application</h2>
-    <div class="photos"><div><h3>ID photo</h3><img id="id-image" alt="Submitted identity document"></div><div><h3>Selfie</h3><img id="selfie-image" alt="Submitted selfie photograph"></div></div>
-    <p>Approve only when the ID is legible, shows a birth date confirming age 18+, and appears to match the selfie. Otherwise decline and explain why.</p>
-    <label for="reason">Reason for decline (only needed if declining)</label><textarea id="reason" rows="2" placeholder="For example: the date of birth isn't clear. Please retake the ID photo."></textarea>
-    <div class="actions"><button id="approve">Approve age</button><button class="secondary" id="decline">Decline application</button><button class="secondary" id="close">Back to list</button></div>
-    <p class="error" id="review-error" role="alert"></p>
-  </section>
-  <section class="panel" id="invite-section" hidden>
-    <h2>Invite a team member</h2><p>Send an invitation to a trusted reviewer. Every reviewer has a separate account.</p>
-    <label for="invite-email">Work email address</label><input id="invite-email" type="email" placeholder="name@company.com" autocomplete="email">
-    <button id="send-invite">Send invitation</button><p id="invite-state" aria-live="polite"></p>
-  </section>
-  <p class="muted">Identity photos are private. Never screenshot, save or share them. Each case can be decided only once.</p>
-</section>
-</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Tokea — Trust &amp; Safety</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Staff workspace">
+    <a class="brand" href="#overview" aria-label="Tokea team home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 7h12l-1.5 15a5 5 0 0 1-9.5 0L5 7Z"/><path d="M23 7h12l-1.5 15a5 5 0 0 1-9.5 0L23 7Z"/>
+          <path d="M11 27v6m-5 0h10m13-6v6m-5 0h10"/>
+        </svg>
+      </span>
+      <span class="brand-name">tokea<span class="brand-team">team</span></span>
+    </a>
+    <div class="sidebar-divider"></div>
+    <div class="workspace-label">
+      <span class="label-dot" aria-hidden="true"></span>
+      TRUST &amp; SAFETY
+    </div>
+    <nav id="staff-navigation" class="side-nav" aria-label="Workspace navigation" hidden>
+      <a class="nav-item active" href="#overview" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Overview
+      </a>
+      <a class="nav-item" href="#queue-section">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2"/></svg>
+        Review queue
+      </a>
+      <a class="nav-item" href="#invite-section" id="team-nav" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8h5m-2.5-2.5v5"/></svg>
+        Team access
+      </a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-security">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <span><strong>Restricted workspace</strong><small>Authorized reviewers only</small></span>
+      </div>
+      <div class="environment"><span class="environment-dot" aria-hidden="true"></span> LOCAL WORKSPACE</div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="breadcrumbs"><span>Operations</span><span class="crumb-separator">/</span><strong>Age verification</strong></div>
+      <div class="topbar-right">
+        <span class="local-pill"><span class="local-pill-dot" aria-hidden="true"></span> Private admin</span>
+        <span id="role-chip" class="role-chip" hidden>Reviewer</span>
+        <button id="sign-out" class="button button-text" type="button" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <section id="sign-in" class="login-wrap" aria-labelledby="login-title">
+        <div class="login-panel">
+          <div class="login-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4.5 5v6.3c0 5.2 3.4 8.4 7.5 10.7 4.1-2.3 7.5-5.5 7.5-10.7V5L12 2Z"/><path d="m9 12 2.1 2.1L15.5 10"/></svg>
+          </div>
+          <p class="eyebrow">STAFF ACCESS</p>
+          <h1 id="login-title">Welcome to Tokea Team</h1>
+          <p class="lead">Review identity submissions and manage age approvals in a private workspace.</p>
+          <button id="connect" class="button button-primary login-button" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.35 12.24c0-.75-.07-1.47-.19-2.17H12v4.11h5.24a4.49 4.49 0 0 1-1.96 2.94v2.44h3.18c1.86-1.71 2.89-4.23 2.89-7.32Z"/><path fill="#fff" d="M12 22c2.65 0 4.87-.88 6.49-2.39l-3.18-2.44c-.88.59-2 .94-3.31.94-2.54 0-4.7-1.72-5.48-4.03H3.25v2.51A10 10 0 0 0 12 22Z"/><path fill="#fff" d="M6.52 14.08A6 6 0 0 1 6.21 12c0-.72.12-1.42.31-2.08V7.41H3.25A10 10 0 0 0 2 12c0 1.61.39 3.14 1.25 4.59l3.27-2.51Z"/><path fill="#fff" d="M12 5.89c1.44 0 2.72.5 3.74 1.46l2.8-2.8A9.8 9.8 0 0 0 12 2a10 10 0 0 0-8.75 5.41l3.27 2.51c.78-2.31 2.94-4.03 5.48-4.03Z"/></svg>
+            Sign in with your work account
+          </button>
+          <p id="sign-error" class="form-error" role="alert"></p>
+          <div class="login-divider"></div>
+          <p class="login-note">Google-verified staff accounts only. Access to private identity photos is restricted and logged by review decision.</p>
+        </div>
+      </section>
+
+      <div id="workspace" hidden>
+        <section class="hero" id="overview" aria-labelledby="overview-title">
+          <div class="hero-copy">
+            <p class="eyebrow hero-eyebrow"><span class="hero-eyebrow-dot"></span> TRUST &amp; SAFETY WORKSPACE</p>
+            <h1 id="overview-title">Age verification<span class="hero-period">.</span></h1>
+            <p>One place to review member submissions, protect private identity documents, and make confident 18+ decisions.</p>
+          </div>
+          <div class="hero-emblem" aria-hidden="true">
+            <svg viewBox="0 0 120 130" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M60 9 18 26v38c0 30 18 45 42 57 24-12 42-27 42-57V26L60 9Z"/><path d="m41 63 13 13 27-30"/></svg>
+          </div>
+        </section>
+
+        <section class="metric-grid" aria-label="Workspace summary">
+          <div class="metric-card">
+            <div class="metric-head"><span>Waiting for review</span><span class="metric-icon icon-purple" aria-hidden="true">↗</span></div>
+            <div class="metric-value" id="pending-count">0</div>
+            <div class="metric-footer"><span class="mini-dot dot-orange"></span> Live review queue</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-head"><span>Your access</span><span class="metric-icon icon-lavender" aria-hidden="true">◆</span></div>
+            <div class="metric-value metric-text" id="stat-role">Reviewer</div>
+            <div class="metric-footer"><span class="mini-dot dot-green"></span> Google-verified role</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-head"><span>Review standard</span><span class="metric-icon icon-peach" aria-hidden="true">✓</span></div>
+            <div class="metric-value metric-text">18+ only</div>
+            <div class="metric-footer">Human review required</div>
+          </div>
+        </section>
+
+        <div class="dashboard-grid">
+          <div class="primary-column">
+            <section class="panel queue-panel" id="queue-section" aria-labelledby="queue-title">
+              <div class="section-heading">
+                <div>
+                  <p class="section-kicker">APPLICATIONS</p>
+                  <h2 id="queue-title">Review queue</h2>
+                  <p class="section-description">Applications awaiting an age and identity check.</p>
+                </div>
+                <div class="queue-actions">
+                  <span class="count-pill" id="queue-count">0 pending</span>
+                  <button class="button button-outline" id="refresh" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.2-4.9L3 9m0-6v6h6M4 13a8 8 0 0 0 14.2 4.9L21 15m-6 0h6v6"/></svg>
+                    Refresh
+                  </button>
+                </div>
+              </div>
+              <p id="state" class="inline-status" role="status" aria-live="polite"></p>
+              <div id="queue" class="application-list"></div>
+              <div class="empty-state" id="queue-empty">
+                <div class="empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="7" width="28" height="35" rx="5"/><path d="M17 17h14M17 23h9m-8 8 4 4 9-10"/></svg>
+                </div>
+                <h3>All caught up</h3>
+                <p>There are no applications waiting for review. New submissions will appear here as they arrive.</p>
+                <span class="queue-clear"><span class="mini-dot dot-green"></span> Queue is clear</span>
+              </div>
+              <p class="last-updated" id="last-updated"></p>
+            </section>
+
+            <section id="review" class="panel review-panel" hidden aria-labelledby="review-title">
+              <div class="review-heading">
+                <div><p class="section-kicker">PRIVATE DOCUMENT REVIEW</p><h2 id="review-title">Review application</h2></div>
+                <button class="button button-outline" type="button" id="close">Back to queue</button>
+              </div>
+              <p class="review-intro">Compare the government ID with the applicant's selfie. Approve only when the ID is readable, confirms 18+, and appears to match the person.</p>
+              <div class="photos">
+                <figure class="photo-card">
+                  <figcaption><span class="photo-index">01</span> Government ID <span class="photo-private">Private</span></figcaption>
+                  <div class="photo-frame"><img id="id-image" alt="Submitted identity document"></div>
+                </figure>
+                <figure class="photo-card">
+                  <figcaption><span class="photo-index">02</span> Applicant selfie <span class="photo-private">Private</span></figcaption>
+                  <div class="photo-frame"><img id="selfie-image" alt="Submitted selfie photograph"></div>
+                </figure>
+              </div>
+              <div class="decision-form">
+                <label for="reason">Decline reason <span class="optional">Required only when declining</span></label>
+                <textarea id="reason" rows="3" placeholder="For example: The date of birth is not legible. Please retake the ID photo."></textarea>
+                <div class="decision-actions">
+                  <button id="approve" class="button button-primary" type="button">Approve age</button>
+                  <button id="decline" class="button button-danger" type="button">Decline application</button>
+                </div>
+                <p id="review-error" class="form-error" role="alert"></p>
+              </div>
+            </section>
+          </div>
+
+          <div class="secondary-column">
+            <section class="panel checklist-panel" aria-labelledby="checklist-title">
+              <div class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v7c0 4.6 3.3 8 8 10 4.7-2 8-5.4 8-10V5l-8-3Z"/><path d="m8.5 12 2.5 2.5 5-5"/></svg>
+              </div>
+              <p class="section-kicker">YOUR GUIDE</p>
+              <h2 id="checklist-title">Review checklist</h2>
+              <p class="section-description">A consistent process for every application.</p>
+              <ol class="checklist">
+                <li><span class="step-number">01</span><span><strong>Confirm age</strong><small>ID clearly shows the person is 18 or older.</small></span></li>
+                <li><span class="step-number">02</span><span><strong>Match identity</strong><small>Compare the photo on the ID with the selfie.</small></span></li>
+                <li><span class="step-number">03</span><span><strong>Check clarity</strong><small>Decline unclear, incomplete, or inconsistent photos.</small></span></li>
+              </ol>
+            </section>
+
+            <section id="invite-section" class="panel invite-panel" hidden aria-labelledby="invite-title">
+              <div class="invite-heading"><div class="panel-icon panel-icon-purple" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8h5m-2.5-2.5v5"/></svg>
+              </div><span class="owner-only">OWNER ONLY</span></div>
+              <p class="section-kicker">TEAM MANAGEMENT</p>
+              <h2 id="invite-title">Team access</h2>
+              <p class="section-description">Invite a trusted reviewer to help process applications.</p>
+              <label for="invite-email">Work email address</label>
+              <input id="invite-email" type="email" placeholder="reviewer@company.com" autocomplete="email" maxlength="254">
+              <button id="send-invite" class="button button-primary invite-button" type="button">Send invitation <span aria-hidden="true">→</span></button>
+              <p id="invite-state" class="invite-status" role="status" aria-live="polite"></p>
+              <p class="fine-print">Invitations are single-use, expire after 48 hours, and require a verified Google account.</p>
+            </section>
+
+            <div class="privacy-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <div><strong>Handle with care</strong><p>Identity images are private. Never screenshot, save or share them. Final review decisions cannot be changed.</p></div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="workspace-footer"><span>tokea <span class="footer-divider">/</span> Trust &amp; Safety</span><span>Staff-only workspace · For adult verification</span></footer>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
