@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M10 audit and signed-HTTP age-unlock security tests implemented; initial CI identified a timing-sensitive synthetic orphan-file test, now fixed with an explicitly aged fixture (2026-12-07). CI on final patch pending. No real uploads, source account changes or OS push effects.
+**Current milestone:** M10 signed-HTTP age approval unlock, staff audit and privacy/retention prelaunch checklist implemented (2026-12-07). Code CI on final commits pending, local migration 0015/owner audit panel QA pending; last confirmed interactive fake admin decisions PASS. Real identity uploads OFF; ODPC/DPIA and always-on private document erasure are prelaunch blockers.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Added `services/api/AGE_VERIFICATION_READINESS.md` as a **go/no-go technical and Kenya privacy checklist** grounded in official ODPC legislative/DPIA/rights references. Explicitly notes two unresolved issues: 24-hour deletion cannot be assured on a sleeping PC, and minimal audit UUID records need an approved lawful retention/purge schedule (current DB trigger blocks normal deletes).
+- [ ] With CI green, owner must cleanly stop the earlier synthetic demo, pull branch, run `bun --env-file=.env.local scripts/migrate.mjs` to add migration 0015, `bun run typecheck`, `bun run build`, `bun --env-file=.env.local scripts/cleanup-verification.mjs`, restart normal API. Owner-only Review activity should be empty in real DB unless any *actual* reviews occurred.
 
 - [x] M10 CI found a flaky synthetic orphan cleanup fixture (FS mtime in future due sub-millisecond clock skew). Set the *test-only* orphan file mtime 60 seconds in the past before invoking cleanup; production deletion logic unchanged. Rerun full CI after this targeted correction.
 
@@ -301,6 +304,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Technical identity-review launch checklist
+- Added production go/no-go runbook and ODPC/DPIA source links, including storage and retention, incident response, staff security, launch restrictions and device QA. The checklist records measured test results vs unverified production assumptions without changing any upload flags.
+- Audit retention/legal erasure procedures and monitored always-on 24h deletion remain blockers; no actual identity collection is approved.
+
 
 ### 2026-12-07 — Show minimal review actions to Google owners
 - New responsive owner-only Review activity panel in trusted Tokea staff workspace, using protected metadata-only audit endpoint. Reviewer accounts cannot fetch log via API.
