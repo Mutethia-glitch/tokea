@@ -139,7 +139,7 @@ export default function ProfileScreen(){
     <Action label="Sign out" secondary onPress={()=>Alert.alert("Sign out of Tokea?",
       "Your profile photo stays saved on this phone for when you sign back in.",[
         {text:"Cancel",style:"cancel"},
-        {text:"Sign out",style:"destructive",onPress:()=>void signOut().then(()=>router.replace("/sign-in"))},
+        {text:"Sign out",style:"destructive",onPress:()=>void signOut().then(()=>router.replace("/welcome"))},
       ])}/>
     </>}
     <Text style={{color:colors.muted,fontSize:12,marginTop:18}}>For adults 18+ only</Text>

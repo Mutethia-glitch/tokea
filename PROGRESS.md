@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M7 emulator Discover/API connection and native age-verification screen UX confirmed by owner (2026-12-07); icon generation, copy regression and TypeScript checks passed. Age approval, first-run onboarding, native phone OTP E2E, launcher icon and session publishing remain unverified.
+**Current milestone:** M7 signed-in Discover/API and age-verification UI confirmed on emulator; navigation refinement restores preview welcome after sign-out. New navigation change and fresh emulator checks are pending; actual age approval, native OTP end-to-end, OS launcher icon and session creation remain unverified.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [ ] **Resume onboarding test:** Pull latest M7 feature-branch commit; on emulator tap Discover → **Host a drink** while unverified and confirm it opens age verification rather than publishing. Return to Profile → Sign out; after confirmation app should open preview-style **Welcome** (new change). Verify purple paired-glass brand and sole “For adults 18+ only” line in notice card. “Get started” goes to real phone code login. User must sign back in using Africa's Talking **sandbox** simulator; do not test real ID uploads or bypass verified-age authorization.
+- [ ] Visual check of Tokea purple/white **OS launcher icon** remains separate from logo at upper left in Discover. No claim of native APK recompile or original icon match until owner confirms.
 
 - [x] Owner's 2026-12-07 Android emulator screenshot confirms Discover rendered and local backend connection failure disappeared; live `/v1/sessions` screen produces empty-result state, not fetch failure. Account displays unverified-age browse guidance. Do not infer database is globally empty from this one result.
 - [x] Owner verbally confirmed Profile → **Verify my age** UI is fine in the Android emulator after the newline/bullet and branding fixes (2026-12-07); verification workflow and image upload were **not** tested.
@@ -134,6 +137,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**2026-12-07 LATEST NAVIGATION FIX:** `apps/mobile/app/(tabs)/profile.tsx` now routes successful sign-out to `/welcome` (previously `/sign-in`), so unauthenticated users see the approved preview first. `apps/mobile/scripts/check-display-copy.mjs` checks the route to prevent regression. Owner's account is signed in but age-unverified on Android emulator. On next test, first tap Host a drink to confirm age gate; then Profile → Sign out and verify welcome. This revokes current login token: to continue authenticated tests, configure local M7 backend and access the Africa's Talking sandbox simulator for another OTP. Never weaken server age checks or use real ID during local UX testing. Previous icon generation, copy and TypeScript checks were already green; CI/device confirmation of this latest small change still pending. Preserve local stash/backups.
+
+
 **NEWEST HANDOVER / 2026-12-07:** Development has resumed and the Git pull blocker is RESOLVED. Read `RESUMED — local Git recovery + successful source validation (2026-12-07)` above first. Do NOT follow any historical instructions that describe the checkout as still blocked or paused. Preserve `stash@{0}`, the external backup, and any untracked Bun lockfiles. Source tests and icon generation passed locally; next is SDK-path fix and on-device Android rebuild/QA. This is a GitHub-only status update; it does not alter the owner's Windows files.
 
 
@@ -156,6 +162,12 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Preserve preview-first sign-out navigation for M7 onboarding checks
+- Changed native Profile's successful sign-out route from `/sign-in` to `/welcome`. This is navigation only; existing sign-out still removes the local token and attempts server session revocation.
+- Added a source regression assertion that signing out routes to welcome. No OTP, identity-review, API authorization, session-capacity or local database behavior changed.
+- Next check is **unverified Host a drink → age verification**, followed by **Profile → Sign out → welcome → Get started → sandbox OTP** on emulator. This commit itself does not establish a passed emulator check.
+
 
 ### 2026-12-07 — Owner confirms native age-review UI looks correct
 - Owner responded that the Android emulator age-verification screen is fine. Visual-only confirmation closes the visible escaped-newline and age-instruction layout QA task; not a completed identity or legal-security test.
