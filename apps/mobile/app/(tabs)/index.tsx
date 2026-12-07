@@ -6,7 +6,7 @@ import { colors } from "@/theme";
 import { TokeaLogo } from "@/branding";
 import { Action, MessageBox, Pill, SessionCard } from "@/native-cards";
 import { CATEGORIES, listSessions, type Category, type NativeSession } from "@/sessions";
-import { getAccessToken } from "@/api";
+import { fetchInbox, getAccessToken } from "@/api";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
 
 export default function DiscoverScreen() {
@@ -16,6 +16,7 @@ export default function DiscoverScreen() {
   const [error,setError]=useState<string|null>(null);
   const [verification,setVerification]=useState<VerificationStatus|null>(null);
   const [signedIn,setSignedIn]=useState<boolean|null>(null);
+  const [unreadCount,setUnreadCount]=useState(0);
   const refresh=useCallback(async()=>{
     setBusy(true);setError(null);
     try {setSessions((await listSessions(category)).sessions);}
@@ -29,6 +30,9 @@ export default function DiscoverScreen() {
       if(!t){setSignedIn(false);router.replace("/welcome");return;}
       setSignedIn(true);
       void refresh();
+      void fetchInbox().then(items=>{
+        if(mounted)setUnreadCount(items.filter(item=>item.readAt===null).length);
+      }).catch(()=>{});
       void getVerificationStatus().then(s=>{if(mounted)setVerification(s);})
         .catch(()=>{if(mounted)setVerification(null);});
     }).catch(()=>{if(mounted){setSignedIn(false);router.replace("/welcome");}});
@@ -42,7 +46,7 @@ export default function DiscoverScreen() {
         <TokeaLogo size={27}/>
         <Pressable onPress={()=>router.push("/notifications")} accessibilityRole="button" accessibilityLabel="Open notifications"
           style={{borderColor:colors.border,borderWidth:1,borderRadius:30,minHeight:44,paddingHorizontal:12,justifyContent:"center"}}>
-          <Text style={{color:colors.text,fontSize:12}}>Notifications</Text>
+          <Text style={{color:colors.text,fontSize:12}}>{`Notifications${unreadCount>0?` (${unreadCount} new)`:""}`}</Text>
         </Pressable>
       </View>
       <Heading title="Who's out nearby?" subtitle="Find your people. Share a drink at a public place." />
@@ -54,7 +58,7 @@ export default function DiscoverScreen() {
         <MessageBox text="Welcome to Tokea! Sign in to see people hosting drinks and set up your profile."/>
         <Action label="Sign in with phone" onPress={()=>router.push("/sign-in")}/>
       </View>:null}
-      {verification&&!verification.verified?<MessageBox text="Browse freely while your age is being verified. To host or request to join, upload your ID and a clear selfie in Profile."/>:null}
+      {verification&&!verification.verified?<MessageBox text="Welcome to Tokea! Browse freely. To host or join a drink party, open Profile and tap Verify my age."/>:null}
       <Text style={{fontWeight:"600",color:colors.text,marginBottom:10,fontSize:13}}>Drinks</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:20}}>
         <Pill selected={!category} onPress={()=>setCategory(undefined)}>All</Pill>

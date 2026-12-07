@@ -86,6 +86,8 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
   });
 
   it("accepts only one simultaneous final decision and immediately unlocks approved account",async()=>{
+    await localPool.query(`INSERT INTO notifications(recipient_user_id,kind,title,body,app_route)
+      VALUES($1,'age_verification_required','Verify your age','Go to Profile and verify','/profile')`,[userId]);
     const decisions=await Promise.allSettled([
       verification.decideVerification(actor(ownerId),caseId,{decision:"verified"}),
       verification.decideVerification(actor(reviewerId),caseId,{decision:"verified"}),
@@ -104,6 +106,9 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     const account=await localPool.query<{age_verified_at:Date|null}>("SELECT age_verified_at FROM users WHERE id=$1",[userId]);
     expect(account.rows[0]?.age_verified_at).toBeTruthy();
     expect((await verification.getVerificationStatus(userId)).verified).toBe(true);
+    const reminder=await localPool.query<{read_at:Date|null}>(
+      "SELECT read_at FROM notifications WHERE recipient_user_id=$1 AND kind='age_verification_required'",[userId]);
+    expect(reminder.rows[0]?.read_at).toBeTruthy();
     await expect(store.readPhoto(idPhoto)).rejects.toThrow();
     await expect(store.readPhoto(selfiePhoto)).rejects.toThrow();
     const deadRefs=await localPool.query<{n:number}>(`SELECT COUNT(*)::int AS n FROM verification_photo_deletions

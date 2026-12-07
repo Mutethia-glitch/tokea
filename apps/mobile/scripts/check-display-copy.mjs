@@ -20,4 +20,13 @@ const profile=await readFile(new URL("../app/(tabs)/profile.tsx",import.meta.url
 assert.ok(profile.includes('signOut().then(()=>router.replace("/welcome"))'),
   "Native sign out must return to preview-faithful welcome, not skip directly to login");
 
-console.log("Native display-copy and adult-only welcome checks passed.");
+const signIn=await readFile(new URL("../app/sign-in.tsx",import.meta.url),"utf8");
+assert.ok(signIn.includes('router.replace("/(tabs)")'),
+  "Successful OTP must land on Discover");
+assert.ok(!signIn.includes('router.replace("/verification")'),
+  "Phone OTP must not redirect directly to identity review");
+const inbox=await readFile(new URL("../app/notifications.tsx",import.meta.url),"utf8");
+assert.ok(inbox.includes('item.route === "/profile"')&&inbox.includes('router.push("/(tabs)/profile")'),
+  "Tapping the in-app age reminder must open Profile");
+
+console.log("Native display-copy, OTP landing and adult-only welcome checks passed.");

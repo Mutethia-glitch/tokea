@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { Heading, Screen } from "@/ui";
 import { Action, MessageBox } from "@/native-cards";
@@ -25,12 +25,10 @@ export default function SignInScreen(){
   async function verify(){
     try{
       setBusy(true);setError(null);
-      const result=await completeLogin(phone,code);
-      if(result.ageVerified)router.replace("/(tabs)");
-      else {
-        Alert.alert("Welcome to Tokea","You can explore now. Verify your age to host or join drinks.");
-        router.replace("/verification");
-      }
+      await completeLogin(phone,code);
+      // Phone ownership grants browsing, never age approval.
+      // A persistent inbox reminder points unverified members to Profile.
+      router.replace("/(tabs)");
     }catch(e){setError(e instanceof Error?e.message:"Unable to sign in.");}
     finally{setBusy(false);}
   }

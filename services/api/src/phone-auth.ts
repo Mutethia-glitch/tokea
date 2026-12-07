@@ -93,6 +93,17 @@ export async function verifyPhoneCode(phone:string,code:string){
     const account=await db.query<{id:string;display_name:string;age_verified_at:Date|null}>(`INSERT INTO users(phone_e164,display_name)
       VALUES($1,'New member') ON CONFLICT(phone_e164) DO UPDATE
       SET phone_e164=EXCLUDED.phone_e164 RETURNING id,display_name,age_verified_at`,[phone]);
+    // Persist a single in-app reminder; do not send an OS push or force an age screen.
+    // The partial unique index in migration 0014 prevents duplicate reminders on re-login.
+    if(!account.rows[0]!.age_verified_at){
+      await db.query(`INSERT INTO notifications
+        (recipient_user_id,kind,title,body,app_route)
+        VALUES($1,'age_verification_required',
+          'Verify your age to host or join',
+          'Welcome to Tokea! Go to Profile and tap Verify my age. Age approval is required before you can host or join a drink party.',
+          '/profile')
+        ON CONFLICT DO NOTHING`,[account.rows[0]!.id]);
+    }
     const session=await issueSession(db,account.rows[0]!.id);
     await db.query("COMMIT");
     return {...session,userId:account.rows[0]!.id,displayName:account.rows[0]!.display_name,

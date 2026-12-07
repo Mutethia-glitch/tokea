@@ -53,10 +53,34 @@ describe.skipIf(!enabled)("Africa's Talking OTP security and signed app sessions
     const session=await verifyPhoneCode(phone,code);
     userId=session.userId;
     expect(session.ageVerified).toBe(false);
+    // A genuine successful OTP must add a durable unread in-app guidance notice.
+    const firstReminder=await pool.query<{kind:string;title:string;body:string;app_route:string;read_at:Date|null}>(
+      "SELECT kind,title,body,app_route,read_at FROM notifications WHERE recipient_user_id=$1 AND kind='age_verification_required'",[userId]);
+    expect(firstReminder.rows).toHaveLength(1);
+    expect(firstReminder.rows[0]?.app_route).toBe("/profile");
+    expect(firstReminder.rows[0]?.read_at).toBeNull();
+    expect(firstReminder.rows[0]?.body).toContain("Verify my age");
     expect(session.accessToken.split(".")).toHaveLength(3);
     const payload=await verifyLocalAccessToken(session.accessToken);
     expect(payload.sub).toBe(userId);
     expect((await pool.query("SELECT 1 FROM phone_login_codes WHERE phone_e164=$1",[phone])).rowCount).toBe(0);
+    // Another OTP on the same unverified account must not flood the inbox.
+    const repeatCode="172904";
+    await pool.query(`INSERT INTO phone_login_codes(phone_e164,code_hmac,expires_at)
+      VALUES($1,$2,NOW()+INTERVAL '5 minutes')`,[phone,hashOtp(phone,repeatCode)]);
+    const repeatSession=await verifyPhoneCode(phone,repeatCode);
+    expect(repeatSession.ageVerified).toBe(false);
+    const reminderCount=await pool.query<{total:number}>(
+      "SELECT COUNT(*)::int AS total FROM notifications WHERE recipient_user_id=$1 AND kind='age_verification_required'",[userId]);
+    expect(reminderCount.rows[0]?.total).toBe(1);
+    // Once the account is approved, later OTPs must not create new age reminders.
+    await pool.query("UPDATE users SET age_verified_at=NOW() WHERE id=$1",[userId]);
+    const verifiedCode="604182";
+    await pool.query(`INSERT INTO phone_login_codes(phone_e164,code_hmac,expires_at)
+      VALUES($1,$2,NOW()+INTERVAL '5 minutes')`,[phone,hashOtp(phone,verifiedCode)]);
+    expect((await verifyPhoneCode(phone,verifiedCode)).ageVerified).toBe(true);
+    expect((await pool.query<{total:number}>(
+      "SELECT COUNT(*)::int AS total FROM notifications WHERE recipient_user_id=$1 AND kind='age_verification_required'",[userId])).rows[0]?.total).toBe(1);
     const refreshed=await refreshPhoneSession(session.refreshToken);
     expect((await verifyLocalAccessToken(refreshed.accessToken)).sub).toBe(userId);
     await expect(refreshPhoneSession(session.refreshToken)).rejects.toMatchObject({status:401});

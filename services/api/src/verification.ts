@@ -138,8 +138,12 @@ export async function decideVerification(admin:AuthenticatedUser,id:string,decis
       WHERE id=$4 AND status='pending' RETURNING id`,
       [decision.decision,admin.id,decision.reason??null,id]);
     if(!result.rowCount)throw new ApiError(409,"Already reviewed.");
-    if(decision.decision==="verified")
+    if(decision.decision==="verified"){
       await db.query("UPDATE users SET age_verified_at=NOW() WHERE id=$1 AND age_verified_at IS NULL",[c.user_id]);
+      // Preserve inbox history but remove the obsolete unread age reminder.
+      await db.query(`UPDATE notifications SET read_at=COALESCE(read_at,NOW())
+        WHERE recipient_user_id=$1 AND kind='age_verification_required' AND read_at IS NULL`,[c.user_id]);
+    }
     const approved=decision.decision==="verified";
     await enqueueNotice(db,c.user_id,approved?"verification_approved":"verification_declined",
       approved?"Your age is verified":"Age verification not approved",
