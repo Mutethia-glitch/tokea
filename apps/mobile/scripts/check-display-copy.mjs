@@ -50,4 +50,15 @@ assert.ok(push.includes("Notifications.requestPermissionsAsync()") &&
 const notificationSource=await readFile(new URL("../app/notifications.tsx",import.meta.url),"utf8");
 assert.ok(notificationSource.includes("useFocusEffect")&&notificationSource.includes("await markAllNotificationsRead()"),
   "Opening notifications must mark current items read");
+const tabs=await readFile(new URL("../app/(tabs)/_layout.tsx",import.meta.url),"utf8");
+assert.ok(tabs.includes("@react-native-vector-icons/ionicons"),
+  "Tab navigation uses a real icon font, not text placeholders");
+assert.ok(!tabs.includes('glyph="⌕"')&&!tabs.includes('glyph="◯"'),
+  "Legacy placeholder tab symbols must not return");
+const nativeCards=await readFile(new URL("../src/native-cards.tsx",import.meta.url),"utf8");
+assert.ok(nativeCards.includes("SessionCard")&&nativeCards.includes("Ionicons"),
+  "Meetup cards should keep the redesigned icon-led presentation");
+const host=await readFile(new URL("../app/host.tsx",import.meta.url),"utf8");
+assert.ok(host.includes("publishSession({")&&host.includes("guestCapacity"),
+  "The redesigned host form must preserve the real session creation API");
 console.log("Native copy, OTP landing, notification acknowledgement and OS policy checks passed.");
