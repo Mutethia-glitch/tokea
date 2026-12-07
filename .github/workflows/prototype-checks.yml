@@ -86,6 +86,11 @@ jobs:
         run: bun run test
       - name: Run isolated synthetic DB create-test-drop harness (CI only)
         run: bun scripts/run-synthetic-age-review.mjs
+      - name: Smoke test fictional admin review cases and isolated cleanup
+        env:
+          TOKEA_TEST_ADMIN_PASSWORD: tokea_ci
+          TOKEA_DEMO_OWNER_EMAIL: demo-owner@example.invalid
+        run: bun scripts/run-interactive-review-demo.mjs --smoke-test
       - name: Verify restricted app login can use temporary DBA-assisted sandbox
         env:
           TOKEA_TEST_ADMIN_PASSWORD: tokea_ci

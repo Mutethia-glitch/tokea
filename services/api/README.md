@@ -143,3 +143,30 @@ try {
 The DBA credentials are **never added to `.env.local`, written to GitHub, or passed into the test child process**; they exist briefly in the launcher process environment. Do not paste administrator passwords into chat. Default DBA username is `postgres`; for an unusually named local DBA role, set `TOKEA_TEST_ADMIN_USER` privately for this command. Every connection is restricted to `localhost` or `127.0.0.1` and the PostgreSQL instance/port from existing `DATABASE_URL`. If PostgreSQL reports invalid DBA password, check the local server's administrator credential; do not guess or change database-wide authentication settings.
 
 GitHub Actions tests both ordinary CREATEDB users and separate DBA-assisted creation with a restricted non-CREATEDB login, using a disposable PostgreSQL service. The runner still only drops the new, randomly named DB that it created itself.
+
+ 
+## M9 — Interactive demo of staff Approve and Decline, fabricated photos only
+
+**Prerequisite:** The owner successfully ran `run-synthetic-age-review.mjs` on Windows and observed **PASS** and **Removed the temporary test database**. Real uploads must stay OFF in `.env.local`. This is a separate sandbox demo, **not** enabling production ID review.
+
+1. **Stop the normal local Tokea API on port 4400** (Ctrl+C in the API terminal). The phone emulator should not make requests to this port while demo mode is active. Keep the current `.env.local` unchanged.
+2. From `services/api` in a new PowerShell window:
+   ```powershell
+   $ownerEmail = Read-Host "Your verified Google owner email"
+   $secureDba = Read-Host "Local PostgreSQL postgres DBA password" -AsSecureString
+   $creds = [System.Net.NetworkCredential]::new("",$secureDba)
+   try {
+     $env:TOKEA_DEMO_OWNER_EMAIL = $ownerEmail
+     $env:TOKEA_TEST_ADMIN_PASSWORD = $creds.Password
+     bun --env-file=.env.local scripts/run-interactive-review-demo.mjs
+   } finally {
+     Remove-Item Env:TOKEA_TEST_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+     Remove-Item Env:TOKEA_DEMO_OWNER_EMAIL -ErrorAction SilentlyContinue
+     $creds = $null; $secureDba = $null
+   }
+   ```
+3. Open `http://127.0.0.1:4400/admin` on the same computer and sign in using the same real verified Google account. **Your Google identity is linked only to a brand-new synthetic owner row in the temporary database**; existing `tokea_dev` owner/members/documents are not read or changed.
+4. The queue has exactly two clearly identified fictional submissions: **SYNTHETIC — Approve this case** and **SYNTHETIC — Decline this case**. Each holds a generated non-real "ID" and fake silhouette selfie processed through the real encrypted-photo pipeline. Open each, inspect the labelled images, **approve** the first and **decline** the second with a reason. The runner checks that age was approved only for the first and both encrypted image files were deleted.
+5. Observe `PASS: Both admin decisions saved...` in PowerShell, then press **Ctrl+C in the demo terminal**. The script attempts to stop the sandbox API, **drop only the new random demo database**, and remove its synthetic photo directory. After seeing cleanup confirmations, restart the normal API with `bun --env-file=.env.local dist/server.js`.
+
+**Safety design:** The demo refuses remote/non-Tokea databases, refuses port 4400 while occupied, creates a randomized `tokea_review_demo_<12 hex>` PostgreSQL DB with ordinary app-role ownership, does not mutate `tokea_dev`, uses ephemeral photo encryption key and photos, never sends real mail/SMS, does not accept real ID photos, and verifies Google OIDC for the owner. The real `.env.local` remains unchanged and `VERIFICATION_UPLOADS_ENABLED=false`. Do not share PostgreSQL or Google secrets, real documents, synthetic images or staff tokens. Killing a process forcibly may prevent automatic cleanup; inspect PostgreSQL's scratch DBs before rerunning if cleanup is interrupted. If anything behaves unexpectedly, stop the demo rather than altering Tokea roles or source DB.
