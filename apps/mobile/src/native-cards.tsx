@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ImageBackground, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { DRINK_PHOTOS } from "./drink-photos";
+import { getDrinkBanner } from "./drink-photos";
 import { PersonAvatar } from "./person-avatar";
 import { colors, layout } from "./theme";
 import { displayCopy } from "./display-copy";
@@ -50,7 +50,7 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
     accessibilityLabel={displayCopy(session.hostName)+": "+displayCopy(session.title)+", "+session.category}
     style={({pressed})=>({backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
       borderRadius:24,overflow:"hidden",marginBottom:layout.cardGap,opacity:pressed?.93:1})}>
-    <ImageBackground source={{uri:DRINK_PHOTOS[session.category]}}
+    <ImageBackground source={{uri:getDrinkBanner(session.category)}}
       imageStyle={{resizeMode:"cover"}} style={{backgroundColor:bg,height:151,justifyContent:"space-between"}}>
       <View style={{alignSelf:"flex-start",margin:14,backgroundColor:"rgba(24,19,40,.78)",
         borderRadius:50,paddingVertical:7,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:6}}>

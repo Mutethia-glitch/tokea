@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, ImageBackground, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router } from "expo-router";
 import { Eyebrow, Heading, Paper, Screen } from "@/ui";
 import { colors } from "@/theme";
+import { getDrinkBanner } from "@/drink-photos";
 import { Action, Pill } from "@/native-cards";
 import { CATEGORIES, NEIGHBOURHOODS, publishSession, type Category, type Neighbourhood } from "@/sessions";
 
@@ -86,6 +87,31 @@ export default function HostScreen(){
         </Text>
         <Ionicons name={allDrinks?"chevron-up":"chevron-down"} color={colors.brand} size={15}/>
       </Pressable>
+      <View style={{marginTop:14}}>
+        <View style={{flexDirection:"row",justifyContent:"space-between",
+          alignItems:"center",marginBottom:9}}>
+          <Text style={{color:colors.brand,fontSize:10,fontWeight:"800",
+            letterSpacing:1.3}}>YOUR MEETUP BANNER</Text>
+          <Text style={{color:colors.muted,fontSize:11}}>Auto-selected</Text>
+        </View>
+        <ImageBackground key={category}
+          accessibilityLabel={category+" meetup banner preview"}
+          source={{uri:getDrinkBanner(category)}}
+          resizeMode="cover"
+          imageStyle={{borderRadius:17}}
+          style={{height:170,borderRadius:17,overflow:"hidden",
+            backgroundColor:colors.brandSoft,justifyContent:"flex-end"}}>
+          <View style={{padding:15,backgroundColor:"rgba(32,24,49,.63)"}}>
+            <Text style={{color:"#E8DBFF",fontSize:10,fontWeight:"800",
+              letterSpacing:1.2,marginBottom:4}}>{category.toUpperCase()} MEETUP</Text>
+            <Text numberOfLines={2} style={{color:"#FFFFFF",fontWeight:"800",
+              fontSize:17,lineHeight:22}}>{title.trim()||"Your next great meetup"}</Text>
+          </View>
+        </ImageBackground>
+        <Text style={{fontSize:11,color:colors.muted,marginTop:9,lineHeight:18}}>
+          This photo changes with your drink category and appears on your post in Discover.
+        </Text>
+      </View>
     </Paper>
 
     <Paper>

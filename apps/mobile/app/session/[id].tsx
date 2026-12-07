@@ -6,7 +6,7 @@ import { EmptyState, GateCard, Heading, Screen } from "@/ui";
 import { colors } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { Action, MessageBox, Pill } from "@/native-cards";
-import { DRINK_PHOTOS } from "@/drink-photos";
+import { getDrinkBanner } from "@/drink-photos";
 import { listRequests, loadSession, requestToJoin, type NativeRequest, type NativeSession } from "@/sessions";
 import { getVerificationStatus } from "@/verification";
 
@@ -59,7 +59,7 @@ export default function SessionDetailsScreen(){
     {busy?<ActivityIndicator color={colors.brand} style={{marginTop:20}}/>:null}
     {error?<MessageBox text={error}/>:null}
     {session?<>
-      <ImageBackground source={{uri:DRINK_PHOTOS[session.category]}}
+      <ImageBackground source={{uri:getDrinkBanner(session.category)}}
         imageStyle={{resizeMode:"cover"}}
         style={{height:186,backgroundColor:colors.brandSoft,
           justifyContent:"flex-end",overflow:"hidden",borderRadius:24,marginBottom:22}}>

@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { displayCopy } from "../src/display-copy.ts";
 import { shouldAskNotificationPermission } from "../src/notification-policy.ts";
+import { DRINK_PHOTOS, getDrinkBanner } from "../src/drink-photos.ts";
 
 assert.equal(displayCopy("First\\nSecond"),"First\nSecond");
 assert.equal(displayCopy("First\\r\\nSecond"),"First\nSecond");
@@ -61,4 +62,28 @@ assert.ok(nativeCards.includes("SessionCard")&&nativeCards.includes("Ionicons"),
 const host=await readFile(new URL("../app/host.tsx",import.meta.url),"utf8");
 assert.ok(host.includes("publishSession({")&&host.includes("guestCapacity"),
   "The redesigned host form must preserve the real session creation API");
-console.log("Native copy, OTP landing, notification acknowledgement and OS policy checks passed.");
+// Phase 1: one real category photo, consistent across Host, Discover and detail.
+const expectedCategories=[
+  "Beer","Wine","Cocktails","Muratina","Whiskey","Vodka","Gin","Rum",
+  "Tequila","Brandy","Spirits","Coffee","Soft drinks","Tea",
+];
+assert.deepEqual(Object.keys(DRINK_PHOTOS).sort(),[...expectedCategories].sort(),
+  "Every Tokea drink category must have exactly one banner");
+assert.equal(new Set(Object.values(DRINK_PHOTOS)).size,expectedCategories.length,
+  "Each category must have its own distinct photo");
+for(const category of expectedCategories){
+  assert.ok(getDrinkBanner(category).startsWith("https://"),category+" banner needs a remote image");
+  assert.equal(getDrinkBanner(category),DRINK_PHOTOS[category],
+    "Category banner selection must be stable after revisits");
+}
+assert.ok(DRINK_PHOTOS.Wine.includes("photo-1690986535140-dc095e75b726"),
+  "Wine photo should show several glasses from the curated tasting table");
+const hostPhoto=await readFile(new URL("../app/host.tsx",import.meta.url),"utf8");
+assert.ok(hostPhoto.includes("getDrinkBanner(category)") &&
+  hostPhoto.includes("YOUR MEETUP BANNER"),
+  "Host must show a category-reactive live photo preview");
+const sessionDetails=await readFile(new URL("../app/session/[id].tsx",import.meta.url),"utf8");
+assert.ok(nativeCards.includes("getDrinkBanner(session.category)") &&
+  sessionDetails.includes("getDrinkBanner(session.category)"),
+  "Discover cards and session details must use the same category photo");
+console.log("Native copy, OTP, inbox and all 14 category banners checks passed.");
