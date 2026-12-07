@@ -1,9 +1,38 @@
 # Local development only: runs as the current signed-in user, not SYSTEM.
 # Run from services/api in ordinary PowerShell. No credentials copied to task.
+param(
+    [string]$BunPath
+)
 $ErrorActionPreference = 'Stop'
 $name = 'Tokea-Identity-Cleanup'
 $api = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$bun = (Get-Command bun.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+# Bun may be exposed as an npm/PowerShell shim rather than bun.exe on PATH.
+# The caller can pass the actual process.execPath from a working Bun session.
+if (-not $BunPath) {
+    $command = Get-Command bun.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($command) {
+        $BunPath = $command.Source
+    } else {
+        $command = Get-Command bun -ErrorAction SilentlyContinue
+        if ($command) {
+            $BunPath = (& bun -e 'console.log(process.execPath)' | Select-Object -Last 1)
+            if ($LASTEXITCODE -ne 0) { throw 'Bun executable discovery failed.' }
+        } else {
+            throw 'Bun not found in this shell. In the working Bun terminal, resolve bun -e "console.log(process.execPath)" and pass -BunPath.'
+        }
+    }
+}
+if (-not $BunPath -or -not [System.IO.Path]::IsPathRooted($BunPath) -or -not (Test-Path -LiteralPath $BunPath -PathType Leaf)) {
+    throw 'BunPath must be the full path to an existing Bun executable.'
+}
+$bun = (Resolve-Path -LiteralPath $BunPath).Path
+if ([System.IO.Path]::GetExtension($bun) -ine '.exe') {
+    throw 'BunPath must resolve to an .exe, not a shell shim.'
+}
+$version = & $bun -e 'console.log(process.versions.bun || "")'
+if ($LASTEXITCODE -ne 0 -or -not ($version -match '^\d+\.\d+\.\d+')) {
+    throw 'The selected executable did not identify itself as Bun.'
+}
 if (-not (Test-Path (Join-Path $api '.env.local') -PathType Leaf)) {
     throw 'Missing services/api/.env.local.'
 }

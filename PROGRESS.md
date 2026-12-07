@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M10 local Windows rollout complete. M11 phase 1 independent local retention scheduler, heartbeat and outage recovery regression implemented; new CI and owner Windows task validation pending. Real identity intake OFF; production security, external monitoring and legal readiness not complete.
+**Current milestone:** M11 phase 1 independent retention source and all six CI jobs passed on `82ccea8`; owner Windows installer stopped before registration because `bun.exe` is not directly on PATH. Installer now accepts the actual Bun executable from the working shell and validates it. Windows retry and scheduled execution verification pending. Real identity intake OFF; production security and legal readiness open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,10 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] M11 source commit `82ccea8` passed all six CI jobs (runs 47888160098 and 47888148238), including monitored cleanup with API offline, storage outage recovery and stale heartbeat checks.
+- [x] Owner Windows installer reported `Get-Command bun.exe` not found. No task was registered by that failed invocation. Added optional `-BunPath` using the actual `process.execPath` from the working Bun shell, fallback discovery and executable/version validation. Documented retry; no PATH or global execution policy changes.
+- [ ] Owner pull and retry installer using explicit Bun path. Confirm scheduled task result and recurring heartbeat with API stopped. Windows task installation remains unverified.
 
 - [x] M11 phase 1 source: guarded local monitored cleanup runner, user-level Windows Task Scheduler installer (5-minute cadence, no overlapping task runs), minimal heartbeat with last success preserved and stale/failure exit status; strict standalone cleanup reports outstanding deletions and orphan failures. CI-only encrypted synthetic offline/outage/recovery regression added. No real data, cloud resources or upload activation.
 - [ ] Verify new CI, then owner installs local scheduler, verifies actual scheduled result/heartbeat twice while API stopped, and restarts API. Interactive user must be signed in and awake; local heartbeat is not external alerting. Production always-on independent scheduler and monitoring remain open.
@@ -319,6 +323,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — M11 CI green; fix Windows Bun shim discovery
+- All six GitHub CI jobs passed on `82ccea8`. Owner installation stopped at `Get-Command bun.exe`, before preflight or task registration. Existing Bun commands worked previously; likely shim or shell PATH difference.
+- Installer now accepts an explicit absolute Bun executable path, validates the file and Bun runtime, and supports discovery via the `bun` command. README documents obtaining `process.execPath` in the working terminal. No permanent PATH changes or elevation.
+- Pending new CI and Windows retry; real ID intake remains disabled.
 
 ### 2026-12-07 — M11 independent cleanup and local heartbeat
 - Implemented standalone monitored retention runner guarded to local disabled-intake dev/CI databases, user-level Windows five-minute scheduler installer, status freshness check, sanitized heartbeat and strict cleanup failure reporting. No scheduler has been installed on the owner's PC by this commit.
