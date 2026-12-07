@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M11 phase 1 independent retention source and all six CI jobs passed on `82ccea8`; owner Windows installer resolved Bun after explicit path fix but Windows PowerShell native argument parsing broke the JavaScript runtime version probe. Replaced probe with `bun --version`; scheduled task not yet registered, owner retry pending. Real identity intake OFF; production security and legal readiness open.
+**Current milestone:** M11 phase 1 independent retention source passed all six CI jobs on `82ccea8`; Windows installer compatibility fixes through `49749f0` now owner-validated. Owner reported scheduled task LastRunTime 21:26:22 EAT, result 0, missed runs 0, next run 21:31:22 and successful heartbeat 18:26:24.842Z (2026-12-07). First scheduled execution verified; automatic five-minute recurrence and normal API restart remain pending. Real identity intake OFF; production always-on external monitoring, security and legal readiness remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner confirmed Windows cleanup installer compatibility fixes and successful scheduled execution: LastRunTime 21:26:22 EAT, LastTaskResult 0, NumberOfMissedRuns 0, NextRunTime 21:31:22, heartbeat 18:26:24.842Z (2026-12-07), advanced from initial 18:25:25Z. No task installation failure remains.
+- [ ] Verify actual next automatic five-minute execution and fresh heartbeat with API stopped, then restart normal API and confirm health. Configured NextRunTime alone does not prove recurrence; do not claim production 24-hour assurance.
 
 - [x] Owner retry reached Bun v1.4.4 via explicit executable but Windows PowerShell stripped embedded double quotes in the `-e` version probe. Replaced it with `--version` (no embedded quoting); prior invocation stopped before preflight/registration. No database or PATH changes.
 - [ ] Pull installer quoting fix and verify registration, scheduled run result and recurring heartbeat while API stopped. Windows validation remains pending.
@@ -326,6 +329,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — First independent Windows scheduled cleanup passed
+- Owner reported successful scheduled task result 0, zero missed runs, next run five minutes later, and heartbeat advancing beyond initial preflight. Installer fixes are locally validated. Automatic recurrence and subsequent API restart remain pending; no new real ID data collected.
 
 ### 2026-12-07 — Windows installer version probe compatibility
 - Owner confirmed executable discovery worked, but Windows PowerShell 5.1 native command argument handling produced an unterminated JavaScript string in the version probe. Replaced the inline JS with `bun --version`, preserving executable path validation and preflight. No task registered by failed attempt. Retry pending; no new Windows pass claimed.
