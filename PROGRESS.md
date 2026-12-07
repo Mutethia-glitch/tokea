@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M10 signed-HTTP age approval unlock, staff audit and privacy/retention prelaunch checklist implemented (2026-12-07). Code CI on final commits pending, local migration 0015/owner audit panel QA pending; last confirmed interactive fake admin decisions PASS. Real identity uploads OFF; ODPC/DPIA and always-on private document erasure are prelaunch blockers.
+**Current milestone:** M10 synthetic signed-HTTP age approval unlock/rejection lock, owner-only reviewer activity audit and identity retention readiness checklist implemented and **all six GitHub CI checks passed** on source commit `7c2edba` (2026-12-07). Owner Windows still needs migration 0015, API restart, admin audit panel visual check and synthetic demo Ctrl+C cleanup confirmation. Real identity-document uploads remain OFF; not production ready.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] **All six GitHub Actions CI checks green on code/doc commit `7c2edba` (2026-12-07).** Native typecheck/Expo export, API migrations/integration, synthetic create-review-delete tests, UI audit checks and web build passed. Prior CI intermittent orphan-file test was corrected with a deterministically aged synthetic fixture, not a change to production deletion behavior.
+- [ ] Owner Windows deployment: verify synthetic demo cleanup messages (temporary database + images removed), stop API on port 4400, `git pull --ff-only`, `cd services/api`, `bun --env-file=.env.local scripts/migrate.mjs`, `bun run typecheck`, `bun run build`, `bun --env-file=.env.local scripts/cleanup-verification.mjs`, `bun --env-file=.env.local dist/server.js`. Verify linked Google owner sees new Review activity panel; blank list expected without real submissions. Real `VERIFICATION_UPLOADS_ENABLED=false` remains unchanged.
 
 - [x] Added `services/api/AGE_VERIFICATION_READINESS.md` as a **go/no-go technical and Kenya privacy checklist** grounded in official ODPC legislative/DPIA/rights references. Explicitly notes two unresolved issues: 24-hour deletion cannot be assured on a sleeping PC, and minimal audit UUID records need an approved lawful retention/purge schedule (current DB trigger blocks normal deletes).
 - [ ] With CI green, owner must cleanly stop the earlier synthetic demo, pull branch, run `bun --env-file=.env.local scripts/migrate.mjs` to add migration 0015, `bun run typecheck`, `bun run build`, `bun --env-file=.env.local scripts/cleanup-verification.mjs`, restart normal API. Owner-only Review activity should be empty in real DB unless any *actual* reviews occurred.
@@ -304,6 +307,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Final M10 CI green and owner deployment pending
+- Six GitHub CI jobs passed for `7c2edba`: signed-JWT age approval unlocks hosting/joining, rejection retains server locks, encrypted photo deletion, audit owner authorization and UI structural tests. Migration 0015 and production readiness checklist checked in; local migration and owner visual verification pending.
+- Real ID collection remains disabled. Audit retention schedule, independent 24h deletion, privacy/DPIA and hosted security remain explicit P0 prelaunch blockers.
+
 
 ### 2026-12-07 — Technical identity-review launch checklist
 - Added production go/no-go runbook and ODPC/DPIA source links, including storage and retention, incident response, staff security, launch restrictions and device QA. The checklist records measured test results vs unverified production assumptions without changing any upload flags.
