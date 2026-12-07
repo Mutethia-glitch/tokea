@@ -80,12 +80,15 @@ BEGIN
       WHERE p.oid='public.purge_expired_review_audit()'::regprocedure;
     IF current_user=purge_owner AND session_user<>current_user
        AND NOT pg_has_role(session_user,current_user,'MEMBER')
-       AND has_function_privilege(session_user,'public.purge_expired_review_audit()','EXECUTE')
-       AND EXISTS (SELECT 1 FROM public.review_audit_retention_policy
-         WHERE singleton AND enabled AND NOT legal_hold
-         AND approved_at<=statement_timestamp()
-         AND OLD.created_at < statement_timestamp()-make_interval(days=>retention_days)) THEN
-      RETURN OLD;
+       AND has_function_privilege(session_user,'public.purge_expired_review_audit()','EXECUTE') THEN
+      -- Do not rely on SQL boolean short circuiting: the optimizer can evaluate
+      -- the protected policy subquery even for an unauthorized direct DELETE.
+      IF EXISTS (SELECT 1 FROM public.review_audit_retention_policy
+        WHERE singleton AND enabled AND NOT legal_hold
+        AND approved_at<=statement_timestamp()
+        AND OLD.created_at < statement_timestamp()-make_interval(days=>retention_days)) THEN
+        RETURN OLD;
+      END IF;
     END IF;
   END IF;
   RAISE EXCEPTION 'Review audit events cannot be changed or deleted'
