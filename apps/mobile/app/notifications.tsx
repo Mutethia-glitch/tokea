@@ -24,7 +24,7 @@ export default function NotificationsScreen(){
   async function openItem(item:InboxItem){
     try{await markNotificationRead(item.id);}catch{ /* Read-all already acknowledged it. */ }
     setItems(current=>current.map(n=>n.id===item.id?{...n,readAt:new Date().toISOString()}:n));
-    if(item.route==="/profile")router.push("/(tabs)/profile");
+    if (item.route === "/profile") router.push("/(tabs)/profile");
     else if(item.route==="/verification")router.push("/verification");
     else if(item.route==="/requests")router.push("/(tabs)/requests");
     else{
