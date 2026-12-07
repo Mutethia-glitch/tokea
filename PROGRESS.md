@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M11 phase 1 local independent retention scheduling COMPLETE (2026-12-07). Source passed all six CI jobs on `82ccea8`; Windows installer fixes through `49749f0` owner-validated. First scheduled run and automatic five-minute recurrence returned result 0 with fresh heartbeat; owner subsequently confirmed normal API health `ok=True, service=tokea-api`. Next: M11 phase 2 private storage and encryption security. Real identity intake OFF; production always-on external monitoring, security and legal readiness remain open.
+**Current milestone:** M11 phase 1 local scheduling complete; M11 phase 2 private identity storage source hardening implemented, synthetic security regression and local read-only check added. CI and owner rollout pending. Real identity intake OFF; Windows ACL, production key custody and rotation, always-on external monitoring, retention and legal readiness remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] M11 phase 2 source: versioned AES-GCM envelopes authenticate the photo UUID; legacy files remain readable. Strict key format and distinct write keys, private path isolation, link/hardlink refusal, POSIX owner/mode checks, bounded reads and synthetic crypto/filesystem regression. Read-only local configuration command and storage/key lifecycle runbook added. No key changed, no data moved, no real uploads enabled.
+- [ ] Verify new CI, then owner pulls with intake disabled, runs read-only storage check, rebuilds API, checks cleanup heartbeat and health. Windows ACL/mount identity and production secret manager/rotation/recovery remain separate unverified launch gates.
 
 - [x] Owner confirmed normal API restart health check `ok=True, service=tokea-api` after successful automatic independent cleanup recurrence. M11 phase 1 local rollout complete; scheduled cleanup remains configured, with no production uptime guarantee.
 - [ ] M11 phase 2: review private storage path isolation, least-privilege file permissions, encryption key custody and rotation/recovery design, and synthetic regression tests before production storage or real intake activation.
@@ -335,6 +338,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — M11 phase 2 private storage source hardening
+- Added authenticated UUID binding for new AES-GCM envelopes, backward-compatible legacy decryption, strict key format, separate write key check, private directory isolation, link/hardlink and POSIX permission validation, bounded file reads, and synthetic regression coverage.
+- Added read-only owner configuration check and key lifecycle/storage runbook. No changes to existing secrets or data, no hosted infrastructure, no migration and no real intake. Windows ACL, cloud storage and key rotation still require deployment validation. CI and Windows rollout pending.
 
 ### 2026-12-07 — M11 phase 1 local rollout complete
 - Owner confirmed normal API health after automatic scheduled cleanup validation (`ok=True`, `service=tokea-api`). Local phase 1 complete; no production uptime, independent external alerting or real ID collection claimed.

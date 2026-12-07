@@ -12,9 +12,12 @@ This is a technical launch checklist, **not** a legal opinion or an authorizatio
 - [x] Pausing `VERIFICATION_UPLOADS_ENABLED` stops new uploads without preventing linked Google reviewers from reading *already submitted* encrypted cases (still requires original key).
 - [x] Migration `0015_review_audit_events.sql` records minimal successful staff photo views and decisions. Owner-only `/v1/admin/review-audit?limit=20` and staff dashboard "Review activity" render event/time and abbreviated reviewer/case identifiers without pictures or decline comments.
 - [x] Standalone and in-process expiry/deletion paths remove old encrypted samples, and CLI checks expired-but-open cases and overdue deletion jobs.
-- [ ] Owner has **not yet reported** the demo's final `Ctrl+C` removal messages. Verify isolated temp DB and image folder cleanup before claiming full local cleanup.
-- [ ] Owner has **not yet applied migration 0015** to `tokea_dev` or inspected new owner audit panel after restarting the normal API. Source CI is not equivalent to local deploy.
+- [x] Owner confirmed temporary synthetic database and image cleanup.
+- [x] Owner confirmed migration 0015, API health and visible Review activity panel.
 - [ ] Android verified member host/join actions have not yet been manually exercised on a real device/account; signed API integration is green.
+
+- [x] Owner confirmed independent local five-minute cleanup recurrence and API restart (M11 phase 1); no always-on production guarantee.
+- [ ] M11 phase 2 source hardening: versioned authenticated encryption, path isolation and read-only local check; CI and owner verification pending. Windows ACL and production key custody/rotation still open.
 
 ## P0 production blockers — must resolve *before* accepting real documents
 

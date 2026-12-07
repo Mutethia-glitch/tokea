@@ -1,33 +1,25 @@
-import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
-import { mkdir, readFile, readdir, rm, writeFile, chmod, stat } from "node:fs/promises";
-import { resolve, join } from "node:path";
+import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { ApiError } from "./auth.js";
+import { decodeIdentityKey,sealIdentityPhoto,openIdentityPhoto } from "./identity-photo-crypto.js";
+import { identityDirectory,identityFileId,validateIdentityDirectory,inspectIdentityFile,
+  readIdentityFile,writeIdentityFile,deleteIdentityFile,listIdentityEntries } from "./identity-photo-store.js";
 
-const DIRECTORY=resolve(process.env.VERIFICATION_PHOTO_DIR??".private-verification");
-const UUID=/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
-const KEY=process.env.VERIFICATION_ENCRYPTION_KEY_BASE64;
-/** A review already in progress must remain readable after intake is paused.
- * Never bypass this key check: existing encrypted files require the original key.
- */
-function existingKey() {
-  const key=Buffer.from(KEY??"","base64");
-  if(key.length!==32)throw new ApiError(503,"Document encryption has not been configured.");
-  return key;
+function existingKey(){
+  try{return decodeIdentityKey(process.env.VERIFICATION_ENCRYPTION_KEY_BASE64);}
+  catch{throw new ApiError(503,"Document encryption has not been configured.");}
 }
 function uploadKey(){
   if(process.env.VERIFICATION_UPLOADS_ENABLED!=="true")
     throw new ApiError(503,"Age document uploads are not yet enabled.");
-  return existingKey();
+  const key=existingKey();
+  if(process.env.PROFILE_PHOTO_KEY_BASE64===key.toString("base64"))
+    throw new ApiError(503,"Identity and profile photo keys must be separate.");
+  return key;
 }
-function pathFor(id:string) {
-  if(!UUID.test(id))throw new ApiError(400,"Invalid image reference.");
-  return join(DIRECTORY,id+".enc");
-}
-export async function prepareStore() {
+export async function prepareStore(){
   uploadKey();
-  await mkdir(DIRECTORY,{recursive:true,mode:0o700});
-  await chmod(DIRECTORY,0o700);
+  await validateIdentityDirectory(identityDirectory(),true);
 }
 export async function savePhoto(bytes:Buffer,kind:"id"|"selfie") {
   const key=uploadKey();
@@ -48,59 +40,40 @@ export async function savePhoto(bytes:Buffer,kind:"id"|"selfie") {
     if(e instanceof ApiError)throw e;
     throw new ApiError(400,"Image could not be read. Use a clear JPG, PNG or WebP.");
   }
-  await prepareStore();
-  const iv=randomBytes(12);
-  const cipher=createCipheriv("aes-256-gcm",key,iv);
-  const data=Buffer.concat([cipher.update(processed),cipher.final()]);
-  const file=Buffer.concat([iv,cipher.getAuthTag(),data]);
   const id=randomUUID();
-  await writeFile(pathFor(id),file,{mode:0o600,flag:"wx"});
+  await writeIdentityFile(identityDirectory(),id,sealIdentityPhoto(key,id,processed));
   return id;
 }
-export async function readPhoto(id:string) {
-  // Read path is authorized by viewReviewPhoto / requireAdmin, not by upload flag.
+export async function readPhoto(id:string){
+  if(!identityFileId.test(id))throw new ApiError(400,"Invalid image reference.");
   const key=existingKey();
-  const raw=await readFile(pathFor(id));
-  if(raw.length<29)throw Error("Corrupt encrypted image.");
-  const cipher=createDecipheriv("aes-256-gcm",key,raw.subarray(0,12));
-  cipher.setAuthTag(raw.subarray(12,28));
-  return Buffer.concat([cipher.update(raw.subarray(28)),cipher.final()]);
+  return openIdentityPhoto(key,id,await readIdentityFile(identityDirectory(),id));
 }
-export async function removePhoto(id:string|null|undefined) {
+export async function removePhoto(id:string|null|undefined){
   if(!id)return;
-  await rm(pathFor(id),{force:true});
+  await deleteIdentityFile(identityDirectory(),id);
 }
-
-/** Reclaim abandoned encrypted files, without deleting in-flight image uploads. */
 export async function requireExistingPhotoStore(){
-  let info;
-  try{info=await stat(DIRECTORY);}
-  catch{throw new Error("Private ID photo directory unavailable; queued deletions retained.");}
-  if(!info.isDirectory())throw new Error("Private ID photo directory invalid; queued deletions retained.");
+  if(!await validateIdentityDirectory(identityDirectory()))
+    throw Error("Private ID photo directory unavailable; queued deletions retained.");
 }
-
-/** Orphan cleanup must keep working even when intake is switched off. */
 export async function sweepUnreferencedPhotos(activeKeys:Set<string>,graceMs=10*60*1000,strict=false){
-  let entries;
-  try{entries=await readdir(DIRECTORY,{withFileTypes:true});}
-  catch(e){
-    if((e as NodeJS.ErrnoException).code==="ENOENT")return 0;
-    throw e;
-  }
+  const dir=identityDirectory();
+  const entries=await listIdentityEntries(dir);
   let removed=0;
   for(const item of entries){
-    if(!item.isFile()||!item.name.endsWith(".enc"))continue;
+    if(!item.name.endsWith(".enc"))continue;
     const id=item.name.slice(0,-4);
-    if(!UUID.test(id)||activeKeys.has(id))continue;
+    if(!identityFileId.test(id))continue;
     try{
-      const info=await stat(pathFor(id));
-      if(Date.now()-info.mtimeMs<graceMs)continue;
-      await removePhoto(id);
+      const {info}=await inspectIdentityFile(dir,id);
+      if(activeKeys.has(id)||Date.now()-info.mtimeMs<graceMs)continue;
+      await deleteIdentityFile(dir,id);
       removed++;
     }catch(error){
-      if((error as NodeJS.ErrnoException)?.code==="ENOENT")continue;
-      if(strict)throw Error("An unreferenced private photo could not be removed.");
-      console.error("Orphan photo cleanup error",error instanceof Error?error.message:"Unknown failure");
+      if((error as NodeJS.ErrnoException).code==="ENOENT")continue;
+      if(strict)throw Error("An unsafe or unreferenced private photo requires attention.");
+      console.error("Identity storage entry requires attention.");
     }
   }
   return removed;
