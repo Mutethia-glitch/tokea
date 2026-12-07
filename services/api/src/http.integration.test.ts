@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
+import { assertIsolatedTestDatabase } from "./test-db-safety.js";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const issuer = "urn:tokea:local-http-integration";
@@ -32,6 +33,7 @@ async function request(path: string, token?: string, method = "GET", body?: obje
 
 describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback", () => {
   beforeAll(async () => {
+    assertIsolatedTestDatabase();
     // Ephemeral JWKS and API servers are TEST-ONLY, bound exclusively to loopback.
     // This does NOT provide a production login, SMS OTP or age-verification bypass.
     const { privateKey, publicKey } = await generateKeyPair("RS256", { modulusLength: 2048 });

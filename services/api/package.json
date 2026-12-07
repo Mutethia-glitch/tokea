@@ -11,7 +11,8 @@
     "cleanup:verification": "bun scripts/cleanup-verification.mjs",
     "identity:keygen": "bun scripts/create-local-identity.mjs",
     "admin:bootstrap": "bun scripts/bootstrap-owner.mjs",
-    "admin:check": "bun scripts/check-admin-readiness.mjs"
+    "admin:check": "bun scripts/check-admin-readiness.mjs",
+    "test:synthetic-age-review": "bun scripts/run-synthetic-age-review.mjs"
   },
   "engines": {
     "node": ">=22"

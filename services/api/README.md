@@ -103,3 +103,17 @@ The reviewer workspace already exists at `http://127.0.0.1:4400/admin`. Only ver
 - Pending/previously collected encrypted identity photos must still be expired and securely deleted even after intake is disabled. The server now runs the expiry/deletion worker regardless of the upload flag, and `bun --env-file=.env.local scripts/cleanup-verification.mjs` can verify retention independently of that flag. If deletion jobs exist but the private encrypted photo directory is missing, cleanup **fails loudly and retains the deletion queue**, rather than falsely marking photos as removed. Do not move or reconfigure `VERIFICATION_PHOTO_DIR` while photos exist.
 - The GitHub API integration suite uses an **isolated PostgreSQL test database and disposable, completely synthetic images**, verifying upload consent, encrypted storage, staff-only access, pending review, approval/decline, immutable decisions, notices, 24-hour expiry, interrupted uploads, cleanup even after intake shutdown and age-gated session APIs. Never point that test suite at your live `tokea_dev` database and never use actual IDs/selfies to test it.
 - For later controlled staff-console E2E, provision a separate disposable local PostgreSQL database and an isolated encrypted photo directory with a throwaway test key. A real-ID production rollout still requires a formal Kenya privacy/DPIA review, appropriate photo handling disclosures, operator monitoring/audit and an always-on deletion service independent of a sleeping developer PC. CI does not establish production compliance.
+
+## M9 — One-command isolated synthetic age-review test (Windows)
+
+After confirming the native Verify Age page correctly says "Document uploads are unavailable" while intake is OFF, the owner can run:
+
+```powershell
+cd "$HOME\tokea\services\api"
+bun --env-file=.env.local scripts/run-synthetic-age-review.mjs
+if ($LASTEXITCODE -ne 0) { throw "Synthetic test failed; inspect the output." }
+```
+
+The command checks that the configured database is exactly **local `tokea_dev`** and connects to PostgreSQL's **`postgres` maintenance database**, never queries or copies member records from `tokea_dev`. It creates a random `tokea_review_test_<12 hex>` database, applies all SQL migrations, runs the existing signed-HTTP and synthetic-encrypted-photo integration suites in a child process, then drops **only that newly created temporary database**. The tests create their own disposable encrypted image directory and random key, and use synthetic photos, synthetic users, fake reviewer identities and test-signed tokens. The app's real Google owner account, phone OTP tokens, credentials, and private photos are not used. The PostgreSQL login must have `CREATEDB` permission; if it doesn't, the script exits without touching existing databases.
+
+The integration suites now **refuse to run against `tokea_dev`** (or any unexpected database). Never use `bun run test` against production or member data. This command provides automated functional evidence; it is not a live browser login, nor proof of independent production cleanup, legal compliance, or device camera upload. Keep `VERIFICATION_UPLOADS_ENABLED=false` on the current API. Production rollout of actual identity documents still requires monitoring, independent retention/deletion services, privacy/DPIA and legal review.

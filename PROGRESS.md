@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M9 secure age-review intake gating and retention fixes passed all six GitHub checks for commit `482bf8e` (2026-12-07), including synthetic encrypted ID/selfie approval/decline/expiry plus intake-disabled deletion tests. Actual Google owner account is linked. Local API reload and emulator UI confirmation remain pending; real document uploads are still OFF.
+**Current milestone:** M9 native ID-upload disabled state confirmed by owner screenshot (2026-12-07), with no ID/selfie controls. Added local-only one-shot synthetic review test harness and strict CI/database guards to avoid running ID-image tests on the user's `tokea_dev` database; GitHub CI and owner's Windows run pending. Google owner linked, real identity uploads OFF.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,11 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] **Owner screenshot 2026-12-07** confirms Profile → Verify your age shows `Document uploads are unavailable`, no camera/gallery controls, and correct Back to Discover/Privacy affordances. M9 fail-closed native UI accepted; no real ID has been collected.
+- [x] **Isolated synthetic test runner:** `services/api/scripts/run-synthetic-age-review.mjs` strictly requires local source `tokea_dev`, creates a randomized `tokea_review_test_<12 hex>` disposable DB via PostgreSQL's maintenance database, applies migrations, runs synthetic ID/selfie and signed-HTTP test suites, then drops only the DB the script created. Test suites themselves now reject `tokea_dev` or any non-sandbox destination before writes. Does not read existing member rows, copy private photos, authenticate as live Google owner or change active API flags.
+- [ ] Verify GitHub API/native/web CI on harness commit. Owner optionally runs `bun --env-file=.env.local scripts/run-synthetic-age-review.mjs` from `services/api` after pull. Requires PostgreSQL `CREATEDB` privilege; report explicit error if absent, do not modify active production DB. Full admin browser walkthrough with generated fixtures remains a separate later step.
+- [ ] Only after isolated tests: design monitored private-document production storage, retention, privacy and legal readiness. Keep live `VERIFICATION_UPLOADS_ENABLED=false`; current development workstation not suited to guaranteed 24h deletion.
 
 - [x] GitHub CI for secure M9 code commit `482bf8e` passed **all six** native/API/web jobs (two workflow runs, 2026-12-07). API CI used isolated PostgreSQL `tokea_ci`, disposable synthetic photos, admin roles, expiry/deletion tests; native CI confirmed the upload-unavailable screen source check. Not a live ID/photo test or local browser authentication round-trip.
 
@@ -196,6 +201,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**NEWEST 2026-12-07 — NATIVE ID-UPLOAD BLOCK CONFIRMED + SAFE SYNTHETIC RUNNER:** Owner provided Android screen screenshot showing `Document uploads are unavailable`, no ID/selfie photo capture controls, working approved purple Tokea styling. This confirms `canUpload=false` UX as intended; still no actual document collection. Since owner has linked Google OAuth admin, next step is synthetic-only verification testing in an isolated DB, avoiding pollution of existing `tokea_dev` member data. Added `services/api/scripts/run-synthetic-age-review.mjs` and npm alias `test:synthetic-age-review`, which requires source local `tokea_dev`, creates *new random* `tokea_review_test_<hex>`, migrates it, runs only synthetic encrypted ID/review/deletion plus signed HTTP integration suites in a child process, then drops *only newly created DB*. Tests include strict local test DB guard via `services/api/src/test-db-safety.ts`; they refuse to touch `tokea_dev`. No real Google owner login or document uploads triggered. CI/user local runner success pending. Docs in `services/api/README.md`. Existing live backend remains unchanged, uploads OFF; safe demo is not production validation.
+
+
 **LATEST 2026-12-07 — M9 AGE-REVIEW FAIL-CLOSED UI + RETENTION:** After finishing phase-1 drink banners, owner requested to proceed with age-verification/admin review. Owner's Google identity is linked (previously verified); reviewer admin panel works but the real user ID/photo upload flag is OFF. Found an important bug: `getVerificationStatus()` previously reported `canUpload:true` even when intake disabled, and mobile `app/verification.tsx` showed camera/gallery controls anyway. Patched status and UI to **not collect any photos** if backend returns canUpload:false; screen shows an honest unavailable state, with no age gate bypass. Also found deletion/expiry worker was tied to the upload flag, so turning off intake could suspend photo cleanup. Removed that coupling, kept cleanup running and added missing-photo-folder protection against silently discarding queued deletes; synthetic verification suite tests this shutdown scenario. No new DB migration and **no real IDs collected**. CI and owner local visual recheck pending; next meaningful feature test uses disposable PostgreSQL with synthetic photo fixtures and Google staff role, not active database. See `services/api/README.md`. Preserve local credential secrets/OneDrive backup, lockfiles and stash.
 
 
@@ -250,6 +258,12 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — M9 owner confirms age upload block; isolated synthetic runner
+- User screenshot confirms native Verify your age has no ID/selfie capture form when intake disabled. Mobile status accepted; age requirements for hosting/joining preserved.
+- Created a strict temporary-Postgres database runner and integration test guard for synthetic photo consent, staff rights, approvals/declines, encrypted deletion and signed request gates. Random new sandbox DB removed after run; real `tokea_dev` member rows untouched.
+- CI and owner-side runner test pending at commit time. No changes to the real owner account, live API upload flag or identity records.
+
 
 ### 2026-12-07 — M9 synthetic privacy/security tests confirmed in CI
 - All six GitHub CI jobs passed for source commit `482bf8e`. API CI includes synthetic photo tests for upload consent, verified Google staff queue, approved/declined cases, immutable decisions, encrypted deletion after review/expiry, and new disabled-intake cleanup scenario.

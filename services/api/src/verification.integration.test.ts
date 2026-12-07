@@ -5,6 +5,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import type { AuthenticatedUser } from "./auth.js";
+import { assertIsolatedTestDatabase } from "./test-db-safety.js";
 
 const enabled=Boolean(process.env.DATABASE_URL);
 const userId=randomUUID(),declinedId=randomUUID(),expiredId=randomUUID();
@@ -23,6 +24,7 @@ let idSample:Buffer,selfieSample:Buffer;
 
 describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff decisions",()=>{
   beforeAll(async()=>{
+    assertIsolatedTestDatabase();
     folder=await mkdtemp(join(tmpdir(),"tokea-test-age-"));
     process.env.VERIFICATION_UPLOADS_ENABLED="true";
     process.env.VERIFICATION_ENCRYPTION_KEY_BASE64=randomBytes(32).toString("base64");
