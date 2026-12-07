@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M9 secure age-review readiness: Google owner account is linked and synthetic integration suites exist. Corrected age status and native photo picker so disabled intake cannot invite sensitive ID/selfie capture; expiry, queued photo deletion and orphan sweep remain active after intake is switched off. New isolated synthetic tests and CI running (2026-12-07). User's live verification uploads remain OFF; no actual identity document processed.
+**Current milestone:** M9 secure age-review intake gating and retention fixes passed all six GitHub checks for commit `482bf8e` (2026-12-07), including synthetic encrypted ID/selfie approval/decline/expiry plus intake-disabled deletion tests. Actual Google owner account is linked. Local API reload and emulator UI confirmation remain pending; real document uploads are still OFF.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,8 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] GitHub CI for secure M9 code commit `482bf8e` passed **all six** native/API/web jobs (two workflow runs, 2026-12-07). API CI used isolated PostgreSQL `tokea_ci`, disposable synthetic photos, admin roles, expiry/deletion tests; native CI confirmed the upload-unavailable screen source check. Not a live ID/photo test or local browser authentication round-trip.
 
 - [x] **M9 safety fix (2026-12-07):** Verified API status now reports `canUpload=false` while `VERIFICATION_UPLOADS_ENABLED=false`; native Profile → Verify my age no longer offers camera/gallery submission when intake is off, instead showing a clear safe state and privacy link. No blanket 18+ approval or backend gate bypass.
 - [x] **Retained-photo cleanup fix:** Retention/deletion worker and standalone cleanup command now run even after turning new intake off. If deletion jobs remain and the encrypted photo folder is absent, jobs are preserved with an error, not silently marked deleted. CI synthetic tests explicitly simulate turning off intake while an encrypted pending case expires; native copy tests enforce form gating.
@@ -248,6 +250,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — M9 synthetic privacy/security tests confirmed in CI
+- All six GitHub CI jobs passed for source commit `482bf8e`. API CI includes synthetic photo tests for upload consent, verified Google staff queue, approved/declined cases, immutable decisions, encrypted deletion after review/expiry, and new disabled-intake cleanup scenario.
+- Member device visual recheck and safe deployment/service monitoring still pending; no real ID collection or permission changes.
 
 ### 2026-12-07 — M9 fail-closed identity photo intake and retained-photo cleanup
 - Status API now gates `canUpload` with `VERIFICATION_UPLOADS_ENABLED`; mobile age verification hides real ID/selfie camera and gallery controls unless server explicitly permits upload. Disabled-intake UI explains that members can still browse, with hosting/joining restricted.
