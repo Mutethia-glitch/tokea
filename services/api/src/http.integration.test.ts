@@ -96,6 +96,24 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect((await request("/v1/verification/status",unverifiedToken)).json.status).toBe("not_submitted");
   });
 
+  it("acknowledges only the signed-in member's unread inbox",async()=>{
+    const other=await dbPool!.query<{id:string}>(
+      "INSERT INTO notifications(recipient_user_id,kind,title,body,app_route) "+
+      "VALUES($1,'verification_submitted','Another account','Unseen','/verification') RETURNING id",
+      [hostId]);
+    await dbPool!.query("INSERT INTO notifications(recipient_user_id,kind,title,body,app_route) "+
+      "VALUES($1,'age_verification_required','Verify age','Open Profile','/profile')",[unverifiedId]);
+    expect((await request("/v1/notifications/read-all",undefined,"PATCH")).status).toBe(401);
+    const done=await request("/v1/notifications/read-all",unverifiedToken,"PATCH");
+    expect(done.status).toBe(200);expect(done.json.updated).toBe(1);
+    expect((await request("/v1/notifications/read-all",unverifiedToken,"PATCH")).json.updated).toBe(0);
+    const mine=await request("/v1/notifications",unverifiedToken);
+    expect((mine.json.notifications as {readAt:Date|null}[]).every(n=>n.readAt!==null)).toBe(true);
+    const hosts=await request("/v1/notifications",hostToken);
+    expect((hosts.json.notifications as {id:string;readAt:Date|null}[])
+      .find(n=>n.id===other.rows[0]!.id)?.readAt).toBeNull();
+  });
+
   it("provides friendly staff sign-in and denies non-admin access to review routes",async()=>{
     const htmlResponse=await fetch(apiBase+"/admin");
     expect(htmlResponse.status).toBe(200);

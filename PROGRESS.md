@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M7 owner confirms OTP lands on Discover and age reminder exists; redesigned tappable inbox bell and one-time native OS notification consent committed. GitHub CI passed all six native/API/web jobs for code commit `48ea55c` (2026-12-07); on-emulator bell/prompt verification pending. Remote OS push still blocked by placeholder EAS project ID, no HTTPS API/FCM/APNs credentials. Age review and admin account follow.
+**Current milestone:** M7 owner confirms notifications and phone consent working; added auto-read inbox on Notifications view and stronger Google-linked staff identity authorization for encrypted age-review documents (2026-12-07). Tests/CI and local owner Google setup pending; real ID uploads remain disabled.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,11 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Auto-acknowledge existing unread notifications upon opening Notifications using account-scoped PATCH /v1/notifications/read-all. Discover reloads the unread count on return; newly arrived notices remain unread.
+- [x] Age-document reviewers now require Google-verified email claim, a matching linked Google subject, and owner/reviewer membership; phone-only OTP never grants admin rights. Updated synthetic reviewer and inbox isolation tests.
+- [ ] Apply latest backend, local tests, CI and emulator validation; confirm bell clears after the user views Notifications.
+- [ ] Owner chooses the real verified Google account and configures local Google OAuth web client. Only then bootstrap owner and test /admin with synthetic ID/selfie fixtures on isolated DB. No live ID uploads until privacy/security/24h-retention review.
 
 - [x] Owner reported (2026-12-07) successful OTP → Discover and existence of the age-verification notification. These no longer need to be diagnosed; the **Notifications icon cannot be tapped** on the owner's app and manual Profile push opt-in should be removed.
 - [x] Updated native Discover to show a 52×52 clickable bell (with unread badge and expanded hitSlop), routing into in-app Notifications; standard OS permission requested **once** after signed-in Discover focus. Decline never re-prompts; if granted later through the phone's app settings, foreground sync can register when infrastructure is ready. Removed Profile's manual "Enable phone notifications" section while retaining "See in-app notifications". Profile sign-out now attempts device deregistration with signed-in access.
@@ -153,6 +158,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**LATEST 2026-12-07:** Owner confirms OTP, bell navigation and OS permission UX are good; wants bell badge cleared on viewing inbox and secure owner/admin age-review work. Implemented authenticated PATCH /v1/notifications/read-all, native focus-based acknowledge, and owner-only per-user status refresh on Discover. Tightened requireAdmin to demand verified Google email, matching staff_google_identities google_subject, and admin_memberships role, preventing phone-only JWT access even with misassigned role. Added synthetic server tests. Real Google client/owner email is NOT provided, owner is NOT created. Verification uploads remain disabled; do not collect real identity images until legal/private-storage/cleanup review. CI and emulator evidence not yet established; next steps are secure owner bootstrap and local synthetic review testing.
+
+
 **2026-12-07 LATEST PUSH UX / INBOX FIX:** Owner confirmed OTP → Discover works and age reminder exists, but top-right Notifications icon was not tappable. Changed Discover to a fixed 52x52 Pressable bell with 12px hitSlop, unread badge and explicit `router.navigate("/notifications")`. Android / iOS push permissions are now requested by the **native OS only once**, on the first signed-in Discover visit with undetermined permission; persisted `tokea_notification_permission_asked_v1` prevents repeat prompts after decline. AppState foreground listener rechecks phone Settings and attempts secure registration if/when project is configured. Removed the manual opt-in UI from Profile; in-app inbox remains available without OS permission. `src/notification-policy.ts` and `scripts/check-display-copy.mjs` test prompt policy and clickable bell. `src/push.ts` no longer blocks displaying the permission dialog merely because EAS/HTTPS are not set, but it still **does not attempt remote registration without real Expo project ID and HTTPS**. No device OS push can be delivered with the current `app.json` placeholder and local HTTP API. CI passed for code commit `48ea55c` in runs `47841922925` and `47841934626`; owner's device bell and permission prompt test remain pending. Owner wants age verification/admin flow after this. Offline token deregistration is an unresolved release-hardening case.
 
 
@@ -187,6 +195,12 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Clear read notifications badge and lock reviewer access to Google identities
+- On opening Notifications, member-scoped read-all endpoint clears existing unread records; future arrivals remain unread. New integration test checks tenant isolation and signed-in requirement.
+- Require verified linked Google account in addition to owner/reviewer membership before accessing ID/selfie files, queue or decisions. Synthetic reviewer tests enforce the rule.
+- No production age uploads or admin credentials enabled. Next: secure local Google owner setup, isolated synthetic age-review validation and on-device badge retest.
+
 
 ### 2026-12-07 — Fix tappable Discover notifications and replace opt-in toggle with system prompt
 - User confirmed OTP → Discover works and in-app age reminder exists; reported top-right notifications icon cannot be tapped. Replaced prior text-sized control with a 52px bell Pressable, unread badge, accessible label, hitSlop and inbox route.

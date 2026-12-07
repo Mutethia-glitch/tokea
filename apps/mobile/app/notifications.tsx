@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
-import { router } from "expo-router";
-import { fetchInbox, markNotificationRead, type InboxItem } from "@/api";
+import { router, useFocusEffect } from "expo-router";
+import { fetchInbox, markAllNotificationsRead, markNotificationRead, type InboxItem } from "@/api";
 import { colors, layout } from "@/theme";
 import { displayCopy } from "@/display-copy";
 
@@ -13,12 +13,15 @@ export default function NotificationsScreen() {
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try { setItems(await fetchInbox()); }
+    try {
+      await markAllNotificationsRead();
+      setItems(await fetchInbox());
+    }
     catch (caught) { setError(caught instanceof Error ? caught.message : "Unable to load notifications."); }
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
 
   async function openItem(item: InboxItem) {
     try { await markNotificationRead(item.id); }

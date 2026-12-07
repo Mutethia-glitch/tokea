@@ -12,6 +12,9 @@ const ownerId=randomUUID(),reviewerId=randomUUID();
 const actor=(id:string,verified=false):AuthenticatedUser=>({
   id,email:null,emailVerified:false,ageVerified:verified,
 });
+const staff=(id:string):AuthenticatedUser=>({
+  ...actor(id),email:id===ownerId?"owner@tokea.example":"reviewer@tokea.example",emailVerified:true,
+});
 let folder="",caseId="",idPhoto="",selfiePhoto="";
 let localPool:(typeof import("./db.js"))["pool"];
 let verification:typeof import("./verification.js");
@@ -37,6 +40,7 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     ])await localPool.query("INSERT INTO users(id,display_name) VALUES($1,$2)",[id,name]);
     await localPool.query("INSERT INTO admin_memberships(user_id,role) VALUES($1,'owner'),($2,'reviewer')",
       [ownerId,reviewerId]);
+    await localPool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES('owner@tokea.example',$1,'test-google-owner'),('reviewer@tokea.example',$2,'test-google-reviewer')",[ownerId,reviewerId]);
   },30_000);
   afterAll(async()=>{
     if(localPool)await localPool.end();
@@ -68,8 +72,14 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     expect((await verification.getVerificationStatus(userId)).verified).toBe(false);
     await expect(verification.viewReviewPhoto(actor(userId),caseId,"id"))
       .rejects.toMatchObject({status:403});
-    await expect(verification.viewReviewPhoto(actor(reviewerId),caseId,"id"))
+    await expect(verification.viewReviewPhoto(staff(reviewerId),caseId,"id"))
       .rejects.toMatchObject({status:404});
+  });
+
+  it("rejects phone-only and unlinked Google identities from ID review",async()=>{
+    await expect(verification.listReviewQueue(actor(ownerId))).rejects.toMatchObject({status:403});
+    await expect(verification.listReviewQueue({...staff(ownerId),email:"wrong@tokea.example"})).rejects.toMatchObject({status:403});
+    await expect(verification.listReviewQueue(staff(ownerId))).resolves.toBeInstanceOf(Array);
   });
 
   it("submits to reviewer queue and records a five-minute target, not a guaranteed timer",async()=>{
@@ -77,9 +87,9 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     expect(submitted.status).toBe("pending");
     expect(submitted.message).toMatch(/aims to review within 5 minutes/i);
     expect((await verification.getVerificationStatus(userId)).status).toBe("pending");
-    const queue=await verification.listReviewQueue(actor(ownerId));
+    const queue=await verification.listReviewQueue(staff(ownerId));
     expect(queue.some(q=>q.id===caseId)).toBe(true);
-    const photo=await verification.viewReviewPhoto(actor(reviewerId),caseId,"selfie");
+    const photo=await verification.viewReviewPhoto(staff(reviewerId),caseId,"selfie");
     expect(photo.subarray(0,2).toString("hex")).toBe("ffd8");
     const inbox=await (await import("./inbox.js")).getInbox(userId);
     expect(inbox.some(x=>x.kind==="verification_submitted")).toBe(true);
@@ -89,12 +99,12 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     await localPool.query(`INSERT INTO notifications(recipient_user_id,kind,title,body,app_route)
       VALUES($1,'age_verification_required','Verify your age','Go to Profile and verify','/profile')`,[userId]);
     const decisions=await Promise.allSettled([
-      verification.decideVerification(actor(ownerId),caseId,{decision:"verified"}),
-      verification.decideVerification(actor(reviewerId),caseId,{decision:"verified"}),
+      verification.decideVerification(staff(ownerId),caseId,{decision:"verified"}),
+      verification.decideVerification(staff(reviewerId),caseId,{decision:"verified"}),
     ]);
     expect(decisions.filter(x=>x.status==="fulfilled")).toHaveLength(1);
     expect(decisions.filter(x=>x.status==="rejected")).toHaveLength(1);
-    await expect(verification.decideVerification(actor(reviewerId),caseId,{decision:"declined",reason:"Changed mind"}))
+    await expect(verification.decideVerification(staff(reviewerId),caseId,{decision:"declined",reason:"Changed mind"}))
       .rejects.toMatchObject({status:409});
     const row=await localPool.query<{
       status:string;reviewed_by:string;id_file_key:string|null;selfie_file_key:string|null;
@@ -126,7 +136,7 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     await verification.submitVerification(actor(declinedId));
     const row=await localPool.query<{id:string}>(
       "SELECT id FROM age_verification_cases WHERE user_id=$1",[declinedId]);
-    await verification.decideVerification(actor(reviewerId),row.rows[0]!.id,
+    await verification.decideVerification(staff(reviewerId),row.rows[0]!.id,
       {decision:"declined",reason:"ID date of birth isn't legible"});
     expect((await verification.getVerificationStatus(declinedId)).status).toBe("declined");
     const account=await localPool.query<{age_verified_at:Date|null}>(
@@ -152,9 +162,9 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     expect(expired.rows[0]!.id_file_key).toBeNull();
     await expect(store.readPhoto(one)).rejects.toThrow();
     await expect(store.readPhoto(two)).rejects.toThrow();
-    await expect(verification.viewReviewPhoto(actor(reviewerId),id,"id"))
+    await expect(verification.viewReviewPhoto(staff(reviewerId),id,"id"))
       .rejects.toMatchObject({status:404});
-    await expect(verification.decideVerification(actor(ownerId),id,{decision:"verified"}))
+    await expect(verification.decideVerification(staff(ownerId),id,{decision:"verified"}))
       .rejects.toMatchObject({status:409});
     const queue=await localPool.query<{total:string}>(`SELECT COUNT(*)::text AS total
       FROM verification_photo_deletions WHERE deleted_at IS NULL`);
@@ -180,7 +190,7 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     await expect(acceptAdminInvite(verified,token)).rejects.toMatchObject({status:403});
     const roles=await localPool.query<{role:string}>(`SELECT role FROM admin_memberships WHERE user_id=$1`,[invitee]);
     expect(roles.rows[0]?.role).toBe("reviewer");
-    await expect(sendAdminInvite(actor(reviewerId),"another@tokea.example"))
+    await expect(sendAdminInvite(staff(reviewerId),"another@tokea.example"))
       .rejects.toMatchObject({status:403});
   });
 

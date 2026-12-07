@@ -51,9 +51,15 @@ export async function authenticate(headers:IncomingHttpHeaders):Promise<string>{
   return user.id;
 }
 export async function requireAdmin(user:AuthenticatedUser,ownerOnly=false) {
+  // Phone-only access tokens cannot grant staff document-review permissions.
+  if(!user.emailVerified||!user.email)
+    throw new ApiError(403,"Verified staff Google sign-in required.");
   const result=await pool.query<{role:"owner"|"reviewer"}>(
-    "SELECT role FROM admin_memberships WHERE user_id=$1",[user.id]);
-  if(!result.rows[0] || (ownerOnly && result.rows[0].role!=="owner"))
+    "SELECT m.role FROM admin_memberships m "+
+    "JOIN staff_google_identities g ON g.user_id=m.user_id "+
+    "WHERE m.user_id=$1 AND g.email=$2 AND g.google_subject IS NOT NULL",
+    [user.id,user.email.toLowerCase()]);
+  if(!result.rows[0]||(ownerOnly&&result.rows[0].role!=="owner"))
     throw new ApiError(403,"Administrator access required.");
   return result.rows[0].role;
 }

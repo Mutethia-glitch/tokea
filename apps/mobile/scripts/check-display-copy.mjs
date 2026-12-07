@@ -47,4 +47,7 @@ assert.ok(push.includes("Notifications.requestPermissionsAsync()") &&
   push.includes("syncPhoneNotificationPermissions") &&
   push.includes('await SecureStore.setItemAsync(ASKED_KEY, "1")'),
   "Request the standard OS permission once and remember a decline");
-console.log("Native copy, OTP landing, tappable inbox and OS notification policy checks passed.");
+const notificationSource=await readFile(new URL("../app/notifications.tsx",import.meta.url),"utf8");
+assert.ok(notificationSource.includes("useFocusEffect")&&notificationSource.includes("await markAllNotificationsRead()"),
+  "Opening notifications must mark current items read");
+console.log("Native copy, OTP landing, notification acknowledgement and OS policy checks passed.");

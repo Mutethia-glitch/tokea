@@ -8,7 +8,7 @@ import { getMyProfile,updateMyName,saveMyAvatar,readUserAvatar,removeMyAvatar } 
 import { requestCodeSchema,verifyCodeSchema,refreshSchema,
   requestPhoneCode,verifyPhoneCode,refreshPhoneSession,revokePhoneSession } from "./phone-auth.js";
 import { decideJoinRequest } from "./decisions.js";
-import { getInbox, markInboxRead } from "./inbox.js";
+import { getInbox, markInboxRead, markAllInboxRead } from "./inbox.js";
 import { registerDevice, unregisterDevice } from "./devices.js";
 import { createSession, createSessionSchema, discoverSchema, discoverSessions, getSession } from "./sessions.js";
 import { cancelRequest, listRequests, requestSchema, requestToJoin } from "./requests.js";
@@ -162,6 +162,8 @@ export async function route(req:IncomingMessage,res:ServerResponse){
       return respond(res,200,{session:await getSession(user.id,sessionPath[1]!)});
     if(method==="GET"&&path==="/v1/notifications")
       return respond(res,200,{notifications:await getInbox(user.id)});
+    if(method==="PATCH"&&path==="/v1/notifications/read-all")
+      return respond(res,200,await markAllInboxRead(user.id));
     const markPath=new RegExp("^/v1/notifications/"+uuid+"/read$").exec(path);
     if(method==="PATCH"&&markPath)
       return respond(res,200,await markInboxRead(user.id,markPath[1]!));

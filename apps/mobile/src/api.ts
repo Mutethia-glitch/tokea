@@ -54,3 +54,8 @@ export async function fetchInbox() {
 export async function markNotificationRead(id: string) {
   return api<{ updated: boolean }>(`/v1/notifications/${encodeURIComponent(id)}/read`, "PATCH");
 }
+
+/** Clear the current authenticated inbox badge when Notifications is viewed. */
+export async function markAllNotificationsRead() {
+  return api<{updated:number}>("/v1/notifications/read-all","PATCH");
+}
