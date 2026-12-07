@@ -64,9 +64,21 @@ export async function removePhoto(id:string|null|undefined) {
 }
 
 /** Reclaim abandoned encrypted files, without deleting in-flight image uploads. */
+export async function requireExistingPhotoStore(){
+  let info;
+  try{info=await stat(DIRECTORY);}
+  catch{throw new Error("Private ID photo directory unavailable; queued deletions retained.");}
+  if(!info.isDirectory())throw new Error("Private ID photo directory invalid; queued deletions retained.");
+}
+
+/** Orphan cleanup must keep working even when intake is switched off. */
 export async function sweepUnreferencedPhotos(activeKeys:Set<string>,graceMs=10*60*1000){
-  if(process.env.VERIFICATION_UPLOADS_ENABLED!=="true")return 0;
-  const entries=await readdir(DIRECTORY,{withFileTypes:true});
+  let entries;
+  try{entries=await readdir(DIRECTORY,{withFileTypes:true});}
+  catch(e){
+    if((e as NodeJS.ErrnoException).code==="ENOENT")return 0;
+    throw e;
+  }
   let removed=0;
   for(const item of entries){
     if(!item.isFile()||!item.name.endsWith(".enc"))continue;

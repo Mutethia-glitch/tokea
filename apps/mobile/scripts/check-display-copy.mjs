@@ -86,4 +86,8 @@ const sessionDetails=await readFile(new URL("../app/session/[id].tsx",import.met
 assert.ok(nativeCards.includes("getDrinkBanner(session.category)") &&
   sessionDetails.includes("getDrinkBanner(session.category)"),
   "Discover cards and session details must use the same category photo");
-console.log("Native copy, OTP, inbox and all 14 category banners checks passed.");
+// Camera/gallery controls must be hidden unless the backend explicitly allows uploads.
+assert.ok(verification.includes("status?.canUpload===true") &&
+  verification.includes("Document uploads are unavailable"),
+  "Identity-photo capture must be hidden when secure uploads are not enabled");
+console.log("Native copy, OTP, inbox, banners and safe ID-upload availability checks passed.");

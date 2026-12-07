@@ -23,12 +23,13 @@ if(process.env.ENABLE_PUSH_WORKER==="true"){
   receiptWorker=setInterval(()=>void checkPushReceipts()
     .catch(e=>console.error("Push receipt check failed",e)),120_000);
 }
+// The retention worker stays active when new uploads are disabled.
+// Old pending documents must still expire and be deleted after restart.
 let photoCleanup:ReturnType<typeof setInterval>|null=null;
-if(process.env.VERIFICATION_UPLOADS_ENABLED==="true"){
-  await purgeExpiredVerificationPhotos();
-  photoCleanup=setInterval(()=>void purgeExpiredVerificationPhotos()
-    .catch(e=>console.error("Identity document expiration cleanup error",e)),30_000);
-}
+await purgeExpiredVerificationPhotos().catch(e=>
+  console.error("Initial identity-document cleanup needs attention",e));
+photoCleanup=setInterval(()=>void purgeExpiredVerificationPhotos()
+  .catch(e=>console.error("Identity document expiration cleanup error",e)),30_000);
 void purgeFinishedInvitations().catch(e=>console.error("Invite cleanup error",e));
 const inviteCleanup=setInterval(()=>void purgeFinishedInvitations()
   .catch(e=>console.error("Invite cleanup error",e)),60_000);

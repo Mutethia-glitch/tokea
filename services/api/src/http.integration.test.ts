@@ -93,7 +93,9 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect(forbiddenHost.status).toBe(403);
     expect(forbiddenHost.json.error).toMatch(/Age verification required/i);
     expect((await request("/v1/requests",unverifiedToken)).status).toBe(403);
-    expect((await request("/v1/verification/status",unverifiedToken)).json.status).toBe("not_submitted");
+    const ageStatus=await request("/v1/verification/status",unverifiedToken);
+    expect(ageStatus.json.status).toBe("not_submitted");
+    expect(ageStatus.json.canUpload).toBe(false);
   });
 
   it("acknowledges only the signed-in member's unread inbox",async()=>{

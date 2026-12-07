@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -48,6 +48,17 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     delete process.env.VERIFICATION_UPLOADS_ENABLED;
     delete process.env.VERIFICATION_ENCRYPTION_KEY_BASE64;
     delete process.env.VERIFICATION_PHOTO_DIR;
+  });
+
+  it("never advertises ID upload when intake is disabled",async()=>{
+    const previous=process.env.VERIFICATION_UPLOADS_ENABLED;
+    process.env.VERIFICATION_UPLOADS_ENABLED="false";
+    try{
+      expect((await verification.getVerificationStatus(userId)).canUpload).toBe(false);
+      await expect(verification.uploadDocument(actor(userId),"id",idSample,true))
+        .rejects.toMatchObject({status:503});
+    }finally{process.env.VERIFICATION_UPLOADS_ENABLED=previous;}
+    expect((await verification.getVerificationStatus(userId)).canUpload).toBe(true);
   });
 
   it("requires consent, re-encodes images and retains encrypted photo bytes before review",async()=>{
@@ -215,6 +226,29 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     expect(fresh.rows[0]?.id).not.toBe(previous.id);
     expect(fresh.rows[0]?.id_file_key).not.toBe(previous.id_file_key);
     expect(fresh.rows[0]?.selfie_file_key).toBeNull();
+  });
+
+  it("expires and deletes old documents even after disabling new ID uploads",async()=>{
+    const owner=randomUUID();
+    await localPool.query("INSERT INTO users(id,display_name) VALUES($1,'Synthetic cleanup-only case')",[owner]);
+    const key1=await store.savePhoto(idSample,"id");
+    const key2=await store.savePhoto(selfieSample,"selfie");
+    const r=await localPool.query<{id:string}>(`INSERT INTO age_verification_cases
+      (user_id,status,id_file_key,selfie_file_key,submitted_at,expires_at,consent_at)
+      VALUES($1,'pending',$2,$3,NOW()-INTERVAL '25 hours',NOW()-INTERVAL '1 hour',NOW()-INTERVAL '25 hours')
+      RETURNING id`,[owner,key1,key2]);
+    const previous=process.env.VERIFICATION_UPLOADS_ENABLED;
+    process.env.VERIFICATION_UPLOADS_ENABLED="false";
+    try{
+      expect((await verification.getVerificationStatus(owner)).canUpload).toBe(false);
+      expect(await verification.purgeExpiredVerificationPhotos()).toBeGreaterThanOrEqual(1);
+      const status=await localPool.query<{status:string}>(
+        "SELECT status FROM age_verification_cases WHERE id=$1",[r.rows[0]!.id]);
+      expect(status.rows[0]?.status).toBe("expired");
+      await expect(stat(join(folder,key1+".enc"))).rejects.toMatchObject({code:"ENOENT"});
+      await expect(stat(join(folder,key2+".enc"))).rejects.toMatchObject({code:"ENOENT"});
+      expect(await verification.drainPhotoDeletionQueue()).toBe(0);
+    }finally{process.env.VERIFICATION_UPLOADS_ENABLED=previous;}
   });
 
   it("removes unreferenced encrypted files from interrupted uploads, without clearing active images",async()=>{

@@ -84,7 +84,9 @@ export default function VerifyAgeScreen(){
   }
   const approved=status?.verified;
   const pending=status?.status==="pending";
-  const showForm=!approved&&!pending;
+  // Never ask people to photograph IDs while intake is disabled.
+  const showForm=status?.canUpload===true&&!approved&&!pending;
+  const unavailable=!loading&&!approved&&!pending&&status?.canUpload===false;
   return <Screen><ScrollView contentContainerStyle={{paddingBottom:70}} showsVerticalScrollIndicator={false}>
     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:21}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
@@ -119,6 +121,23 @@ export default function VerifyAgeScreen(){
     </Paper>:null}
     {status?.status==="declined"?<MessageBox text={`Your previous submission could not be verified: ${status.reason??"Please submit clearer photos."} You can send a new submission; the previous review remains final.`}/>:null}
     {status?.status==="expired"?<MessageBox text="Your previous photos expired and were removed from the review queue. Please take new pictures."/>:null}
+    {unavailable?<Paper>
+      <View style={{height:56,width:56,borderRadius:18,backgroundColor:colors.brandSoft,
+        alignItems:"center",justifyContent:"center",marginBottom:16}}>
+        <Ionicons name="shield-outline" size={27} color={colors.brand}/>
+      </View>
+      <Text style={{fontSize:19,fontWeight:"800",color:colors.ink}}>Document uploads are unavailable</Text>
+      <Text style={{color:colors.muted,marginTop:10,lineHeight:22,fontSize:13}}>
+        Tokea is not accepting identity photos right now. You can keep browsing, but hosting and joining require an approved age check. We won't ask you to take ID or selfie photos until secure submission is available.
+      </Text>
+      <View style={{marginTop:19}}>
+        <Action secondary label="Back to Discover" onPress={()=>router.replace("/(tabs)")}/>
+      </View>
+      <Pressable accessibilityRole="link" onPress={()=>router.push("/privacy")}
+        style={{minHeight:42,justifyContent:"center",alignItems:"center",marginTop:8}}>
+        <Text style={{color:colors.brand,fontWeight:"700",fontSize:13}}>Read the privacy policy</Text>
+      </Pressable>
+    </Paper>:null}
     {showForm&&!loading?<><Paper>
       <View style={{flexDirection:"row",gap:10,alignItems:"center",marginBottom:15}}>
         <Ionicons name="checkmark-done-circle-outline" color={colors.brand} size={24}/>

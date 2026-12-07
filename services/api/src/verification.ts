@@ -1,6 +1,7 @@
 import { pool } from "./db.js";
 import { ApiError, type AuthenticatedUser, requireAdmin } from "./auth.js";
-import { savePhoto, removePhoto, readPhoto, sweepUnreferencedPhotos } from "./private-photos.js";
+import { savePhoto, removePhoto, readPhoto, sweepUnreferencedPhotos,
+  requireExistingPhotoStore } from "./private-photos.js";
 import { enqueueNotice } from "./notice.js";
 import { z } from "zod";
 
@@ -26,7 +27,9 @@ export async function getVerificationStatus(userId:string) {
     status:account.rows[0]?.age_verified_at?"verified":latest?.status??"not_submitted",
     submittedAt:latest?.submitted_at??null,expiresAt:latest?.expires_at??null,
     reason:latest?.decline_reason??null,
-    canUpload:!account.rows[0]?.age_verified_at&&(!latest||["draft","declined","expired"].includes(latest.status)),
+    canUpload:process.env.VERIFICATION_UPLOADS_ENABLED==="true" &&
+      !account.rows[0]?.age_verified_at &&
+      (!latest||["draft","declined","expired"].includes(latest.status)),
     reviewTarget:"We aim to review within 5 minutes during staffed hours. This is not guaranteed.",
   };
 }
@@ -161,9 +164,11 @@ export async function decideVerification(admin:AuthenticatedUser,id:string,decis
 }
 /** Persisted deletion jobs are retried after service restart. */
 export async function drainPhotoDeletionQueue(){
-  if(process.env.VERIFICATION_UPLOADS_ENABLED!=="true")return 0;
+  // Disabling new ID uploads must NOT disable previously queued deletions.
   const r=await pool.query<{file_key:string}>(`SELECT file_key FROM verification_photo_deletions
     WHERE deleted_at IS NULL ORDER BY created_at ASC LIMIT 300`);
+  // Never report success against an accidentally missing/moved private store.
+  if(r.rows.length>0)await requireExistingPhotoStore();
   let done=0;
   for(const row of r.rows){
     try{
@@ -180,7 +185,7 @@ export async function drainPhotoDeletionQueue(){
 }
 /** Expire all pending/draft images at 24 hours and queue secure deletion atomically. */
 export async function purgeExpiredVerificationPhotos(){
-  if(process.env.VERIFICATION_UPLOADS_ENABLED!=="true")return 0;
+  // Expiration/deletion continues even when the intake feature flag is off.
   const db=await pool.connect();let expired=0;
   try{
     await db.query("BEGIN");

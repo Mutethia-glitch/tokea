@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M8 Phase 1 realistic category-specific banner photos and live Host preview implemented and green in CI on 2026-12-07 (all six native/API/web jobs passed for commit `de88d51`). 14 distinct stable photos used consistently on Host, Discover and meetup details, no database change. Android owner visual test remains; real ID uploads remain disabled.
+**Current milestone:** M9 secure age-review readiness: Google owner account is linked and synthetic integration suites exist. Corrected age status and native photo picker so disabled intake cannot invite sensitive ID/selfie capture; expiry, queued photo deletion and orphan sweep remain active after intake is switched off. New isolated synthetic tests and CI running (2026-12-07). User's live verification uploads remain OFF; no actual identity document processed.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,11 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] **M9 safety fix (2026-12-07):** Verified API status now reports `canUpload=false` while `VERIFICATION_UPLOADS_ENABLED=false`; native Profile → Verify my age no longer offers camera/gallery submission when intake is off, instead showing a clear safe state and privacy link. No blanket 18+ approval or backend gate bypass.
+- [x] **Retained-photo cleanup fix:** Retention/deletion worker and standalone cleanup command now run even after turning new intake off. If deletion jobs remain and the encrypted photo folder is absent, jobs are preserved with an error, not silently marked deleted. CI synthetic tests explicitly simulate turning off intake while an encrypted pending case expires; native copy tests enforce form gating.
+- [ ] Confirm GitHub CI results, then owner pulls feature branch, rebuilds/restarts local API and reloads Metro. Check Profile → Verify my age shows **Document uploads are unavailable** while `VERIFICATION_UPLOADS_ENABLED=false`; existing Google owner dashboard remains accessible with no new cases.
+- [ ] Next: use a **separate disposable PostgreSQL test database and synthetic ID/selfie images** for an interactive owner-console verification demonstration. Do not enable real uploads in `tokea_dev` or collect any real private identity photos until compliance/security/retention audit readiness.
 
 - [x] Category banner patch commit `de88d51` passed all six GitHub Actions jobs on 2026-12-07 (native-foundation, api-foundation, build-and-test across both runs). Regression test verifies 14 categories, 14 unique URLs, wine multi-glass source, category-reactive Host preview and shared Discover/details helper. Network image display on user's emulator still pending.
 
@@ -189,6 +194,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**LATEST 2026-12-07 — M9 AGE-REVIEW FAIL-CLOSED UI + RETENTION:** After finishing phase-1 drink banners, owner requested to proceed with age-verification/admin review. Owner's Google identity is linked (previously verified); reviewer admin panel works but the real user ID/photo upload flag is OFF. Found an important bug: `getVerificationStatus()` previously reported `canUpload:true` even when intake disabled, and mobile `app/verification.tsx` showed camera/gallery controls anyway. Patched status and UI to **not collect any photos** if backend returns canUpload:false; screen shows an honest unavailable state, with no age gate bypass. Also found deletion/expiry worker was tied to the upload flag, so turning off intake could suspend photo cleanup. Removed that coupling, kept cleanup running and added missing-photo-folder protection against silently discarding queued deletes; synthetic verification suite tests this shutdown scenario. No new DB migration and **no real IDs collected**. CI and owner local visual recheck pending; next meaningful feature test uses disposable PostgreSQL with synthetic photo fixtures and Google staff role, not active database. See `services/api/README.md`. Preserve local credential secrets/OneDrive backup, lockfiles and stash.
+
+
 **MOST RECENT 2026-12-07 — AUTOMATIC CATEGORY BANNER PHOTOS PHASE 1:** Owner requested realistic *different* banner image per drink category, with wine explicitly depicting several real wine glasses, and a full terminal-ready patch. A new curated map `apps/mobile/src/drink-photos.ts` assigns **14 unique** remote images (Wine photo `photo-1690986535140-dc095e75b726`, a confirmed multi-glass wine tasting). `getDrinkBanner(category)` is used identically in **Host live preview**, **Discover session cards**, and **session detail**, without post/database/API changes. `apps/mobile/BANNER_PHOTO_SOURCES.md` lists photo/author license links; Muratina remains genuine Kenyan Commons calabash photo, Commons attribution must be verified preproduction. Native source tests require category coverage, distinct stable URLs and matching source bindings. Pending GitHub CI and owner device QA. Run `git pull --ff-only` on feature branch, `bun install`, `bun run test:copy`, `bun run typecheck`, then clear/restart Metro. Age enforcement remains untouched, real-ID uploads remain OFF.
 
 
@@ -240,6 +248,12 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — M9 fail-closed identity photo intake and retained-photo cleanup
+- Status API now gates `canUpload` with `VERIFICATION_UPLOADS_ENABLED`; mobile age verification hides real ID/selfie camera and gallery controls unless server explicitly permits upload. Disabled-intake UI explains that members can still browse, with hosting/joining restricted.
+- Retention worker continues to expire cases and delete encrypted photos after intake is turned off, including across local API restarts. Missing encrypted photo store preserves deletion records rather than claiming cleanup succeeded.
+- Added both HTTP, secure synthetic photo suite and native UX regression tests. Await CI, local updated API and emulator confirmation; personal identity photo collection remains forbidden.
+
 
 ### 2026-12-07 — Phase 1 banner CI verification
 - Six GitHub Actions jobs passed for commit `de88d51`, including native source regression checks for category/photo coverage and consistent routing. No Android screenshot or offline-photo guarantee from CI.
