@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M8 native app redesign passed CI, with M8 Phase 1 automatic realistic category photos added for all 14 drink categories (2026-12-07). Host shows the matching photo instantly when changing category; the same banner is reused in Discover and session details. No database/publish changes; latest banner CI and owner's emulator visual test pending. Real ID uploads remain disabled.
+**Current milestone:** M8 Phase 1 realistic category-specific banner photos and live Host preview implemented and green in CI on 2026-12-07 (all six native/API/web jobs passed for commit `de88d51`). 14 distinct stable photos used consistently on Host, Discover and meetup details, no database change. Android owner visual test remains; real ID uploads remain disabled.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,8 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Category banner patch commit `de88d51` passed all six GitHub Actions jobs on 2026-12-07 (native-foundation, api-foundation, build-and-test across both runs). Regression test verifies 14 categories, 14 unique URLs, wine multi-glass source, category-reactive Host preview and shared Discover/details helper. Network image display on user's emulator still pending.
 
 - [x] **M8 Phase 1 category banners (2026-12-07):** User approved one automatic real photo per category and requested full terminal-ready patch. Curated 14 distinct drink-appropriate realistic image URLs; wine uses Julie Sd's actual multi-glass tasting photo. Host displays a live `ImageBackground` banner preview tied to category. Both Discover/session detail now use one `getDrinkBanner(category)` helper, so the category photo stays the same everywhere (no random selections, no server/db field). Source list and license considerations in `apps/mobile/BANNER_PHOTO_SOURCES.md`. Network image load and emulator visuals not yet owner-confirmed.
 - [ ] Owner pull feature branch; `cd apps/mobile && bun install && bun run test:copy && bun run typecheck`. Restart Metro using `bunx expo start --dev-client --localhost -c`. On a verified test account, open Host and switch Wine → Beer → Muratina, visually check banner preview; publishing post requires actual age approval (never bypass). Discover and detail should show the matching category banner for existing sessions.
@@ -238,6 +240,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Phase 1 banner CI verification
+- Six GitHub Actions jobs passed for commit `de88d51`, including native source regression checks for category/photo coverage and consistent routing. No Android screenshot or offline-photo guarantee from CI.
 
 ### 2026-12-07 — M8 Phase 1: matching category photos across Host, Discover and details
 - Each of 14 categories now has its own stable, category-relevant, realistic photo URL rather than reusing Cocktails/Gin/Whiskey/Vodka photos. Wine now depicts *multiple* realistic glasses on a tasting table. Muratina keeps culturally relevant Kenyan calabash image.
