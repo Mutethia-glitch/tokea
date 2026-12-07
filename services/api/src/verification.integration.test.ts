@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm, stat, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -283,6 +283,9 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
 
   it("removes unreferenced encrypted files from interrupted uploads, without clearing active images",async()=>{
     const abandoned=await store.savePhoto(idSample,"id");
+    // Avoid CI filesystem timestamp granularity/clock skew: this orphan is old.
+    const oldDate=new Date(Date.now()-60_000);
+    await utimes(join(folder,abandoned+".enc"),oldDate,oldDate);
     const live=await localPool.query<{file_key:string}>(`SELECT id_file_key AS file_key
         FROM age_verification_cases WHERE status IN ('draft','pending') AND id_file_key IS NOT NULL
       UNION ALL SELECT selfie_file_key AS file_key

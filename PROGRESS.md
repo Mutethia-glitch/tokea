@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M10 security/audit integration implemented and initial signed-JWT HTTP age unlock tests passed in GitHub CI (2026-12-07). Added minimal append-only staff review audit, owner-only activity panel, safe paused-intake review and cleanup checks. Final owner-panel CI pending; local migration 0015 and emulator/owner QA pending. User's synthetic GUI review passed previously; real identity-photo uploads remain OFF.
+**Current milestone:** M10 audit and signed-HTTP age-unlock security tests implemented; initial CI identified a timing-sensitive synthetic orphan-file test, now fixed with an explicitly aged fixture (2026-12-07). CI on final patch pending. No real uploads, source account changes or OS push effects.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,8 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] M10 CI found a flaky synthetic orphan cleanup fixture (FS mtime in future due sub-millisecond clock skew). Set the *test-only* orphan file mtime 60 seconds in the past before invoking cleanup; production deletion logic unchanged. Rerun full CI after this targeted correction.
 
 - [x] **Full signed-HTTP age gate test green in CI:** actual synthetic image POST, review queue and photo read with signed owner test token, approve one/decline other, same token can host/join only after approval; rejected identity remains blocked; encrypted files deleted and owner audit actions retrievable. API, mobile, and web checks all passed on `b50248b`.
 - [x] Added elegant owner-only **Review activity** section in approved localhost staff dashboard. Uses authenticated owner-only endpoint, displays 20 timestamped action summaries with shortened identifiers, hides for reviewer, avoids photo/PII content and `innerHTML`. New admin UI regression tests added, pending CI.
