@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M9 native ID-upload unavailable UI confirmed by owner screenshot and safe isolated synthetic age-review test runner implemented (2026-12-07). All six native/API/web GitHub checks passed for runner commit `4bd2f55`, including automated scratch PostgreSQL create → migrate → synthetic photo/reviewer tests → drop. Owner Windows run and interactive staff browser test still pending. Linked Google owner unchanged; real ID uploads OFF.
+**Current milestone:** M9 isolated age-review runner validated in GitHub CI; on Windows owner found local app role lacks PostgreSQL CREATEDB (2026-12-07). Added admin-assisted scratch DB create/drop fallback without granting permanent privileges or touching tokea_dev; CI regression and owner retry pending. Real ID uploads OFF, Google owner linked.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,10 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner confirmed GitHub branch up to date but local isolated synthetic test stopped with `permission denied to create database`. No scratch DB was created and existing `tokea_dev` remained untouched. Root cause: app DB role has no CREATEDB privilege; not a verification-code defect.
+- [x] Added `TOKEA_TEST_ADMIN_PASSWORD` optional local-only DBA connection for scratch CREATE/DROP; scratch DB `OWNER` set to ordinary app DB role. Removed DBA and other real credentials from test-child environment. No global ALTER ROLE/GRANT, no app DB mutation, real ID uploads remain OFF. Documented secure PowerShell Read-Host credentials flow in `services/api/README.md`; never ask for password in chat.
+- [ ] CI exercises both ordinary and restricted non-CREATEDB app user path on isolated Docker PostgreSQL, followed by owner pull and safe Windows retry. Actual DBA password not known to assistant; no owner-side test success yet.
 
 - [x] **CI 2026-12-07:** source commit `4bd2f55` passed all six GitHub Actions checks, including the new PostgreSQL ephemeral database create/migrate/synthetic test/drop runner on both API jobs. This confirms the runner executed successfully in CI, not on the owner's Windows installation. Existing active `tokea_dev` and Google owner account were never used by CI.
 - [ ] Owner after pull: run `cd services/api; bun --env-file=.env.local scripts/run-synthetic-age-review.mjs`, review the PASS status and ensure temporary DB cleanup. This requires local postgres role with `CREATEDB`; if denied, report rather than changing active database privileges recklessly. No API/server restart or live intake flag change needed.
@@ -204,6 +208,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**LATEST 2026-12-07 M9 WINDOWS PERMISSIONS FIX:** Owner ran `bun --env-file=.env.local scripts/run-synthetic-age-review.mjs` successfully past branch pull but received `permission denied to create database`, because local app PostgreSQL role lacks global CREATEDB. This is expected for restricted app role; no verification flow/DB data bug. Rather than risky `ALTER USER ... CREATEDB`, patched sandbox runner with ephemeral `TOKEA_TEST_ADMIN_PASSWORD` (default DBA role postgres) used ONLY on maintenance `postgres` database to CREATE/DROP a random `tokea_review_test_<hex>` with `OWNER` the ordinary Tokea app role. Test children inherit original app DATABASE_URL targeting scratch DB; DBA secret and live app credentials are stripped from child environment. DBA password must be entered privately with PowerShell `Read-Host -AsSecureString` and temporary env var, erased in finally; no secrets in GitHub/progress/chat. Added CI restricted login to exercise admin-assisted mode and README commands. No original database, permanent role grants, real Google owner or ID/photo intake changed. Local owner Windows retry pending.
+
+
 **NEWEST 2026-12-07 — NATIVE ID-UPLOAD BLOCK CONFIRMED + SAFE SYNTHETIC RUNNER:** Owner provided Android screen screenshot showing `Document uploads are unavailable`, no ID/selfie photo capture controls, working approved purple Tokea styling. This confirms `canUpload=false` UX as intended; still no actual document collection. Since owner has linked Google OAuth admin, next step is synthetic-only verification testing in an isolated DB, avoiding pollution of existing `tokea_dev` member data. Added `services/api/scripts/run-synthetic-age-review.mjs` and npm alias `test:synthetic-age-review`, which requires source local `tokea_dev`, creates *new random* `tokea_review_test_<hex>`, migrates it, runs only synthetic encrypted ID/review/deletion plus signed HTTP integration suites in a child process, then drops *only newly created DB*. Tests include strict local test DB guard via `services/api/src/test-db-safety.ts`; they refuse to touch `tokea_dev`. No real Google owner login or document uploads triggered. CI/user local runner success pending. Docs in `services/api/README.md`. Existing live backend remains unchanged, uploads OFF; safe demo is not production validation.
 
 
@@ -261,6 +268,12 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Resolve Windows CREATEDB error without broadening app privileges
+- Owner local synthetic runner reported `permission denied to create database`; Git branch already current, no scratch or member DB writes completed.
+- Added temporary local DBA-assisted create/drop with generated test DB owned by app role and explicit credential redaction in child tests, preserving original local account privilege restrictions.
+- Added CI pathway using non-CREATEDB role plus ephemeral postgres admin secret, secure Windows Read-Host instructions. CI and owner retry pending.
+
 
 ### 2026-12-07 — Synthetic runner independently validated in CI
 - All six GitHub checks succeeded on commit `4bd2f55`. Both API checks created a fresh random `tokea_review_test_<hex>`, applied all migrations, ran isolated synthetic encrypted-document review plus signed HTTP tests, and removed the scratch DB.

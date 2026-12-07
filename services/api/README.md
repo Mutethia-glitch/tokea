@@ -117,3 +117,29 @@ if ($LASTEXITCODE -ne 0) { throw "Synthetic test failed; inspect the output." }
 The command checks that the configured database is exactly **local `tokea_dev`** (the GitHub Actions job may use `tokea_ci` only when `CI=true`) and connects to PostgreSQL's **`postgres` maintenance database**, never queries or copies member records from `tokea_dev`. It creates a random `tokea_review_test_<12 hex>` database, applies all SQL migrations, runs the existing signed-HTTP and synthetic-encrypted-photo integration suites in a child process, then drops **only that newly created temporary database**. The tests create their own disposable encrypted image directory and random key, and use synthetic photos, synthetic users, fake reviewer identities and test-signed tokens. The app's real Google owner account, phone OTP tokens, credentials, and private photos are not used. The PostgreSQL login must have `CREATEDB` permission; if it doesn't, the script exits without touching existing databases.
 
 The integration suites now **refuse to run against `tokea_dev`** (or any unexpected database). Never use `bun run test` against production or member data. This command provides automated functional evidence; it is not a live browser login, nor proof of independent production cleanup, legal compliance, or device camera upload. Keep `VERIFICATION_UPLOADS_ENABLED=false` on the current API. Production rollout of actual identity documents still requires monitoring, independent retention/deletion services, privacy/DPIA and legal review.
+ 
+
+### Windows: PostgreSQL permission denied to create test database (M9)
+
+If the synthetic runner reports `permission denied to create database`, the **app login lacks PostgreSQL CREATEDB**. Do not grant it permanent `CREATEDB` or run tests against `tokea_dev`. The runner now accepts a *one-time* local DBA password for the scratch database's creation and deletion; the scratch DB is owned by the existing Tokea app login, so test migrations/auth still run with ordinary app permissions. It does not alter existing users or roles.
+
+Use a **separate** Windows PowerShell window in `services/api`:
+
+```powershell
+cd "$HOME\tokea\services\api"
+$secureDba = Read-Host "Local PostgreSQL postgres password (not your Tokea member login)" -AsSecureString
+$temporaryCredential = New-Object System.Net.NetworkCredential("", $secureDba)
+try {
+    $env:TOKEA_TEST_ADMIN_PASSWORD = $temporaryCredential.Password
+    bun --env-file=.env.local scripts/run-synthetic-age-review.mjs
+    if ($LASTEXITCODE -ne 0) { throw "Synthetic review test failed; inspect the output." }
+} finally {
+    Remove-Item Env:TOKEA_TEST_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    $temporaryCredential = $null
+    $secureDba = $null
+}
+```
+
+The DBA credentials are **never added to `.env.local`, written to GitHub, or passed into the test child process**; they exist briefly in the launcher process environment. Do not paste administrator passwords into chat. Default DBA username is `postgres`; for an unusually named local DBA role, set `TOKEA_TEST_ADMIN_USER` privately for this command. Every connection is restricted to `localhost` or `127.0.0.1` and the PostgreSQL instance/port from existing `DATABASE_URL`. If PostgreSQL reports invalid DBA password, check the local server's administrator credential; do not guess or change database-wide authentication settings.
+
+GitHub Actions tests both ordinary CREATEDB users and separate DBA-assisted creation with a restricted non-CREATEDB login, using a disposable PostgreSQL service. The runner still only drops the new, randomly named DB that it created itself.

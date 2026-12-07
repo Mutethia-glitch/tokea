@@ -86,6 +86,12 @@ jobs:
         run: bun run test
       - name: Run isolated synthetic DB create-test-drop harness (CI only)
         run: bun scripts/run-synthetic-age-review.mjs
+      - name: Verify restricted app login can use temporary DBA-assisted sandbox
+        env:
+          TOKEA_TEST_ADMIN_PASSWORD: tokea_ci
+        run: |
+          bun -e 'import pg from "pg"; const c=new pg.Client({connectionString:process.env.DATABASE_URL}); await c.connect(); try { await c.query("CREATE ROLE tokea_review_restricted_ci LOGIN PASSWORD '\''synthetic_ci_only'\''"); } finally { await c.end(); }'
+          DATABASE_URL=postgresql://tokea_review_restricted_ci:synthetic_ci_only@127.0.0.1:5432/tokea_ci bun scripts/run-synthetic-age-review.mjs
 
   native-foundation:
     runs-on: ubuntu-24.04

@@ -2,7 +2,8 @@
  * Windows-friendly one-shot synthetic ID/selfie review E2E test.
  * Creates a uniquely named LOCAL temporary DB; runs migrations and test suites;
  * drops only the DB this process just created. NEVER copies existing member data.
- * Requires PostgreSQL role to have CREATEDB privilege. No real photos or auth.
+ * Local PostgreSQL app role may have CREATEDB; otherwise pass ephemeral DBA
+ * password via TOKEA_TEST_ADMIN_PASSWORD (not in .env.local). No real photos.
  *
  * Usage (from services/api):
  *   bun --env-file=.env.local scripts/run-synthetic-age-review.mjs
@@ -22,9 +23,21 @@ if(!liveURL||!["postgres:","postgresql:"].includes(liveURL.protocol)||
   console.error("Refusing to run: use local tokea_dev, or tokea_ci inside CI only.");
   process.exit(1);
 }
-// Use the same PostgreSQL instance/credentials, but NEVER execute SQL on tokea_dev.
+// Use maintenance DB ONLY. The real tokea_dev member DB is never queried.
+// When the app role has no CREATEDB, a separate local PostgreSQL DBA can create
+// a scratch DB owned by the app role. No permanent ALTER ROLE/GRANT is required.
+const appRole=decodeURIComponent(liveURL.username);
+if(!/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(appRole)){
+  console.error("Refusing unsupported local app DB role name.");
+  process.exit(1);
+}
 const adminURL=new URL(liveURL.toString());
 adminURL.pathname="/postgres";
+const separateDbaPassword=process.env.TOKEA_TEST_ADMIN_PASSWORD;
+if(separateDbaPassword){
+  adminURL.username=process.env.TOKEA_TEST_ADMIN_USER||"postgres";
+  adminURL.password=separateDbaPassword;
+}
 const unique="tokea_review_test_"+randomBytes(6).toString("hex");
 const sandboxURL=new URL(liveURL.toString());
 sandboxURL.pathname="/"+unique;
@@ -36,7 +49,7 @@ try{
   // not user input. Collision refuses to touch preexisting databases.
   const existing=await admin.query("SELECT 1 FROM pg_database WHERE datname=$1",[unique]);
   if(existing.rowCount)throw Error("Disposable database already exists; refusing to reuse it.");
-  await admin.query(`CREATE DATABASE "${unique}"`);
+  await admin.query(`CREATE DATABASE "${unique}" OWNER "${appRole}"`);
   created=true;
   console.log("Created isolated synthetic review database (no member data copied).");
   const database=new pg.Client({connectionString:sandboxURL.toString()});
@@ -50,25 +63,33 @@ try{
   }finally{await database.end();}
   console.log("Migrations applied; running ONLY synthetic age-review and signed-HTTP tests.");
   const apiDir=fileURLToPath(new URL("../",import.meta.url));
+  const childEnv={...process.env,
+    DATABASE_URL:sandboxURL.toString(),
+    OTP_AUTH_ENABLED:"false",
+    VERIFICATION_UPLOADS_ENABLED:"false",
+    ADMIN_OIDC_CLIENT_ID:"",
+    ADMIN_OIDC_CLIENT_SECRET:"",
+    VERIFICATION_PHOTO_DIR:"",
+    VERIFICATION_ENCRYPTION_KEY_BASE64:"",
+  };
+  // Keep DBA access and unrelated real app/service secrets out of test processes.
+  for(const key of [
+    "TOKEA_TEST_ADMIN_PASSWORD","TOKEA_TEST_ADMIN_USER","SMTP_PASSWORD","SMTP_USER",
+    "AT_API_KEY","OTP_HMAC_SECRET","ADMIN_OIDC_CLIENT_SECRET",
+    "AUTH_PRIVATE_KEY_FILE","PROFILE_PHOTO_KEY_BASE64","EXPO_ACCESS_TOKEN"
+  ])delete childEnv[key];
   const run=spawnSync(process.execPath,[
     "run","test","src/verification.integration.test.ts","src/http.integration.test.ts"
-  ],{cwd:apiDir,env:{
-      ...process.env,
-      DATABASE_URL:sandboxURL.toString(),
-      OTP_AUTH_ENABLED:"false",
-      VERIFICATION_UPLOADS_ENABLED:"false",
-      // Keep real Google credentials and private image paths out of the test child.
-      ADMIN_OIDC_CLIENT_ID:"",
-      ADMIN_OIDC_CLIENT_SECRET:"",
-      VERIFICATION_PHOTO_DIR:"",
-      VERIFICATION_ENCRYPTION_KEY_BASE64:"",
-    },stdio:"inherit",timeout:240_000});
+  ],{cwd:apiDir,env:childEnv,stdio:"inherit",timeout:240_000});
   if(run.error)throw run.error;
   if(run.status!==0)throw Error("Synthetic verification integration tests failed.");
   exitCode=0;
   console.log("PASS: synthetic review, permission boundaries, expiry and private-photo deletion.");
 }catch(error){
-  console.error("Synthetic review check failed:",error instanceof Error?error.message:"Unknown error");
+  if(error?.code==="42501"&&!separateDbaPassword){
+    console.error("Your Tokea DB user cannot CREATE DATABASE. Use the local postgres DBA password for this one-shot test via TOKEA_TEST_ADMIN_PASSWORD; no CREATEDB grant is needed.");
+  }else console.error("Synthetic review check failed:",
+    error instanceof Error?error.message:"Unknown error");
 }finally{
   if(created){
     try{
