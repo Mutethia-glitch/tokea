@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M10 local Windows rollout substantially verified (2026-12-07): migration replay fix `7fbc916` passed all three push CI jobs including populated-database regression; owner confirmed migrations 0001–0015, API typecheck/build, zero overdue/remaining identity deletions or expired open cases, uploads disabled, API health, temporary synthetic DB cleanup and dashboard load. Explicit Review activity panel visibility/empty state and synthetic image directory cleanup confirmation still pending. Production privacy/security readiness remains open; real identity intake OFF.
+**Current milestone:** M10 local Windows rollout substantially verified (2026-12-07): migration replay fix `7fbc916` passed all three push CI jobs including populated-database regression; owner confirmed migrations 0001–0015, API typecheck/build, zero overdue/remaining identity deletions or expired open cases, uploads disabled, API health, temporary synthetic DB cleanup and dashboard load. Owner subsequently confirmed all temporary synthetic data removed (database and image cleanup). Explicit Review activity panel visibility/empty state remains unconfirmed; M11 preparation can begin. Production privacy/security readiness remains open; real identity intake OFF.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -34,11 +34,12 @@
 
 - [x] **Owner Windows rollout verified 2026-12-07:** all 15 migrations applied, API typecheck/build passed, standalone identity cleanup reported disabled intake and zero expired cases, processed jobs, remaining/overdue jobs and expired-but-open cases. Owner confirmed health check passed, temporary DB cleaned up and dashboard loads successfully.
 - [x] Migration replay patch `7fbc916` passed all three push CI jobs including populated database regression (https://github.com/Mutethia-glitch/tokea/actions/runs/47885027247).
-- [ ] Confirm the owner-only Review activity panel is visible and empty as expected, and the temporary synthetic image directory was removed (DB removal confirmed). Do not infer these two observations from dashboard load or database cleanup alone.
-- [ ] Next engineering focus after local confirmation: independent monitored deletion, private storage/key handling and audit retention design per `services/api/AGE_VERIFICATION_READINESS.md`; keep uploads disabled, no production deployment without explicit approval.
+- [x] Owner confirmed all temporary synthetic data removed (temporary database and synthetic images).
+- [ ] Explicitly confirm the owner-only Review activity panel is visible and empty as expected; dashboard load itself was confirmed.
+- [ ] Next engineering focus (M11 preparation): independent monitored deletion, private storage/key handling and audit retention design per `services/api/AGE_VERIFICATION_READINESS.md`; keep uploads disabled, no production deployment without explicit approval.
 
 - [x] Owner Windows reported `0001` and `0002` applied, then PostgreSQL `23514` on `notifications_kind_check`. Migration 0003 replays an older notification allowlist that excludes 0014's `age_verification_required` reminder. Updated 0003 to preserve that valid kind, kept the allowlist and existing notification rows, and added failing-file diagnostics plus a populated isolated CI database migration-replay regression. No member data deletion, permission change or upload activation.
-- [x] GitHub CI regression and all three push jobs passed; owner successfully migrated all 15 files, built API, ran cleanup and confirmed health/dashboard load. Explicit audit panel and synthetic image directory confirmation remain open (see current steps above).
+- [x] GitHub CI regression and all three push jobs passed; owner successfully migrated all 15 files, built API, ran cleanup and confirmed health/dashboard load. Synthetic data cleanup subsequently confirmed; explicit audit panel visibility remains open (see current steps above).
 
 - [x] **All six GitHub Actions CI checks green on code/doc commit `7c2edba` (2026-12-07).** Native typecheck/Expo export, API migrations/integration, synthetic create-review-delete tests, UI audit checks and web build passed. Prior CI intermittent orphan-file test was corrected with a deterministically aged synthetic fixture, not a change to production deletion behavior.
 - [ ] Owner Windows deployment: verify synthetic demo cleanup messages (temporary database + images removed), stop API on port 4400, `git pull --ff-only`, `cd services/api`, `bun --env-file=.env.local scripts/migrate.mjs`, `bun run typecheck`, `bun run build`, `bun --env-file=.env.local scripts/cleanup-verification.mjs`, `bun --env-file=.env.local dist/server.js`. Verify linked Google owner sees new Review activity panel; blank list expected without real submissions. Real `VERIFICATION_UPLOADS_ENABLED=false` remains unchanged.
@@ -315,6 +316,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Owner confirms full synthetic data cleanup
+- Owner confirms all temporary synthetic data removed. Temporary DB cleanup and synthetic image removal recorded as owner-reported PASS; no new test run claimed.
+- M11 preparation: independently scheduled and monitored retention cleanup, followed by private storage and audit retention design. Explicit local Review activity panel visibility remains unconfirmed; real identity intake remains OFF.
 
 ### 2026-12-07 — Owner confirms M10 local migration, build, cleanup and health
 - Owner terminal confirmed all 15 migrations, typecheck/build and identity cleanup PASS with new ID intake disabled and all cleanup counters zero. Owner subsequently confirmed health check, temporary database cleanup and successful dashboard load.
