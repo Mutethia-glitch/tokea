@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M7 emulator Discover now connects to local API and renders signed-in navigation/category filters without the earlier connection exception (owner screenshot, 2026-12-07); local source checks passed. Age verification is unapproved; no available sessions in current Discover results. Launcher/first-run onboarding and native phone OTP E2E still unverified.
+**Current milestone:** M7 emulator Discover/API connection and native age-verification screen UX confirmed by owner (2026-12-07); icon generation, copy regression and TypeScript checks passed. Age approval, first-run onboarding, native phone OTP E2E, launcher icon and session publishing remain unverified.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -17,7 +17,7 @@
 | Blueprint and scope | Reviewed | Adults-only Kenya social discovery; no dating, alcohol commerce, payments, or AI matching |
 | Visual design | Approved | Authoritative design is GitHub checked-in preview (not historical Lovable prototype); preserve typography, paired-glass icon, purple CTA, padding and card spacing. Welcome age card must contain only `For adults 18+ only` |
 | Discover + filters | **M3 verified** | 14 drink categories including Muratina and spirits; grouped hosting/filter controls, themed card banners and mobile browser checks passed |
-| Onboarding + profile | **M7 revised, device recheck pending** | Preview style welcome; adult-only card contains exactly one line; escaped server text normalized for display; ID bullet rows; paired-glass logo now uses owner-supplied vector asset |
+| Onboarding + profile | **Age-verification screen visually accepted by owner on emulator (2026-12-07)** | Owner confirmed screen is fine after UI fixes; no claim about actual ID review, photo upload, or age approval. First-run welcome and OS launcher icon still need device checks |
 | Host/create session | **M5 native + API source tested** | Real signed-JWT host endpoint and native form; account provider not yet configured |
 | Join requests | **M5 native + API source tested** | Authenticated requests and server-only host decisions, durable inbox events; no live users yet |
 | Session chats | **M5 native + API source tested** | PostgreSQL messages restricted to accepted members; live realtime and phone notifications pending |
@@ -33,8 +33,9 @@
 ## Immediate next steps
 
 - [x] Owner's 2026-12-07 Android emulator screenshot confirms Discover rendered and local backend connection failure disappeared; live `/v1/sessions` screen produces empty-result state, not fetch failure. Account displays unverified-age browse guidance. Do not infer database is globally empty from this one result.
-- [ ] Next native visual QA: open Profile → **Verify my age** and inspect six ID/selfie instruction rows for literal `\\n`, consistent spacing and logo; **do not upload real ID/selfie during local testing** until privacy/security readiness.
+- [x] Owner verbally confirmed Profile → **Verify my age** UI is fine in the Android emulator after the newline/bullet and branding fixes (2026-12-07); verification workflow and image upload were **not** tested.
 - [ ] If Discover still shows zero sessions, inspect local session data and account verification constraints; don't insert fake production sessions or bypass age approval.
+- [ ] Next: confirm the exact OS launcher icon and first-run welcome screen on device, then inspect host/join age gate without bypass; session creation requires approved age verification. For safe end-to-end review use test-specific synthetic identities/media and a controlled reviewer workflow only after legal/privacy readiness.
 - [ ] Test signed-out welcome presentation, exact supplied launcher artwork in OS launcher (not just top-left brand mark), and full phone OTP on an Android device/emulator separately. Existing screenshots do not establish those.
 
 - [x] **RESUMED BY OWNER (2026-12-07):** Safely fast-forwarded feature branch to `63cfafa` after backing up edited files and icons and creating an unpopped stash. Original pause history retained below.
@@ -77,6 +78,10 @@
 - **Sandbox phone possession was verified** via owner's M7 local backend + Africa's Talking simulator (JWT issued, `ageVerified=false`). This is not production phone service or proof of age/identity/location; adult verification, production uploads, physical-device OTP and push delivery are unverified.
 - The **approved GitHub checked-in** preview (`src/components/tokea/`, `src/styles.css`) is the design source of truth; Lovable is historical and may not override it.
 - Draft privacy and terms effective date: **November 16, 2026**; no public support email yet.
+
+## AGE-VERIFICATION SCREEN ACCEPTED — 2026-12-07
+
+Owner followed up after opening the updated age-verification screen in the Android emulator and replied **"yes its fine now"**. Record this as **user visual acceptance of the screen only**, following the escaped-text bullet and branding fix. No new screenshot, automated instrumented UI test, real-ID upload, reviewer decision or age-approval status was supplied; those remain unverified. The native screen is no longer a current visual blocker. Next focus is reviewing first-run welcome / launcher icon, age-gated session flows and suitable synthetic test-data and reviewer processes without falsely marking age approval complete. Preserve existing backend settings, local stash and backups.
 
 ## VERIFIED EMULATOR DISCOVER — 2026-12-07
 
@@ -151,6 +156,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Owner confirms native age-review UI looks correct
+- Owner responded that the Android emulator age-verification screen is fine. Visual-only confirmation closes the visible escaped-newline and age-instruction layout QA task; not a completed identity or legal-security test.
+- Recorded outstanding first-run welcome, launcher visual check, session age-gating, user OTP on native and production compliance blockers.
+- Documentation-only GitHub update; no mobile code, local files or backend configuration changed.
 
 ### 2026-12-07 — Discover emulator/backend connection recovery visually confirmed
 - User screenshot shows native signed-in Discover with Tokea wordmark/mark, category filters and bottom tabs; prior emulator `10.0.2.2:4400` fetch exception no longer displayed. The empty sessions list renders its normal message.
