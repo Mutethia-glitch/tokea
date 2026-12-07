@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M7 signed-in Discover/API and age-verification UI confirmed on emulator; navigation refinement restores preview welcome after sign-out. New navigation change and fresh emulator checks are pending; actual age approval, native OTP end-to-end, OS launcher icon and session creation remain unverified.
+**Current milestone:** M7 owner reports the sign-out → approved welcome → phone sign-in/onboarding navigation is working (2026-12-07). Age verification is the next critical functional gate: encrypted photo upload, authorized staff review, a verified 18+ decision, post-review deletion, and confirmation of server-side host/join unlock remain to be validated. No live ID collection authorized.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,11 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner replied **"its working"** after native unverified Host a drink age-gate and sign-out → welcome → Get started onboarding QA instructions (2026-12-07). Record as owner-reported success of the visible journey; no screenshot, local logs, or actual fresh SMS receipt were supplied for this round.
+- [ ] **Priority — age-verification functional readiness:** Manual-review backend exists in `services/api/src/verification.ts`, encrypted photo storage in `private-photos.ts`, reviewer Google sign-in in `admin-login.ts`, admin UI in `services/api/admin/` and the mobile upload UI in `apps/mobile/app/verification.tsx`. Check `VERIFICATION_UPLOADS_ENABLED` is intentionally off by default, review controlled local test-only setup, encryption key/private storage permissions, and verified owner reviewer Google identity; never paste keys, expose the private directory or use real personal ID images for exploratory tests.
+- [ ] Exercise **synthetic fixtures on an isolated test database**: successful ID+selfie submission → pending, owner/reviewer approval or decline, repeated-decision rejection, unverified session-host/join denial, verified-account ability to host/join, notification, encrypted files removed after decision, failed-deletion retry and 24-hour expiry cleanup after service downtime. Capture actual test evidence before marking complete.
+- [ ] Production-only blockers after local tests: independent always-on purge monitoring, secure operations and audits of restricted reviewer access, legal/privacy/ODPC assessment, authentic user ID/selfie collection safeguards, real phone + production provider/device tests and push notification delivery; no age-verification service is operational in production.
 
 - [ ] **Resume onboarding test:** Pull latest M7 feature-branch commit; on emulator tap Discover → **Host a drink** while unverified and confirm it opens age verification rather than publishing. Return to Profile → Sign out; after confirmation app should open preview-style **Welcome** (new change). Verify purple paired-glass brand and sole “For adults 18+ only” line in notice card. “Get started” goes to real phone code login. User must sign back in using Africa's Talking **sandbox** simulator; do not test real ID uploads or bypass verified-age authorization.
 - [ ] Visual check of Tokea purple/white **OS launcher icon** remains separate from logo at upper left in Discover. No claim of native APK recompile or original icon match until owner confirms.
@@ -137,6 +142,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**LATEST (2026-12-07) — START AGE REVIEW VALIDATION:** Owner reported the previously instructed app navigation/onboarding tests are working and believes age verification is the remaining major product gate. This is an owner report, not independently captured emulator/OTP logs. Source inspection found age-review building blocks already implemented: `services/api/src/verification.ts` (get status, upload, submit, staff queue/photos, decide, deletion/expiry), `src/private-photos.ts` (AES-256-GCM, metadata stripping, image checks, private storage), `src/admin-login.ts` and `admin/admin.js` (Google staff sign-in + restricted queue/decisions); `services/api/.env.example` defaults to `VERIFICATION_UPLOADS_ENABLED=false`. The approval path updates `users.age_verified_at`; `requireVerifiedAdult` protects actual writes. **Next AI must test with synthetic documents in isolated local environment, not production or personal IDs**, validate deletion even after interruptions, reviewer permissions, declined/expired paths, duplicate decisions, approval unlocking host/join, and legal/privacy readiness. Do not simply set `VERIFICATION_UPLOADS_ENABLED=true` in the active dev database or ask for real ID/selfie. Other production push, EAS, iOS, moderation and compliance tasks remain; do not call Tokea launch-ready.
+
+
 **2026-12-07 LATEST NAVIGATION FIX:** `apps/mobile/app/(tabs)/profile.tsx` now routes successful sign-out to `/welcome` (previously `/sign-in`), so unauthenticated users see the approved preview first. `apps/mobile/scripts/check-display-copy.mjs` checks the route to prevent regression. Owner's account is signed in but age-unverified on Android emulator. On next test, first tap Host a drink to confirm age gate; then Profile → Sign out and verify welcome. This revokes current login token: to continue authenticated tests, configure local M7 backend and access the Africa's Talking sandbox simulator for another OTP. Never weaken server age checks or use real ID during local UX testing. Previous icon generation, copy and TypeScript checks were already green; CI/device confirmation of this latest small change still pending. Preserve local stash/backups.
 
 
@@ -162,6 +170,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Owner confirms onboarding navigation; age verification prioritized
+- Owner reports the Tokea navigation/onboarding flow works after welcome-first sign-out refinement. No independent OTP or full emulator interaction logs were provided in this turn; avoid claiming verified native OTP end-to-end.
+- Repository check confirmed encrypted image storage, restricted reviewer panel, review/approval and deletion/expiry code already exists. Uploads remain disabled by default, and 18+ proof is not configured or demonstrated in a safe controlled setting.
+- Prioritized secure synthetic integration tests, reviewer identity, deletion and legal/privacy readiness; preserves strict server-side age restrictions. Documentation only; no credentials, backend flags or production deployments modified.
 
 ### 2026-12-07 — Preserve preview-first sign-out navigation for M7 onboarding checks
 - Changed native Profile's successful sign-out route from `/sign-in` to `/welcome`. This is navigation only; existing sign-out still removes the local token and attempts server session revocation.
