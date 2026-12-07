@@ -68,7 +68,7 @@ export default function DiscoverScreen(){
       </View>
 
       <Eyebrow>YOUR CITY, YOUR PEOPLE</Eyebrow>
-      <Text style={{fontSize:34,fontWeight:"850",letterSpacing:-1.35,
+      <Text style={{fontSize:34,fontWeight:"800",letterSpacing:-1.35,
         color:colors.ink,lineHeight:39,marginBottom:10}}>Who's out nearby?</Text>
       <Text style={{fontSize:14,color:colors.muted,lineHeight:22,marginBottom:23}}>
         Find good company and make plans to meet somewhere public.

@@ -23,7 +23,7 @@ export function Pill({selected,children,onPress}:{selected:boolean;children:Reac
       justifyContent:"center",marginRight:8,opacity:pressed?.82:1,
     })}>
     <Text style={{fontSize:13,color:selected?"#FFFFFF":colors.muted,
-      fontWeight:selected?"750":"600"}}>{children}</Text>
+      fontWeight:selected?"700":"600"}}>{children}</Text>
   </Pressable>;
 }
 
@@ -38,7 +38,7 @@ export function Action({label,onPress,secondary=false,disabled=false}:{
       minHeight:50,paddingHorizontal:19,alignItems:"center",justifyContent:"center",
       opacity:disabled?.45:pressed?.85:1,
     })}>
-    <Text style={{color:secondary?colors.ink:"#FFFFFF",fontWeight:"750",
+    <Text style={{color:secondary?colors.ink:"#FFFFFF",fontWeight:"700",
       letterSpacing:-.1,fontSize:14}}>{label}</Text>
   </Pressable>;
 }
@@ -55,11 +55,11 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
       <View style={{alignSelf:"flex-start",margin:14,backgroundColor:"rgba(24,19,40,.78)",
         borderRadius:50,paddingVertical:7,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:6}}>
         <Ionicons name="wine-outline" color="#FFF" size={13}/>
-        <Text style={{fontSize:11,color:"#FFF",fontWeight:"750"}}>{displayCopy(session.category)}</Text>
+        <Text style={{fontSize:11,color:"#FFF",fontWeight:"700"}}>{displayCopy(session.category)}</Text>
       </View>
       <View style={{alignSelf:"flex-end",margin:12,backgroundColor:"rgba(255,255,255,.94)",
         borderRadius:50,paddingVertical:7,paddingHorizontal:11}}>
-        <Text style={{fontSize:11,color:colors.ink,fontWeight:"750"}}>{session.seatsLeft} seats left</Text>
+        <Text style={{fontSize:11,color:colors.ink,fontWeight:"700"}}>{session.seatsLeft} seats left</Text>
       </View>
     </ImageBackground>
     <View style={{padding:18}}>
@@ -69,7 +69,7 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
         <PersonAvatar userId={session.hostId} name={session.hostName} hasPhoto={session.hostHasPhoto}
           photoVersion={session.hostPhotoVersion} size={36}/>
         <Text style={{color:colors.muted,fontSize:12,flex:1}} numberOfLines={1}>
-          Hosted by <Text style={{fontWeight:"750",color:colors.text}}>{displayCopy(session.hostName)}</Text>
+          Hosted by <Text style={{fontWeight:"700",color:colors.text}}>{displayCopy(session.hostName)}</Text>
         </Text>
         <Ionicons name="arrow-forward-circle-outline" color={colors.brand} size={24}/>
       </View>

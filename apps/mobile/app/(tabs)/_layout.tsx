@@ -16,7 +16,7 @@ export default function TokeaTabs(){
     tabBarInactiveTintColor:colors.muted,
     tabBarStyle:{backgroundColor:colors.card,borderTopColor:colors.border,
       borderTopWidth:1,height:73,paddingBottom:9,paddingTop:8},
-    tabBarLabelStyle:{fontSize:10,fontWeight:"750",marginTop:1,letterSpacing:.1},
+    tabBarLabelStyle:{fontSize:10,fontWeight:"700",marginTop:1,letterSpacing:.1},
     tabBarItemStyle:{paddingTop:1},
     headerShown:false,
   }}>
