@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M11 phase 1 independent retention source passed all six CI jobs on `82ccea8`; Windows installer compatibility fixes through `49749f0` now owner-validated. Owner reported scheduled task LastRunTime 21:26:22 EAT, result 0, missed runs 0, next run 21:31:22 and successful heartbeat 18:26:24.842Z (2026-12-07). First scheduled execution verified; automatic five-minute recurrence and normal API restart remain pending. Real identity intake OFF; production always-on external monitoring, security and legal readiness remain open.
+**Current milestone:** M11 phase 1 independent retention scheduling and automatic recurrence verified locally (2026-12-07). Source passed all six CI jobs on `82ccea8`; Windows compatibility fixes through `49749f0` owner-validated. Scheduled task succeeded at 21:26:22 and automatically again at 21:31:23 EAT, both result 0; heartbeat advanced to 18:31:24.822Z, next run 21:36:22 EAT. Normal API restart/health confirmation remains pending. Next: M11 phase 2 private storage and encryption security. Real identity intake OFF; production always-on external monitoring, security and legal readiness remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,8 +32,11 @@
 
 ## Immediate next steps
 
+- [x] Owner verified automatic five-minute scheduled cleanup recurrence on 2026-12-07: LastRunTime 21:31:23 EAT, LastTaskResult 0, NextRunTime 21:36:22 EAT, fresh heartbeat 18:31:24.822Z. No manual trigger reported; independent local scheduler recurrence verified.
+- [ ] Restart normal API and confirm /healthz while independent scheduled task remains enabled. Then proceed to M11 phase 2 private storage and encryption security. Production always-on monitoring and real ID intake remain blocked.
+
 - [x] Owner confirmed Windows cleanup installer compatibility fixes and successful scheduled execution: LastRunTime 21:26:22 EAT, LastTaskResult 0, NumberOfMissedRuns 0, NextRunTime 21:31:22, heartbeat 18:26:24.842Z (2026-12-07), advanced from initial 18:25:25Z. No task installation failure remains.
-- [ ] Verify actual next automatic five-minute execution and fresh heartbeat with API stopped, then restart normal API and confirm health. Configured NextRunTime alone does not prove recurrence; do not claim production 24-hour assurance.
+- [x] Actual next automatic five-minute execution and fresh heartbeat confirmed by owner. Normal API restart/health still pending; do not claim production 24-hour assurance.
 
 - [x] Owner retry reached Bun v1.4.4 via explicit executable but Windows PowerShell stripped embedded double quotes in the `-e` version probe. Replaced it with `--version` (no embedded quoting); prior invocation stopped before preflight/registration. No database or PATH changes.
 - [ ] Pull installer quoting fix and verify registration, scheduled run result and recurring heartbeat while API stopped. Windows validation remains pending.
@@ -329,6 +332,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Automatic independent Windows cleanup recurrence passed
+- Owner confirmed automatic run at 21:31:23 EAT, result 0, next run 21:36:22, heartbeat 18:31:24.822Z, following earlier successful run at 21:26:22. Local five-minute recurrence verified.
+- Restart normal API and confirm health before phase 2. Local scheduler does not establish production always-on operation or a guaranteed 24-hour deletion SLA. Intake remains disabled.
 
 ### 2026-12-07 — First independent Windows scheduled cleanup passed
 - Owner reported successful scheduled task result 0, zero missed runs, next run five minutes later, and heartbeat advancing beyond initial preflight. Installer fixes are locally validated. Automatic recurrence and subsequent API restart remain pending; no new real ID data collected.
