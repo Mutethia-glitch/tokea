@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M9 interactive age-verification administrator workflow PASS on owner's Windows setup (2026-12-07): user approved the designated fictional case, declined the designated fictional case, and the sandbox confirmed age verified only for approved applicant plus deletion of encrypted test photo files. GitHub isolated test CI also passed. Temporary demo database/photo-folder cleanup on Ctrl+C still awaiting owner's output confirmation. Real ID uploads OFF; active `tokea_dev` and genuine Google owner account were not used by sandbox.
+**Current milestone:** M10 review/security hardening in progress (2026-12-07): preparing append-only staff photo-view and decision audit, continuing authorized reviews when intake paused, and signed-HTTP tests for true approval-unlock vs decline-lock. User's local synthetic admin review PASS; demo Ctrl+C cleanup not yet owner-confirmed. All real ID uploads OFF.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,11 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] **M10 safety changes underway:** New `0015_review_audit_events.sql` stores minimal staff audit metadata for real ID/selfie views and approve/decline decisions. Owner-only `GET /v1/admin/review-audit` exposes limited event records. Successful review reads and final decisions must be auditable. Migration/test CI pending.
+- [x] **Pause new intake without stranding pending reviews:** Encryption key validation for authorized existing photo reads is now separate from `VERIFICATION_UPLOADS_ENABLED` new-upload gate. Secure test asserts a pending review can still be completed with intake OFF, while new submissions remain blocked.
+- [x] Retention CLI monitors both overdue deletion jobs and expired cases that are still awaiting review; operational always-on cleanup and Kenya DPIA/privacy/legal approval still required before real ID collection.
+- [ ] Run/fix full GitHub CI, apply migration `0015` via the repository's migration command on local member DB only after tests green, and verify owner audit endpoint. **Do not enable actual ID upload**.
 
 - [x] **Owner reports interactive sandbox PASS (2026-12-07):** After initially approving both fake applications, user reran correctly and the localhost reviewer terminal printed `PASS: Both admin decisions saved, age verified only on approval, encrypted test photos deleted. Ctrl+C to clean up.` This confirms real dashboard buttons reached the fake sandbox API, correct final decisions, synthetic user age flag and encrypted case photo file deletion. Do not overclaim actual production identity verification, live mobile host/join user experience, or independent 24-hour cleanup.
 - [ ] **Immediate cleanup:** Owner presses `Ctrl+C` in demo PowerShell terminal; verify output `Removed temporary synthetic review database.` and `Removed temporary synthetic review images.`. If either fails, inspect before restarting. Then restart normal `bun --env-file=.env.local dist/server.js` from `services/api`; do not change `.env.local` or enable real uploads. The developer demo temporarily occupied port 4400.
@@ -221,6 +226,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## HANDOVER — read first (2026-11-20)
 
+**LATEST 2026-12-07 M10 SECURITY PATCH PENDING CI:** After owner reported full synthetic-admin Approve/Decline PASS, work moved to host/join unlock verification plus minimal staff audit. Added `db/0015_review_audit_events.sql` with immutable review audit event metadata (case id, staff user id, action and time; no documents/names/reasons), audit on photo view (fail closed if insert fails) and transactionally committed final review decisions; owner-only `GET /v1/admin/review-audit`. `readPhoto` now keeps authorized pending case review possible when new intake is switched off (still needs real encryption key, staff Google role) and prevents *new* uploads as before. Cleanup CLI now detects expired-but-open cases. CI pending, real IDs OFF, test fixtures only. Note owner's Ctrl+C sandbox DB cleanup not yet explicitly reported; do not assume it happened. After green CI, local migration step required. Production operations/retention/privacy remain blockers.
+
+
 **LATEST 2026-12-07 — OWNER COMPLETED INTERACTIVE SYNTHETIC AGE REVIEW:** User successfully used the Google-authenticated local Tokea admin UI on the temporary synthetic test DB to approve the first fabricated application and decline the other, after first mistakenly approving both. The sandbox terminal reported exactly `PASS: Both admin decisions saved, age verified only on approval, encrypted test photos deleted. Ctrl+C to clean up.` This is an end-to-end UI decision and encrypted fixture lifecycle pass. Temp DB and photo directory are **not yet confirmed removed**; owner must press Ctrl+C and confirm both cleanup lines, then relaunch normal API on port 4400. Do not change `.env.local` or collect real ID/selfies. Real owner role and active `tokea_dev` were not mutated; production upload flag stays OFF. Next work: production privacy/ODPC requirements, secure photo storage and audited retention worker, verify mobile 18+ host/join effects using isolated test data.
 
 
@@ -287,6 +295,12 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — M10 secure audit/retention hardening
+- Added minimal append-only review audit records for successful staff photo views and decisions, with owner-only API access. Decision and audit share transaction; owner/reviewer privilege tests added.
+- Allowed pending case photos to be read by authorized staff when intake paused, without relaxing storage key or Google-linked admin requirements.
+- Cleanup check now flags both overdue deletions and still-open expired cases. CI and local migration pending; real identity intake remains disabled.
+
 
 ### 2026-12-07 — Interactive admin Approve/Decline demo passed on Windows
 - Owner successfully approved one fictional applicant, declined another with a reason, and saw the exact sandbox `PASS` confirmation that only approved synthetic account became age-verified and encrypted test photos were deleted.

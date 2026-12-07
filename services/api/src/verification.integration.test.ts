@@ -104,6 +104,21 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     expect(queue.some(q=>q.id===caseId)).toBe(true);
     const photo=await verification.viewReviewPhoto(staff(reviewerId),caseId,"selfie");
     expect(photo.subarray(0,2).toString("hex")).toBe("ffd8");
+    // Closing new intake must not strand an already submitted case.
+    const original=process.env.VERIFICATION_UPLOADS_ENABLED;
+    process.env.VERIFICATION_UPLOADS_ENABLED="false";
+    try {
+      expect((await verification.getVerificationStatus(userId)).canUpload).toBe(false);
+      expect((await verification.viewReviewPhoto(staff(ownerId),caseId,"id"))
+        .subarray(0,2).toString("hex")).toBe("ffd8");
+      await expect(verification.uploadDocument(actor(expiredId),"id",idSample,true))
+        .rejects.toMatchObject({status:503});
+    } finally {process.env.VERIFICATION_UPLOADS_ENABLED=original;}
+    const audit=await localPool.query<{action:string;reviewer_user_id:string}>(
+      "SELECT action,reviewer_user_id FROM review_audit_events WHERE case_id=$1 ORDER BY created_at",
+      [caseId]);
+    expect(audit.rows).toHaveLength(2);
+    expect(audit.rows.map(x=>x.action).sort()).toEqual(["id_view","selfie_view"]);
     const inbox=await (await import("./inbox.js")).getInbox(userId);
     expect(inbox.some(x=>x.kind==="verification_submitted")).toBe(true);
   });
@@ -129,6 +144,16 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     const account=await localPool.query<{age_verified_at:Date|null}>("SELECT age_verified_at FROM users WHERE id=$1",[userId]);
     expect(account.rows[0]?.age_verified_at).toBeTruthy();
     expect((await verification.getVerificationStatus(userId)).verified).toBe(true);
+    const decisionAudits=await localPool.query<{action:string;reviewer_user_id:string}>(
+      "SELECT action,reviewer_user_id FROM review_audit_events WHERE case_id=$1 AND action='approved'",
+      [caseId]);
+    expect(decisionAudits.rows).toHaveLength(1);
+    expect([ownerId,reviewerId]).toContain(decisionAudits.rows[0]!.reviewer_user_id);
+    const auditOwner=await verification.listReviewAudit(staff(ownerId));
+    expect(auditOwner.some(x=>x.caseId===caseId&&x.action==="approved")).toBe(true);
+    await expect(verification.listReviewAudit(staff(reviewerId))).rejects.toMatchObject({status:403});
+    await expect(localPool.query("UPDATE review_audit_events SET action='declined' WHERE case_id=$1",[caseId]))
+      .rejects.toMatchObject({code:"23514"});
     const reminder=await localPool.query<{read_at:Date|null}>(
       "SELECT read_at FROM notifications WHERE recipient_user_id=$1 AND kind='age_verification_required'",[userId]);
     expect(reminder.rows[0]?.read_at).toBeTruthy();
@@ -152,6 +177,9 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     await verification.decideVerification(staff(reviewerId),row.rows[0]!.id,
       {decision:"declined",reason:"ID date of birth isn't legible"});
     expect((await verification.getVerificationStatus(declinedId)).status).toBe("declined");
+    const declinedAudit=await localPool.query<{action:string}>(
+      "SELECT action FROM review_audit_events WHERE case_id=$1",[row.rows[0]!.id]);
+    expect(declinedAudit.rows).toEqual([{action:"declined"}]);
     const account=await localPool.query<{age_verified_at:Date|null}>(
       "SELECT age_verified_at FROM users WHERE id=$1",[declinedId]);
     expect(account.rows[0]!.age_verified_at).toBeNull();

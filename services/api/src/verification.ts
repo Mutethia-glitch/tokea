@@ -121,7 +121,29 @@ export async function viewReviewPhoto(admin:AuthenticatedUser,id:string,kind:"id
   if(!row)throw new ApiError(404,"Review is no longer available.");
   const file=kind==="id"?row.id_file_key:row.selfie_file_key;
   if(!file)throw new ApiError(404,"Photo missing.");
-  return readPhoto(file);
+  const bytes=await readPhoto(file);
+  // The photo is not returned if this access cannot be recorded.
+  await pool.query(
+    "INSERT INTO review_audit_events(case_id,reviewer_user_id,action) VALUES($1,$2,$3)",
+    [id,admin.id,kind==="id"?"id_view":"selfie_view"]);
+  return bytes;
+}
+
+/** Owner-only operational audit. Identifiers and actions only; no images,
+ * ID data, birth dates, review notes, or application display names.
+ */
+export async function listReviewAudit(admin:AuthenticatedUser,limit=30) {
+  await requireAdmin(admin,true);
+  const rows=await pool.query<{
+    id:string;case_id:string;reviewer_user_id:string;action:string;created_at:Date;
+  }>(
+    "SELECT id,case_id,reviewer_user_id,action,created_at "+
+    "FROM review_audit_events ORDER BY created_at DESC,id DESC LIMIT $1",
+    [Math.min(100,Math.max(1,limit))]);
+  return rows.rows.map(x=>({
+    id:x.id,caseId:x.case_id,reviewerId:x.reviewer_user_id,
+    action:x.action,createdAt:x.created_at,
+  }));
 }
 export async function decideVerification(admin:AuthenticatedUser,id:string,decision:z.infer<typeof decisionSchema>) {
   await requireAdmin(admin);
@@ -155,6 +177,10 @@ export async function decideVerification(admin:AuthenticatedUser,id:string,decis
     for(const file of [c.id_file_key,c.selfie_file_key]){
       if(file)await db.query("INSERT INTO verification_photo_deletions(file_key) VALUES($1) ON CONFLICT DO NOTHING",[file]);
     }
+    // Commit the audit and the decision together, or neither.
+    await db.query(
+      "INSERT INTO review_audit_events(case_id,reviewer_user_id,action) VALUES($1,$2,$3)",
+      [id,admin.id,approved?"approved":"declined"]);
     await db.query("COMMIT");
   }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}
   // A transient file-system failure cannot reverse a committed final decision.

@@ -14,7 +14,7 @@ import { createSession, createSessionSchema, discoverSchema, discoverSessions, g
 import { cancelRequest, listRequests, requestSchema, requestToJoin } from "./requests.js";
 import { getMessages, messageSchema, sendMessage } from "./messages.js";
 import { decideVerification, decisionSchema as reviewSchema, getVerificationStatus, listReviewQueue,
-  submitVerification, uploadDocument, viewReviewPhoto } from "./verification.js";
+  listReviewAudit, submitVerification, uploadDocument, viewReviewPhoto } from "./verification.js";
 import { acceptAdminInvite, acceptSchema, invitationSchema, sendAdminInvite } from "./admin-invites.js";
 
 const decisionSchema=z.object({decision:z.enum(["accepted","declined"])}).strict();
@@ -131,6 +131,11 @@ export async function route(req:IncomingMessage,res:ServerResponse){
 
     if(method==="GET"&&path==="/v1/admin/verifications")
       return respond(res,200,{submissions:await listReviewQueue(user)});
+    if(method==="GET"&&path==="/v1/admin/review-audit"){
+      const limit=z.coerce.number().int().min(1).max(100)
+        .parse(url.searchParams.get("limit")??"30");
+      return respond(res,200,{events:await listReviewAudit(user,limit)});
+    }
     const adminPhoto=new RegExp("^/v1/admin/verifications/"+uuid+"/photos/(id|selfie)$").exec(path);
     if(method==="GET"&&adminPhoto){
       const data=await viewReviewPhoto(user,adminPhoto[1]!,adminPhoto[2] as "id"|"selfie");

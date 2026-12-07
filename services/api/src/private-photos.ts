@@ -7,23 +7,30 @@ import { ApiError } from "./auth.js";
 const DIRECTORY=resolve(process.env.VERIFICATION_PHOTO_DIR??".private-verification");
 const UUID=/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 const KEY=process.env.VERIFICATION_ENCRYPTION_KEY_BASE64;
-function requireKey() {
-  if(process.env.VERIFICATION_UPLOADS_ENABLED!=="true") throw new ApiError(503,"Age document uploads are not yet enabled.");
+/** A review already in progress must remain readable after intake is paused.
+ * Never bypass this key check: existing encrypted files require the original key.
+ */
+function existingKey() {
   const key=Buffer.from(KEY??"","base64");
   if(key.length!==32)throw new ApiError(503,"Document encryption has not been configured.");
   return key;
+}
+function uploadKey(){
+  if(process.env.VERIFICATION_UPLOADS_ENABLED!=="true")
+    throw new ApiError(503,"Age document uploads are not yet enabled.");
+  return existingKey();
 }
 function pathFor(id:string) {
   if(!UUID.test(id))throw new ApiError(400,"Invalid image reference.");
   return join(DIRECTORY,id+".enc");
 }
 export async function prepareStore() {
-  requireKey();
+  uploadKey();
   await mkdir(DIRECTORY,{recursive:true,mode:0o700});
   await chmod(DIRECTORY,0o700);
 }
 export async function savePhoto(bytes:Buffer,kind:"id"|"selfie") {
-  const key=requireKey();
+  const key=uploadKey();
   if(bytes.length<1024||bytes.length>5*1024*1024)
     throw new ApiError(400,"Choose a clear image between 1 KB and 5 MB.");
   let processed:Buffer;
@@ -51,7 +58,8 @@ export async function savePhoto(bytes:Buffer,kind:"id"|"selfie") {
   return id;
 }
 export async function readPhoto(id:string) {
-  const key=requireKey();
+  // Read path is authorized by viewReviewPhoto / requireAdmin, not by upload flag.
+  const key=existingKey();
   const raw=await readFile(pathFor(id));
   if(raw.length<29)throw Error("Corrupt encrypted image.");
   const cipher=createDecipheriv("aes-256-gcm",key,raw.subarray(0,12));
