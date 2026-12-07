@@ -10,7 +10,8 @@ describe("Tokea self-hosted staff dashboard",()=>{
     for(const id of ["workspace","sign-in","sign-error","connect","refresh","sign-out",
       "queue-section","queue","queue-empty","pending-count","queue-count","last-updated",
       "review","review-title","id-image","selfie-image","approve","decline","close","reason",
-      "invite-section","invite-email","send-invite","invite-state","team-nav","stat-role","role-chip"]){
+      "invite-section","invite-email","send-invite","invite-state","team-nav","stat-role","role-chip",
+      "audit-section","audit-nav","audit-refresh","audit-list","audit-empty","audit-state"]){
       expect(html).toContain('id="'+id+'"');
     }
     expect(html).toContain("Waiting for review");
@@ -21,6 +22,9 @@ describe("Tokea self-hosted staff dashboard",()=>{
     expect(css).toContain("prefers-reduced-motion");
     expect(css).toContain("[hidden]{display:none!important}");
     expect(js).toContain('$("invite-section").hidden=!isOwner');
+    expect(js).toContain('$("audit-section").hidden=!isOwner');
+    expect(js).toContain('api("/v1/admin/review-audit?limit=20")');
+    expect(js).toContain('action.textContent=labels[event.action]');
     expect(js).toContain('$("queue-empty").hidden=total>0');
     expect(js).toContain("textContent=item.displayName");
     expect(js).toContain("event.key===\"Enter\"");

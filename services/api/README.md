@@ -179,3 +179,8 @@ Migration \`db/0015_review_audit_events.sql\` creates an append-only database ta
 New-upload intake (\`VERIFICATION_UPLOADS_ENABLED\`) only prevents collecting **new** documents. Already-submitted encrypted photos remain readable to existing **authorized Google staff** with the original 32-byte encryption key, so disabling intake does not strand legitimate pending reviews. Previous 24-hour expiry, authorization and queued deletion remain intact. Never remove/rotate the key or private store while encrypted photos exist.
 
 The standalone cleanup check now warns if any pending/draft case remains past its expiry **or** a deletion job is overdue. However a sleeping PC or a timed task that is not actually configured still cannot enforce a real 24-hour policy. Before launch use monitored independent scheduling, safe backups/erasure design, ODPC/privacy assessment and documented incident response. Real ID intake remains OFF.
+
+
+### Owner UI: recent reviewer activity
+
+With migration 0015 applied, authorized owners can open **Review activity** in the localhost Google staff dashboard to see the latest 20 view/decision audit events (timestamp, case/reference prefix and staff ID prefix only). Reviewers are denied access to the owner-only audit API. Audit data is rendered via safe DOM text nodes; no photo, document number or free-text decline reason appears. Audit retention, least-privilege enforcement in hosted Postgres, backup/erasure procedures and independent monitoring remain pre-production requirements.

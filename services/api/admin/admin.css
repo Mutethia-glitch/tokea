@@ -164,3 +164,16 @@ textarea{min-height:100px;resize:vertical}
 @media(max-width:700px){.app-shell{display:block}.sidebar{position:relative;top:auto;height:auto;width:100%;padding:16px 18px 12px;display:block}.brand{padding:0;display:inline-flex}.brand-mark{width:33px;height:33px}.brand-mark svg{width:21px;height:21px}.brand-name{font-size:23px}.sidebar-divider,.workspace-label,.sidebar-bottom{display:none}.side-nav{display:flex;overflow-x:auto;gap:6px;margin-top:13px;padding-bottom:2px}.nav-item{font-size:11px;padding:8px 10px;white-space:nowrap}.nav-item svg{width:15px;height:15px}.topbar{height:auto;min-height:56px;padding:11px 18px;gap:9px}.breadcrumbs{gap:7px}.topbar-right{gap:9px}.local-pill{display:none}.main-content{padding:21px 15px 32px}.hero{padding:28px 25px;min-height:170px}.hero-emblem{display:none}.hero h1{font-size:30px}.metric-grid{gap:10px;margin:14px 0}.metric-card{min-height:120px;padding:15px}.metric-value{font-size:27px}.metric-text{font-size:20px}.metric-footer{font-size:9px}.metric-head{font-size:10px}.metric-icon{width:24px;height:24px;font-size:12px}.secondary-column{grid-template-columns:1fr;gap:14px}.panel{padding:21px}.dashboard-grid,.primary-column{gap:14px}.queue-actions{flex-wrap:wrap;justify-content:flex-end}.queue-actions .button{min-height:36px}.count-pill{font-size:10px}.section-heading{gap:10px}.application-row{align-items:flex-start;flex-direction:column}.application-row .button{width:100%}.photos{grid-template-columns:1fr}.workspace-footer{flex-direction:column;align-items:flex-start}.login-panel{padding:29px}.login-wrap{min-height:540px}}
 @media(max-width:400px){.metric-grid{grid-template-columns:1fr 1fr}.metric-card:last-child{grid-column:1/-1}.section-heading{flex-direction:column}.queue-actions{justify-content:space-between;width:100%}.hero{padding:26px 19px}.hero h1{font-size:27px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+ 
+/* Owner-only minimal reviewer audit, never private image data. */
+.audit-toolbar{display:flex;justify-content:space-between;align-items:center;gap:9px;
+  margin-top:20px;padding-bottom:11px;border-bottom:1px solid #efecf4;font-size:11px;color:#8e849d}
+.audit-toolbar .button{min-height:35px;padding:8px 12px;font-size:10px}
+.audit-list{margin:0;padding:0;list-style:none}
+.audit-record{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:14px 0;border-bottom:1px solid #f0edf5}
+.audit-record:last-child{border-bottom:0}
+.audit-details{display:grid;gap:5px;min-width:0}
+.audit-details strong{font-size:12px;color:#38294d;font-weight:750}
+.audit-details small{font-size:10px;color:#9b91a6;overflow-wrap:anywhere}
+.audit-time{white-space:normal;text-align:right;color:#a29baa;font-size:10px;max-width:110px;line-height:1.6}

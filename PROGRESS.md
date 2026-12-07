@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M10 review/security hardening in progress (2026-12-07): preparing append-only staff photo-view and decision audit, continuing authorized reviews when intake paused, and signed-HTTP tests for true approval-unlock vs decline-lock. User's local synthetic admin review PASS; demo Ctrl+C cleanup not yet owner-confirmed. All real ID uploads OFF.
+**Current milestone:** M10 security/audit integration implemented and initial signed-JWT HTTP age unlock tests passed in GitHub CI (2026-12-07). Added minimal append-only staff review audit, owner-only activity panel, safe paused-intake review and cleanup checks. Final owner-panel CI pending; local migration 0015 and emulator/owner QA pending. User's synthetic GUI review passed previously; real identity-photo uploads remain OFF.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,10 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] **Full signed-HTTP age gate test green in CI:** actual synthetic image POST, review queue and photo read with signed owner test token, approve one/decline other, same token can host/join only after approval; rejected identity remains blocked; encrypted files deleted and owner audit actions retrievable. API, mobile, and web checks all passed on `b50248b`.
+- [x] Added elegant owner-only **Review activity** section in approved localhost staff dashboard. Uses authenticated owner-only endpoint, displays 20 timestamped action summaries with shortened identifiers, hides for reviewer, avoids photo/PII content and `innerHTML`. New admin UI regression tests added, pending CI.
+- [ ] Run M10 final CI and Windows rollout: stop API, pull branch, migrate `0015_review_audit_events.sql` via `bun --env-file=.env.local scripts/migrate.mjs`, typecheck/build, restart API, authenticate Google owner, verify Review activity panel. Keep real `VERIFICATION_UPLOADS_ENABLED=false`.
 
 - [x] **M10 safety changes underway:** New `0015_review_audit_events.sql` stores minimal staff audit metadata for real ID/selfie views and approve/decline decisions. Owner-only `GET /v1/admin/review-audit` exposes limited event records. Successful review reads and final decisions must be auditable. Migration/test CI pending.
 - [x] **Pause new intake without stranding pending reviews:** Encryption key validation for authorized existing photo reads is now separate from `VERIFICATION_UPLOADS_ENABLED` new-upload gate. Secure test asserts a pending review can still be completed with intake OFF, while new submissions remain blocked.
@@ -295,6 +299,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Show minimal review actions to Google owners
+- New responsive owner-only Review activity panel in trusted Tokea staff workspace, using protected metadata-only audit endpoint. Reviewer accounts cannot fetch log via API.
+- CI validation pending for HTML, JS accessibility, CSS; no actual ID photos collected or backend intake enabled.
+
 
 ### 2026-12-07 — M10 secure audit/retention hardening
 - Added minimal append-only review audit records for successful staff photo views and decisions, with owner-only API access. Decision and audit share transaction; owner/reviewer privilege tests added.

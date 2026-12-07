@@ -39,6 +39,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8h5m-2.5-2.5v5"/></svg>
         Team access
       </a>
+      <a class="nav-item" href="#audit-section" id="audit-nav" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M8 8h8M8 16h5"/></svg>
+        Review activity
+      </a>
     </nav>
     <div class="sidebar-bottom">
       <div class="sidebar-security">
@@ -193,6 +197,25 @@
               <button id="send-invite" class="button button-primary invite-button" type="button">Send invitation <span aria-hidden="true">→</span></button>
               <p id="invite-state" class="invite-status" role="status" aria-live="polite"></p>
               <p class="fine-print">Invitations are single-use, expire after 48 hours, and require a verified Google account.</p>
+            </section>
+
+            <section id="audit-section" class="panel audit-panel" hidden aria-labelledby="audit-title">
+              <div class="invite-heading">
+                <div class="panel-icon panel-icon-purple" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8m-8 4h5"/></svg>
+                </div>
+                <span class="owner-only">OWNER ONLY</span>
+              </div>
+              <p class="section-kicker">ACCOUNTABILITY</p>
+              <h2 id="audit-title">Review activity</h2>
+              <p class="section-description">A short history of authorized document views and final decisions. No image or ID details are recorded here.</p>
+              <div class="audit-toolbar">
+                <span>Latest 20 actions</span>
+                <button type="button" id="audit-refresh" class="button button-outline">Refresh</button>
+              </div>
+              <ul id="audit-list" class="audit-list" aria-label="Recent staff review actions"></ul>
+              <p id="audit-empty" class="fine-print" hidden>No review activity recorded yet.</p>
+              <p id="audit-state" class="inline-status" role="status" aria-live="polite"></p>
             </section>
 
             <div class="privacy-note">

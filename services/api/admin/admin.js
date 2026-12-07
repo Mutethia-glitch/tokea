@@ -49,6 +49,30 @@ function signOut(){
   $("workspace").hidden=true;$("sign-in").hidden=false;
   $("staff-navigation").hidden=true;$("sign-out").hidden=true;$("role-chip").hidden=true;
   $("team-nav").hidden=true;$("invite-section").hidden=true;
+  $("audit-nav").hidden=true;$("audit-section").hidden=true;
+}
+async function loadAudit(){
+  $("audit-state").textContent="Loading recent activity…";
+  const data=await api("/v1/admin/review-audit?limit=20");
+  const events=Array.isArray(data.events)?data.events:[];
+  $("audit-list").replaceChildren();
+  for(const event of events){
+    const item=document.createElement("li");item.className="audit-record";
+    const info=document.createElement("div");info.className="audit-details";
+    const action=document.createElement("strong");
+    const labels={id_view:"Viewed government ID",selfie_view:"Viewed selfie",
+      approved:"Age approved",declined:"Application declined"};
+    action.textContent=labels[event.action]||"Review action";
+    const id=document.createElement("small");
+    id.textContent="Case "+String(event.caseId||"").slice(0,8)+
+      " · Staff "+String(event.reviewerId||"").slice(0,8);
+    info.append(action,id);
+    const date=document.createElement("time");date.className="audit-time";
+    date.textContent=new Date(event.createdAt).toLocaleString();
+    item.append(info,date);$("audit-list").append(item);
+  }
+  $("audit-empty").hidden=events.length>0;
+  $("audit-state").textContent="";
 }
 async function loadQueue(){
   $("state").textContent="Loading applications…";
@@ -107,6 +131,7 @@ async function decide(decision){
       decision==="declined"?{decision,reason}:{decision});
     cleanupImages();$("review").hidden=true;selected="";
     await loadQueue();
+    if(!$("audit-section").hidden)void loadAudit().catch(e=>$("audit-state").textContent=e.message);
     $("state").textContent=decision==="verified"?"Age approved. Applicant notified.":"Application declined. Applicant notified.";
   }catch(e){$("review-error").textContent=e.message;}
   finally{for(const id of ["approve","decline"])$(id).disabled=false;}
@@ -125,8 +150,11 @@ async function afterLogin(){
     $("role-chip").textContent=isOwner?"Owner":"Reviewer";
     $("stat-role").textContent=isOwner?"Owner":"Reviewer";
     $("invite-section").hidden=!isOwner;$("team-nav").hidden=!isOwner;
+    $("audit-section").hidden=!isOwner;$("audit-nav").hidden=!isOwner;
+    if(isOwner)void loadAudit().catch(e=>$("audit-state").textContent=e.message);
   }catch{
     $("invite-section").hidden=true;$("team-nav").hidden=true;
+    $("audit-section").hidden=true;$("audit-nav").hidden=true;
     $("role-chip").textContent="Reviewer";$("stat-role").textContent="Reviewer";
   }
 }
@@ -150,6 +178,7 @@ async function returnFromLogin(){
 }
 $("connect").onclick=()=>void beginLogin();
 $("refresh").onclick=()=>loadQueue().catch(e=>$("state").textContent=e.message);
+$("audit-refresh").onclick=()=>loadAudit().catch(e=>$("audit-state").textContent=e.message);
 $("sign-out").onclick=signOut;
 setInterval(()=>{
   if(token && !$("workspace").hidden)void loadQueue()
