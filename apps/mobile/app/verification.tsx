@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect } from "expo-router";
-import { Heading, Paper, Screen } from "@/ui";
+import { Eyebrow, Heading, Paper, Screen } from "@/ui";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { Action, MessageBox } from "@/native-cards";
 import { colors } from "@/theme";
 import { TokeaLogo } from "@/branding";
@@ -85,20 +86,33 @@ export default function VerifyAgeScreen(){
   const pending=status?.status==="pending";
   const showForm=!approved&&!pending;
   return <Screen><ScrollView contentContainerStyle={{paddingBottom:70}} showsVerticalScrollIndicator={false}>
-    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
-      <Action secondary label="‹  Back" onPress={()=>router.back()}/>
+    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:21}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
+        style={{height:44,width:44,borderRadius:14,backgroundColor:colors.card,
+          borderWidth:1,borderColor:colors.border,alignItems:"center",justifyContent:"center"}}>
+        <Ionicons name="arrow-back" color={colors.ink} size={20}/>
+      </Pressable>
       <TokeaLogo size={22}/>
     </View>
-    <Heading title="Verify your age" subtitle="For adults 18+ only. Confirm your age to host a drink or request to join one."/>
+    <Eyebrow>TRUST & SAFETY</Eyebrow>
+    <Heading title="Verify your age" subtitle="For adults 18+ only. Confirm your age to host or request to join a drink."/>
     {loading?<ActivityIndicator color={colors.brand}/>:null}
     {error?<MessageBox text={error}/>:null}
     {approved?<Paper>
-      <Text style={{color:colors.success,fontWeight:"700",fontSize:16}}>Age verified</Text>
+      <View style={{height:56,width:56,borderRadius:18,backgroundColor:colors.successSoft,
+        alignItems:"center",justifyContent:"center",marginBottom:18}}>
+        <Ionicons name="shield-checkmark" color={colors.success} size={29}/>
+      </View>
+      <Text style={{color:colors.success,fontWeight:"800",fontSize:20}}>Age verified</Text>
       <Text style={{color:colors.muted,marginTop:8,lineHeight:22}}>You can now host, request to join, and chat in confirmed sessions.</Text>
       <View style={{marginTop:16}}><Action label="Go to Discover" onPress={()=>router.replace("/(tabs)")}/></View>
     </Paper>:null}
     {pending?<Paper>
-      <Text style={{color:colors.brand,fontWeight:"700",fontSize:16}}>Your account is under review</Text>
+      <View style={{height:56,width:56,borderRadius:18,backgroundColor:colors.brandSoft,
+        alignItems:"center",justifyContent:"center",marginBottom:18}}>
+        <Ionicons name="hourglass-outline" color={colors.brand} size={28}/>
+      </View>
+      <Text style={{color:colors.ink,fontWeight:"800",fontSize:20}}>Review in progress</Text>
       <Text style={{color:colors.muted,marginTop:9,lineHeight:22}}>Our support team aims to review within 5 minutes during staffed hours. This is an estimate, not a guarantee.</Text>
       <Text style={{color:colors.muted,marginTop:8,lineHeight:22}}>You can browse sessions and manage your profile while you wait. Hosting, join requests and private chat are locked until approval.</Text>
       <View style={{marginTop:14}}><Action secondary label="Check status" onPress={()=>void refresh()}/></View>
@@ -106,23 +120,32 @@ export default function VerifyAgeScreen(){
     {status?.status==="declined"?<MessageBox text={`Your previous submission could not be verified: ${status.reason??"Please submit clearer photos."} You can send a new submission; the previous review remains final.`}/>:null}
     {status?.status==="expired"?<MessageBox text="Your previous photos expired and were removed from the review queue. Please take new pictures."/>:null}
     {showForm&&!loading?<><Paper>
-      <Text style={{fontSize:17,fontWeight:"700",color:colors.text,marginBottom:12}}>Before you take your pictures</Text>
+      <View style={{flexDirection:"row",gap:10,alignItems:"center",marginBottom:15}}>
+        <Ionicons name="checkmark-done-circle-outline" color={colors.brand} size={24}/>
+        <Text style={{fontSize:17,fontWeight:"800",color:colors.ink,flex:1}}>Photo checklist</Text>
+      </View>
       <View style={{gap:9}}>
         {AGE_TIPS.map(tip=><View key={tip} style={{flexDirection:"row",alignItems:"flex-start",gap:8}}>
-          <Text style={{color:colors.muted,lineHeight:23}}>{"•"}</Text>
+          <View style={{height:7,width:7,borderRadius:4,backgroundColor:colors.brand,marginTop:8}}/>
           <Text style={{flex:1,color:colors.muted,lineHeight:23}}>{tip}</Text>
         </View>)}
       </View>
     </Paper>
     <Paper>
-      <Text style={{fontSize:16,fontWeight:"700",color:colors.text,marginBottom:12}}>1. Photo of your ID</Text>
+      <View style={{flexDirection:"row",gap:10,alignItems:"center",marginBottom:12}}>
+        <Ionicons name="card-outline" size={23} color={colors.brand}/>
+        <Text style={{fontSize:17,fontWeight:"800",color:colors.ink,flex:1}}>01 · Your photo ID</Text>
+      </View>
       <Text style={{color:colors.muted,marginBottom:10}}>Include all corners and keep the date of birth readable.</Text>
       {id?<Image source={{uri:id.uri}} style={{height:175,resizeMode:"contain",borderRadius:12,backgroundColor:colors.background,marginBottom:12}}/>:null}
       <View style={{gap:9}}><Action label={id?"Retake ID photo":"Take ID photo"} secondary onPress={()=>void choose("id",true)}/>
         <Action label="Choose ID photo from gallery" secondary onPress={()=>void choose("id",false)}/></View>
     </Paper>
     <Paper>
-      <Text style={{fontSize:16,fontWeight:"700",color:colors.text,marginBottom:12}}>2. A clear selfie</Text>
+      <View style={{flexDirection:"row",gap:10,alignItems:"center",marginBottom:12}}>
+        <Ionicons name="camera-outline" size={23} color={colors.brand}/>
+        <Text style={{fontSize:17,fontWeight:"800",color:colors.ink,flex:1}}>02 · A clear selfie</Text>
+      </View>
       <Text style={{color:colors.muted,marginBottom:10}}>A front-facing picture with your entire uncovered face visible.</Text>
       {selfie?<Image source={{uri:selfie.uri}} style={{height:175,resizeMode:"contain",borderRadius:12,backgroundColor:colors.background,marginBottom:12}}/>:null}
       <View style={{gap:9}}><Action label={selfie?"Retake selfie":"Take selfie"} secondary onPress={()=>void choose("selfie",true)}/>
@@ -131,7 +154,7 @@ export default function VerifyAgeScreen(){
     <Paper>
       <Pressable onPress={()=>setConsent(x=>!x)} accessibilityRole="checkbox" accessibilityState={{checked:consent}}
         style={{flexDirection:"row",gap:12,alignItems:"flex-start",minHeight:44}}>
-        <Text style={{fontSize:22,color:colors.brand}}>{consent?"☑":"☐"}</Text>
+        <Ionicons name={consent?"checkbox":"square-outline"} color={colors.brand} size={24}/>
         <Text style={{color:colors.text,flex:1,fontSize:13,lineHeight:21}}>
           I consent to Tokea's temporary collection and manual review of my ID and selfie to verify I am 18+.
           I understand images are encrypted and scheduled for deletion on review or within 24 hours, and only authorized reviewers may access them.
