@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M10 local Windows security rollout complete (2026-12-07); owner confirmed migrations 0001–0015, typecheck/build, cleanup counters zero, disabled intake, health check, dashboard load, Review activity panel visible, and full synthetic data cleanup. Migration replay fix `7fbc916` passed all three push CI jobs. Next: M11 independent monitored retention cleanup and production security readiness. Audit panel contents were not independently inspected; production privacy/security readiness remains open and real identity intake OFF.
+**Current milestone:** M10 local Windows rollout complete. M11 phase 1 independent local retention scheduler, heartbeat and outage recovery regression implemented; new CI and owner Windows task validation pending. Real identity intake OFF; production security, external monitoring and legal readiness not complete.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] M11 phase 1 source: guarded local monitored cleanup runner, user-level Windows Task Scheduler installer (5-minute cadence, no overlapping task runs), minimal heartbeat with last success preserved and stale/failure exit status; strict standalone cleanup reports outstanding deletions and orphan failures. CI-only encrypted synthetic offline/outage/recovery regression added. No real data, cloud resources or upload activation.
+- [ ] Verify new CI, then owner installs local scheduler, verifies actual scheduled result/heartbeat twice while API stopped, and restarts API. Interactive user must be signed in and awake; local heartbeat is not external alerting. Production always-on independent scheduler and monitoring remain open.
 
 - [x] **Owner Windows rollout verified 2026-12-07:** all 15 migrations applied, API typecheck/build passed, standalone identity cleanup reported disabled intake and zero expired cases, processed jobs, remaining/overdue jobs and expired-but-open cases. Owner confirmed health check passed, temporary DB cleaned up and dashboard loads successfully.
 - [x] Migration replay patch `7fbc916` passed all three push CI jobs including populated database regression (https://github.com/Mutethia-glitch/tokea/actions/runs/47885027247).
@@ -316,6 +319,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — M11 independent cleanup and local heartbeat
+- Implemented standalone monitored retention runner guarded to local disabled-intake dev/CI databases, user-level Windows five-minute scheduler installer, status freshness check, sanitized heartbeat and strict cleanup failure reporting. No scheduler has been installed on the owner's PC by this commit.
+- CI-only regression uses synthetic encrypted fixtures without HTTP API, checks expiration/orphan deletion, active-file preservation, unavailable-store failure with retained queue, recovery and stale status. CI and Windows installation/runtime verification pending.
+- No hosting costs, external alerting, legal sign-off or real identity intake. Production 24-hour deletion assurance remains blocked until always-on independent monitoring, storage and retention governance are verified.
 
 ### 2026-12-07 — M10 local security rollout complete
 - Owner explicitly confirmed Review activity panel visibility after successful local migration/build/health/cleanup and full synthetic data removal. All local rollout confirmations now recorded. Panel contents were not independently inspected; no production identity processing or legal/retention sign-off claimed.

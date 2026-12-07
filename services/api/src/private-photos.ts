@@ -80,7 +80,7 @@ export async function requireExistingPhotoStore(){
 }
 
 /** Orphan cleanup must keep working even when intake is switched off. */
-export async function sweepUnreferencedPhotos(activeKeys:Set<string>,graceMs=10*60*1000){
+export async function sweepUnreferencedPhotos(activeKeys:Set<string>,graceMs=10*60*1000,strict=false){
   let entries;
   try{entries=await readdir(DIRECTORY,{withFileTypes:true});}
   catch(e){
@@ -99,6 +99,7 @@ export async function sweepUnreferencedPhotos(activeKeys:Set<string>,graceMs=10*
       removed++;
     }catch(error){
       if((error as NodeJS.ErrnoException)?.code==="ENOENT")continue;
+      if(strict)throw Error("An unreferenced private photo could not be removed.");
       console.error("Orphan photo cleanup error",error instanceof Error?error.message:"Unknown failure");
     }
   }

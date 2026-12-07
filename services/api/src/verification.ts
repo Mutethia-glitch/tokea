@@ -210,7 +210,7 @@ export async function drainPhotoDeletionQueue(){
   return done;
 }
 /** Expire all pending/draft images at 24 hours and queue secure deletion atomically. */
-export async function purgeExpiredVerificationPhotos(){
+export async function purgeExpiredVerificationPhotos(strict=false){
   // Expiration/deletion continues even when the intake feature flag is off.
   const db=await pool.connect();let expired=0;
   try{
@@ -237,6 +237,7 @@ export async function purgeExpiredVerificationPhotos(){
       WHERE status IN ('draft','pending') AND id_file_key IS NOT NULL
     UNION ALL SELECT selfie_file_key AS file_key FROM age_verification_cases
       WHERE status IN ('draft','pending') AND selfie_file_key IS NOT NULL`);
-  await sweepUnreferencedPhotos(new Set(current.rows.map(r=>r.file_key)),10*60*1000);
+  if(strict&&current.rows.length>0)await requireExistingPhotoStore();
+  await sweepUnreferencedPhotos(new Set(current.rows.map(r=>r.file_key)),10*60*1000,strict);
   return expired;
 }

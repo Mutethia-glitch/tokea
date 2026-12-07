@@ -84,6 +84,8 @@ jobs:
         run: bun scripts/check-migration-replay.mjs
       - name: Smoke test independent cleanup command (uploads disabled)
         run: bun run cleanup:verification
+      - name: Verify monitored cleanup with API offline and storage outage recovery
+        run: bun scripts/check-monitored-cleanup.mjs
       - name: Test API, reviews, database transactions and image expiry
         run: bun run test
       - name: Run isolated synthetic DB create-test-drop harness (CI only)
