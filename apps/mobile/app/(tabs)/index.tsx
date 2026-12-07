@@ -1,16 +1,17 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
-import { Heading, Screen } from "@/ui";
+import { EmptyState, Eyebrow, Screen, SectionHeading } from "@/ui";
 import { colors } from "@/theme";
 import { TokeaLogo } from "@/branding";
-import { Action, MessageBox, Pill, SessionCard } from "@/native-cards";
+import { Pill, SessionCard, MessageBox } from "@/native-cards";
 import { CATEGORIES, listSessions, type Category, type NativeSession } from "@/sessions";
 import { fetchInbox, getAccessToken } from "@/api";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { syncPhoneNotificationPermissions } from "@/push";
 
-export default function DiscoverScreen() {
+export default function DiscoverScreen(){
   const [category,setCategory]=useState<Category|undefined>(undefined);
   const [sessions,setSessions]=useState<NativeSession[]>([]);
   const [busy,setBusy]=useState(true);
@@ -18,75 +19,132 @@ export default function DiscoverScreen() {
   const [verification,setVerification]=useState<VerificationStatus|null>(null);
   const [signedIn,setSignedIn]=useState<boolean|null>(null);
   const [unreadCount,setUnreadCount]=useState(0);
+
   const refresh=useCallback(async()=>{
     setBusy(true);setError(null);
-    try {setSessions((await listSessions(category)).sessions);}
-    catch(e) {setSessions([]);setError(e instanceof Error?e.message:"Unable to load sessions.");}
-    finally {setBusy(false);}
+    try { setSessions((await listSessions(category)).sessions); }
+    catch(e){setSessions([]);setError(e instanceof Error?e.message:"Unable to load sessions.");}
+    finally{setBusy(false);}
   },[category]);
+
   useFocusEffect(useCallback(()=>{
-    let mounted=true;
+    let active=true;
     void getAccessToken().then(t=>{
-      if(!mounted)return;
+      if(!active)return;
       if(!t){setSignedIn(false);router.replace("/welcome");return;}
       setSignedIn(true);
-      // OS permission prompt is one-time; no in-profile enable switch.
       void syncPhoneNotificationPermissions();
       void refresh();
       void fetchInbox().then(items=>{
-        if(mounted)setUnreadCount(items.filter(item=>item.readAt===null).length);
+        if(active)setUnreadCount(items.filter(item=>item.readAt===null).length);
       }).catch(()=>{});
-      void getVerificationStatus().then(s=>{if(mounted)setVerification(s);})
-        .catch(()=>{if(mounted)setVerification(null);});
-    }).catch(()=>{if(mounted){setSignedIn(false);router.replace("/welcome");}});
-    return ()=>{mounted=false;};
+      void getVerificationStatus().then(s=>{if(active)setVerification(s);})
+        .catch(()=>{if(active)setVerification(null);});
+    }).catch(()=>{if(active){setSignedIn(false);router.replace("/welcome");}});
+    return ()=>{active=false;};
   },[refresh]));
+
   if(signedIn!==true)return <Screen><ActivityIndicator color={colors.brand} style={{marginTop:32}}/></Screen>;
+  const host=()=>router.push(verification?.verified?"/host":"/verification");
 
   return <Screen>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:48}}>
-      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:24,gap:12}}>
-        <TokeaLogo size={27}/>
-        <Pressable testID="tokea-notifications-button" onPress={()=>router.navigate("/notifications")}
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:55}}>
+      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",
+        paddingTop:2,marginBottom:28}}>
+        <TokeaLogo size={28}/>
+        <Pressable testID="tokea-notifications-button"
+          onPress={()=>router.navigate("/notifications")}
           accessibilityRole="button"
-          accessibilityLabel={unreadCount>0?`Notifications, ${unreadCount} unread`:"Open notifications"}
+          accessibilityLabel={unreadCount>0?"Notifications, "+unreadCount+" unread":"Open notifications"}
           hitSlop={12}
-          android_ripple={{color:colors.border}}
-          style={({pressed})=>({
-            width:52,height:52,flexShrink:0,justifyContent:"center",alignItems:"center",
-            borderColor:colors.border,borderWidth:1,borderRadius:26,backgroundColor:colors.card,
-            opacity:pressed?0.72:1,
-          })}>
-          <Text style={{fontSize:23}}>🔔</Text>
-          {unreadCount>0?<View pointerEvents="none" style={{
-            position:"absolute",top:-5,right:-5,minWidth:21,height:21,borderRadius:11,
-            backgroundColor:colors.brand,alignItems:"center",justifyContent:"center",paddingHorizontal:4,
-          }}>
-            <Text style={{color:"#FFFFFF",fontSize:11,fontWeight:"700"}}>{unreadCount>9?"9+":unreadCount}</Text>
-          </View>:null}
+          style={({pressed})=>({height:50,width:50,alignItems:"center",justifyContent:"center",
+            backgroundColor:colors.card,borderRadius:16,borderWidth:1,borderColor:colors.border,
+            opacity:pressed?.72:1})}>
+          <Ionicons name="notifications-outline" color={colors.ink} size={22}/>
+          {unreadCount>0?<View pointerEvents="none" style={{position:"absolute",top:6,right:6,
+            minWidth:15,height:15,borderRadius:8,backgroundColor:colors.brand,
+            alignItems:"center",justifyContent:"center",borderWidth:2,borderColor:colors.card}}/>:null}
         </Pressable>
       </View>
-      <Heading title="Who's out nearby?" subtitle="Find your people. Share a drink at a public place." />
-      <View style={{alignSelf:"flex-start",marginBottom:20}}>
-        <Action label="＋  Host a drink"
-          onPress={()=>router.push(!signedIn?"/sign-in":verification?.verified?"/host":"/verification")}/>
+
+      <Eyebrow>YOUR CITY, YOUR PEOPLE</Eyebrow>
+      <Text style={{fontSize:34,fontWeight:"850",letterSpacing:-1.35,
+        color:colors.ink,lineHeight:39,marginBottom:10}}>Who's out nearby?</Text>
+      <Text style={{fontSize:14,color:colors.muted,lineHeight:22,marginBottom:23}}>
+        Find good company and make plans to meet somewhere public.
+      </Text>
+
+      <View style={{backgroundColor:colors.night,borderRadius:27,overflow:"hidden",
+        paddingHorizontal:25,paddingVertical:25,marginBottom:21,minHeight:180}}>
+        <View pointerEvents="none" style={{position:"absolute",right:-65,top:-76,
+          width:242,height:242,borderRadius:121,backgroundColor:colors.night2}}/>
+        <View pointerEvents="none" style={{position:"absolute",right:-15,bottom:-105,
+          width:190,height:190,borderRadius:95,borderWidth:35,borderColor:"rgba(255,255,255,.065)"}}/>
+        <View style={{flexDirection:"row",alignItems:"center",gap:7,marginBottom:10}}>
+          <Ionicons name="sparkles-outline" color="#CEB8FF" size={15}/>
+          <Text style={{fontSize:10,fontWeight:"800",letterSpacing:1.4,color:"#C7B3F8"}}>MAKE THE FIRST MOVE</Text>
+        </View>
+        <Text style={{color:"#FFFFFF",fontSize:23,fontWeight:"800",
+          letterSpacing:-.7,maxWidth:245,lineHeight:29}}>Good company starts here.</Text>
+        <Text style={{color:"#D6C9EC",fontSize:12,lineHeight:19,marginTop:9,maxWidth:245}}>
+          Pick a drink, choose a neighbourhood, bring people together.
+        </Text>
+        <Pressable accessibilityRole="button" onPress={host}
+          style={({pressed})=>({flexDirection:"row",alignItems:"center",
+            alignSelf:"flex-start",marginTop:20,gap:8,paddingHorizontal:17,
+            minHeight:43,borderRadius:14,backgroundColor:"#FFFFFF",opacity:pressed?.85:1})}>
+          <Ionicons name="add-circle-outline" color={colors.brand} size={19}/>
+          <Text style={{color:colors.ink,fontWeight:"800",fontSize:13}}>Host a drink</Text>
+          <Ionicons name="arrow-forward" color={colors.ink} size={15}/>
+        </Pressable>
       </View>
-      {!signedIn?<View style={{marginBottom:15}}>
-        <MessageBox text="Welcome to Tokea! Sign in to see people hosting drinks and set up your profile."/>
-        <Action label="Sign in with phone" onPress={()=>router.push("/sign-in")}/>
-      </View>:null}
-      {verification&&!verification.verified?<MessageBox text="Welcome to Tokea! Browse freely. To host or join a drink party, open Profile and tap Verify my age."/>:null}
-      <Text style={{fontWeight:"600",color:colors.text,marginBottom:10,fontSize:13}}>Drinks</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:20}}>
-        <Pill selected={!category} onPress={()=>setCategory(undefined)}>All</Pill>
+
+      {verification&&!verification.verified?<Pressable
+        accessibilityRole="button" onPress={()=>router.push("/(tabs)/profile")}
+        style={{backgroundColor:colors.brandPale,borderRadius:19,borderWidth:1,
+          borderColor:"#E7DDFB",padding:16,flexDirection:"row",gap:12,marginBottom:25,
+          alignItems:"center"}}>
+        <View style={{height:41,width:41,alignItems:"center",justifyContent:"center",
+          borderRadius:13,backgroundColor:colors.card}}>
+          <Ionicons name="shield-checkmark-outline" color={colors.brand} size={21}/>
+        </View>
+        <View style={{flex:1}}>
+          <Text style={{fontSize:13,fontWeight:"800",color:colors.ink}}>Verify your age to join in</Text>
+          <Text style={{fontSize:12,color:colors.muted,marginTop:3,lineHeight:18}}>
+            Browse now. Verify in Profile before hosting or joining.
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.brand}/>
+      </Pressable>:null}
+
+      <SectionHeading title="Explore meetups" caption="Choose what you're in the mood for"/>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{paddingRight:12,paddingBottom:3,marginBottom:20}}>
+        <Pill selected={!category} onPress={()=>setCategory(undefined)}>All drinks</Pill>
         {CATEGORIES.map(c=><Pill key={c} selected={category===c} onPress={()=>setCategory(c)}>{c}</Pill>)}
       </ScrollView>
-      {busy?<ActivityIndicator color={colors.brand} style={{marginTop:25}}/>:null}
+      {busy?<View style={{alignItems:"center",paddingVertical:26}}>
+        <ActivityIndicator color={colors.brand}/>
+        <Text style={{color:colors.muted,fontSize:12,marginTop:12}}>Finding meetups…</Text>
+      </View>:null}
       {error?<MessageBox text={error}/>:null}
-      {!busy&&!error&&sessions.length===0?<MessageBox text="No sessions match this filter yet. You can create one."/>:null}
-      {sessions.map(s=><SessionCard key={s.id} session={s} onPress={()=>router.push({pathname:"/session/[id]",params:{id:s.id}})}/>)}
-      <Text style={{color:colors.muted,fontSize:12,lineHeight:19,marginTop:10}}>Approximate neighbourhoods only. Exact locations are not shown.</Text>
-      <Text style={{color:colors.muted,fontSize:12,marginTop:10}}>For adults 18+ only</Text>
+      {!busy&&!error&&sessions.length===0?<EmptyState
+        title="It's quiet here — for now"
+        description="No drink meetups match this filter yet. Check another category or start your own when your age is verified."
+        icon="wine-outline"
+        action="See all drinks"
+        onPress={()=>setCategory(undefined)}/>:null}
+      {!busy&&!error&&sessions.length>0?<Text style={{fontSize:11,color:colors.subtle,
+        marginBottom:12}}>{sessions.length} meetups available</Text>:null}
+      {sessions.map(s=><SessionCard key={s.id} session={s}
+        onPress={()=>router.push({pathname:"/session/[id]",params:{id:s.id}})}/>)}
+      <View style={{marginTop:24,flexDirection:"row",alignItems:"flex-start",gap:8,
+        paddingHorizontal:3}}>
+        <Ionicons name="lock-closed-outline" color={colors.subtle} size={14}/>
+        <Text style={{color:colors.subtle,fontSize:11,lineHeight:18,flex:1}}>
+          We show approximate neighbourhoods only. Exact meeting details are shared privately. 18+.
+        </Text>
+      </View>
     </ScrollView>
   </Screen>;
 }

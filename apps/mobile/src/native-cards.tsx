@@ -1,73 +1,97 @@
 import type { ReactNode } from "react";
 import { ImageBackground, Pressable, Text, View } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { DRINK_PHOTOS } from "./drink-photos";
 import { PersonAvatar } from "./person-avatar";
 import { colors, layout } from "./theme";
 import { displayCopy } from "./display-copy";
 import type { NativeSession } from "./sessions";
 
-const bannerColors:Record<string,[string,string]>={
-  Beer:["#FFF6DE","#78531D"],Wine:["#FCECF3","#814563"],
-  Cocktails:["#F5E9FD","#71428B"],Muratina:["#F7F1DA","#665724"],
-  Whiskey:["#F9EBDC","#7F5832"],Vodka:["#E8F4FC","#44718A"],
-  Gin:["#E8F5EB","#3E745C"],Rum:["#FBEEE0","#82603A"],
-  Tequila:["#E6F5F4","#42796E"],Brandy:["#FCEDDE","#8A5338"],
-  Spirits:["#F0ECFA","#6B5687"],Coffee:["#F3EBE3","#755B42"],
-  "Soft drinks":["#E9F8FA","#367985"],Tea:["#EDF6E6","#56783F"],
+const bannerColors:Record<string,string>={
+  Beer:"#FFF1D6",Wine:"#F7E9F0",Cocktails:"#F1E8FF",Muratina:"#F5EEDB",
+  Whiskey:"#F8E9DA",Vodka:"#E8F2FB",Gin:"#EAF5EE",Rum:"#F8EBDA",
+  Tequila:"#E9F5F0",Brandy:"#F7EBD8",Spirits:"#F0EAFB",
+  Coffee:"#F5EEE7","Soft drinks":"#E9F7FA",Tea:"#EFF6E7",
 };
-export function Pill({selected,children,onPress}:{
-  selected:boolean;children:ReactNode;onPress:()=>void;
-}) {
-  return <Pressable onPress={onPress} accessibilityRole="button" style={{
-    borderWidth:1,borderColor:selected?colors.brand:colors.border,
-    backgroundColor:selected?colors.brandSoft:colors.card,
-    paddingHorizontal:14,minHeight:layout.tapHeight,borderRadius:23,
-    alignItems:"center",justifyContent:"center",marginRight:8,
-  }}><Text style={{fontSize:13,color:selected?colors.brand:colors.text,fontWeight:selected?"700":"500"}}>{children}</Text></Pressable>;
-}
-export function Action({label,onPress,secondary=false,disabled=false}:{
-  label:string;onPress:()=>void;secondary?:boolean;disabled?:boolean;
-}) {
-  return <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
-    style={{backgroundColor:secondary?colors.card:colors.brand,
-      borderWidth:secondary?1:0,borderColor:colors.border,borderRadius:14,minHeight:46,
-      paddingHorizontal:18,alignItems:"center",justifyContent:"center",opacity:disabled?0.55:1}}>
-    <Text style={{color:secondary?colors.text:"#FFFFFF",fontWeight:"700",fontSize:14}}>{label}</Text>
+
+export function Pill({selected,children,onPress}:{selected:boolean;children:ReactNode;onPress:()=>void}){
+  return <Pressable onPress={onPress} accessibilityRole="button"
+    accessibilityState={{selected}} style={({pressed})=>({
+      borderWidth:1,borderColor:selected?colors.brand:colors.border,
+      backgroundColor:selected?colors.brand:colors.card,
+      paddingHorizontal:18,minHeight:43,borderRadius:24,alignItems:"center",
+      justifyContent:"center",marginRight:8,opacity:pressed?.82:1,
+    })}>
+    <Text style={{fontSize:13,color:selected?"#FFFFFF":colors.muted,
+      fontWeight:selected?"750":"600"}}>{children}</Text>
   </Pressable>;
 }
-export function SessionCard({session,onPress}:{
-  session:NativeSession;onPress:()=>void;
-}) {
-  const [bg]=bannerColors[session.category]??[colors.brandSoft,colors.brand];
+
+export function Action({label,onPress,secondary=false,disabled=false}:{
+  label:string;onPress:()=>void;secondary?:boolean;disabled?:boolean;
+}){
+  return <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
+    accessibilityState={{disabled}}
+    style={({pressed})=>({
+      backgroundColor:secondary?colors.card:colors.brand,
+      borderWidth:secondary?1:0,borderColor:colors.borderStrong,borderRadius:14,
+      minHeight:50,paddingHorizontal:19,alignItems:"center",justifyContent:"center",
+      opacity:disabled?.45:pressed?.85:1,
+    })}>
+    <Text style={{color:secondary?colors.ink:"#FFFFFF",fontWeight:"750",
+      letterSpacing:-.1,fontSize:14}}>{label}</Text>
+  </Pressable>;
+}
+
+export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=>void}){
+  const bg=bannerColors[session.category]??colors.brandSoft;
+  const date=new Date(session.startsAt);
   return <Pressable onPress={onPress} accessibilityRole="button"
-    accessibilityLabel={`${session.hostName}: ${session.title}, ${session.category}`}
-    style={{backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
-      borderRadius:layout.cardRadius,overflow:"hidden",marginBottom:layout.cardGap}}>
+    accessibilityLabel={displayCopy(session.hostName)+": "+displayCopy(session.title)+", "+session.category}
+    style={({pressed})=>({backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
+      borderRadius:24,overflow:"hidden",marginBottom:layout.cardGap,opacity:pressed?.93:1})}>
     <ImageBackground source={{uri:DRINK_PHOTOS[session.category]}}
-      imageStyle={{resizeMode:"cover"}} style={{backgroundColor:bg,minHeight:120,justifyContent:"flex-end"}}>
-      <View style={{paddingHorizontal:20,paddingVertical:18,backgroundColor:"rgba(30,25,35,0.54)"}}>
-        <Text style={{fontSize:10,textTransform:"uppercase",letterSpacing:2,color:"#FFFFFF"}}>Drinks & company</Text>
-        <Text style={{fontSize:21,fontWeight:"700",color:"#FFFFFF",marginTop:3}}>{session.category}</Text>
+      imageStyle={{resizeMode:"cover"}} style={{backgroundColor:bg,height:151,justifyContent:"space-between"}}>
+      <View style={{alignSelf:"flex-start",margin:14,backgroundColor:"rgba(24,19,40,.78)",
+        borderRadius:50,paddingVertical:7,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:6}}>
+        <Ionicons name="wine-outline" color="#FFF" size={13}/>
+        <Text style={{fontSize:11,color:"#FFF",fontWeight:"750"}}>{displayCopy(session.category)}</Text>
+      </View>
+      <View style={{alignSelf:"flex-end",margin:12,backgroundColor:"rgba(255,255,255,.94)",
+        borderRadius:50,paddingVertical:7,paddingHorizontal:11}}>
+        <Text style={{fontSize:11,color:colors.ink,fontWeight:"750"}}>{session.seatsLeft} seats left</Text>
       </View>
     </ImageBackground>
-    <View style={{padding:20}}>
-      <View style={{flexDirection:"row",alignItems:"center",gap:11}}>
+    <View style={{padding:18}}>
+      <Text style={{color:colors.ink,fontSize:17,lineHeight:24,fontWeight:"800",
+        letterSpacing:-.25}} numberOfLines={2}>{displayCopy(session.title)}</Text>
+      <View style={{flexDirection:"row",alignItems:"center",gap:9,marginTop:14}}>
         <PersonAvatar userId={session.hostId} name={session.hostName} hasPhoto={session.hostHasPhoto}
-          photoVersion={session.hostPhotoVersion} size={44}/>
-        <Text style={{color:colors.text,fontSize:16,fontWeight:"700",flex:1}}>{displayCopy(session.hostName)}</Text>
+          photoVersion={session.hostPhotoVersion} size={36}/>
+        <Text style={{color:colors.muted,fontSize:12,flex:1}} numberOfLines={1}>
+          Hosted by <Text style={{fontWeight:"750",color:colors.text}}>{displayCopy(session.hostName)}</Text>
+        </Text>
+        <Ionicons name="arrow-forward-circle-outline" color={colors.brand} size={24}/>
       </View>
-      <Text style={{color:colors.text,fontSize:15,marginTop:8,lineHeight:22}}>{displayCopy(session.title)}</Text>
-      <View style={{height:1,backgroundColor:colors.border,marginVertical:14}}/>
-      <Text style={{color:colors.muted,fontSize:12,lineHeight:20}}>
-        {displayCopy(session.neighbourhood)} · {new Date(session.startsAt).toLocaleString("en-KE",
-          {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
-      </Text>
-      <Text style={{color:colors.muted,fontSize:12,marginTop:4}}>{session.seatsLeft} seats left · View details</Text>
+      <View style={{height:1,backgroundColor:colors.border,marginVertical:13}}/>
+      <View style={{flexDirection:"row",alignItems:"center",gap:5}}>
+        <Ionicons name="location-outline" color={colors.brand} size={14}/>
+        <Text style={{fontSize:12,color:colors.muted,flex:1}} numberOfLines={1}>
+          {displayCopy(session.neighbourhood)}
+        </Text>
+        <Ionicons name="time-outline" color={colors.brand} size={14}/>
+        <Text style={{fontSize:12,color:colors.muted}}>
+          {date.toLocaleString("en-KE",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+        </Text>
+      </View>
     </View>
   </Pressable>;
 }
-export function MessageBox({text}:{text:string}) {
-  return <View style={{padding:16,backgroundColor:colors.brandSoft,borderRadius:18,marginBottom:16}}>
-    <Text style={{fontSize:13,color:colors.text,lineHeight:20}}>{displayCopy(text)}</Text>
+
+export function MessageBox({text}:{text:string}){
+  return <View style={{padding:17,backgroundColor:colors.brandPale,borderRadius:17,
+    marginBottom:16,borderWidth:1,borderColor:"#E9DFFC",flexDirection:"row",gap:10,alignItems:"flex-start"}}>
+    <Ionicons name="information-circle-outline" size={19} color={colors.brand}/>
+    <Text style={{fontSize:13,color:colors.text,lineHeight:21,flex:1}}>{displayCopy(text)}</Text>
   </View>;
 }
