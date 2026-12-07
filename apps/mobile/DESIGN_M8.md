@@ -1,14 +1,14 @@
 # Tokea M8 — Mobile experience design and handover
 
-**Implementation:** \`apps/mobile\` (Expo Router / React Native) on \`feat/kenya-otp-gmail-photos-push-local\`.
-**Canonical product code:** GitHub \`Mutethia-glitch/tokea\`. The Lovable concept is a separate, fictional-data **design sandbox**, not a server, database or production build:
+**Implementation:** `apps/mobile` (Expo Router / React Native) on `feat/kenya-otp-gmail-photos-push-local`.
+**Canonical product code:** GitHub `Mutethia-glitch/tokea`. The Lovable concept is a separate, fictional-data **design sandbox**, not a server, database or production build:
 - Lovable editor: https://lovable.dev/projects/fe9b6fa2-db40-4266-b91e-32d8324444b1
 - Lovable preview: https://id-preview--fe9b6fa2-db40-4266-b91e-32d8324444b1.lovable.app
 - Lovable project status at the end of this design pass: generated React prototype code exists, but Lovable reported **out of credits / needs attention**. The preview may require project credits or a rebuild; do not make it the source of truth or claim a deployed production app.
 
 ## Visual direction
 
-Professional, contemporary Kenyan social app. Maintain approved paired-glasses purple mark and lowercase "tokea." Use brand \`#7444D8\`, deep-plum \`#2A2049\`, softened lilac, quiet light surfaces, restrained shapes and whitespace. Header hierarchy: small editorial eyebrow → confident heading → short explanatory copy. Consistent 44–50px touch controls, strong contrasts, clean Ionicons instead of placeholder text glyphs, accessible button labels, real empty states, and meaningful cards. No stock/sample event data in the real app.
+Professional, contemporary Kenyan social app. Maintain approved paired-glasses purple mark and lowercase "tokea." Use brand `#7444D8`, deep-plum `#2A2049`, softened lilac, quiet light surfaces, restrained shapes and whitespace. Header hierarchy: small editorial eyebrow → confident heading → short explanatory copy. Consistent 44–50px touch controls, strong contrasts, clean Ionicons instead of placeholder text glyphs, accessible button labels, real empty states, and meaningful cards. No stock/sample event data in the real app.
 
 ## Native screens refreshed
 
@@ -25,10 +25,10 @@ Professional, contemporary Kenyan social app. Maintain approved paired-glasses p
 
 ## Dependency, verification and roll-out
 
-- \`@react-native-vector-icons/ionicons\` with dynamic font loading and \`expo-font\` supports Expo SDK 58. Install in \`apps/mobile\` with \`bun install\`. No app icon or package identity changes. A compatible existing dev build generally loads the JS-bundled font through Metro; if the preexisting APK lacks the Expo font native module, rebuild once rather than forcing package removals or cleaning files.
-- Check \`bun run test:copy\` and \`bun run typecheck\` locally. CI native/API/web checks must be green on the final commit. **Actual Android emulator visual QA must still be completed by owner**: Discover, profile, category cards, notification bell/read state, welcome/OTP, requests/chats locked gate, host form (verified-only), and navigation at small-screen widths.
-- To install: from \`$HOME\tokea\` run \`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local\`, then \`cd apps/mobile && bun install && bun run test:copy && bun run typecheck\`. Restart Expo Metro with \`bunx expo start --dev-client --localhost -c\`; keep local API running. Preserve your local stash, backups, generated Android folder and untracked lock files.
-- **Security cannot regress for visuals:** no change to \`services/api\` age guards, Google reviewer role, OTP provider, private-photo encryption/cleanup; no fake age approval; no personal ID upload or live OS push delivery claim.
+- `@react-native-vector-icons/ionicons` with dynamic font loading and `expo-font` supports Expo SDK 58. Install in `apps/mobile` with `bun install`. No app icon or package identity changes. A compatible existing dev build generally loads the JS-bundled font through Metro; if the preexisting APK lacks the Expo font native module, rebuild once rather than forcing package removals or cleaning files.
+- Check `bun run test:copy` and `bun run typecheck` locally. CI native/API/web checks must be green on the final commit. **Actual Android emulator visual QA must still be completed by owner**: Discover, profile, category cards, notification bell/read state, welcome/OTP, requests/chats locked gate, host form (verified-only), and navigation at small-screen widths.
+- To install: from `$HOME\tokea` run `git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`, then `cd apps/mobile && bun install && bun run test:copy && bun run typecheck`. Restart Expo Metro with `bunx expo start --dev-client --localhost -c`; keep local API running. Preserve your local stash, backups, generated Android folder and untracked lock files.
+- **Security cannot regress for visuals:** no change to `services/api` age guards, Google reviewer role, OTP provider, private-photo encryption/cleanup; no fake age approval; no personal ID upload or live OS push delivery claim.
 
 ## After owner approves the native visuals
 

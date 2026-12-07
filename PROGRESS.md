@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-07  
-**Current milestone:** M7 owner Google sign-in VERIFIED & LINKED, owner-only reviewer invitations visible (2026-12-07). Self-hosted Trust & Safety dashboard redesigned and polished; all six GitHub native/API/web checks passed for redesign commit `9e6ad63` and all six for keyboard/sidebar polish commit `3cffa2a`. Owner browser visual recheck pending. Identity uploads remain OFF until secure synthetic end-to-end age-review validation and privacy readiness.
+**Current milestone:** M8 consumer React Native UI overhaul implemented across welcome, OTP, Discover, Requests, Chats, Profile, inbox, Host, session detail, age-verification and privacy (2026-12-07). CI and on-emulator visual QA still pending on final patch; existing real OTP, inbox, 18+ checks, Google admin, encrypted photo security remain unchanged. Separate Lovable design concept generated, but Lovable workspace ran out of credits. Real identity-photo uploads remain OFF.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,12 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner approved the professional Trust & Safety *admin* UI and requested a similarly professional, easy-to-use **consumer mobile** UI before continuing with age-review functional testing. Completed M8 native code redesign: new design tokens, icon-based tab nav, premium Discover hero/session cards, OTP and welcome, Profile, Requests, Chats and private thread, inbox, Host, meetup detail and age verification/privacy. Existing API/data/auth permissions unchanged.
+- [x] Created Lovable sandbox `fe9b6fa2-db40-4266-b91e-32d8324444b1` as interactive design reference, not production. Generated 25 changed files, but agent stopped with **out_of_credits/needs_attention**; preview availability and complete cross-screen QA unconfirmed.
+- [x] Wrote `apps/mobile/DESIGN_M8.md` as native design handover with screen matrix, source-of-truth, security and emulator checklist. Added icon/flow regression checks in `apps/mobile/scripts/check-display-copy.mjs`.
+- [ ] On final M8 patch, confirm native, API and web GitHub Actions green; owner pulls feature branch, `cd apps/mobile && bun install && bun run test:copy && bun run typecheck`, restarts Expo Metro `-c`, and visually checks all screens in Android emulator. No claim of actual device approval yet.
+- [ ] Next **after M8 visual acceptance**: synthetic age-review flow in disposable local test DB; ID+selfie upload → pending Google reviewer → approve/decline → deleted encrypted files → server-side host/join unlock. Keep live ID uploads OFF until compliance and operational safeguards.
 
 - [x] GitHub CI for redesigned admin portal: commits `9e6ad63` and `3cffa2a` each passed all six `native-foundation`, `api-foundation` and `build-and-test` jobs across two Actions runs (2026-12-07). Includes new `services/api/src/admin-ui.test.ts` and previously established synthetic age verification security regression suites. No browser pixel screenshot or actual user refresh recorded yet.
 
@@ -173,6 +179,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **Evidence before pause:** On owner's PC earlier, local PostgreSQL 18 migrations 0001–0013 and API health check passed; Africa's Talking sandbox OTP was delivered, verified, and returned an auth token with `ageVerified=false`. Android build succeeded once after Java OOM/CMake Windows-long-path issues, and emulator showed the older age-review screen. More recent local build hit `SDK location not found`. GitHub **M7 feature commit `9497a4f`** passed native, API and web/reference jobs: https://github.com/Mutethia-glitch/tokea/actions/runs/44663118120 and https://github.com/Mutethia-glitch/tokea/actions/runs/44663123621. None of those CI results proves the new app icon or latest welcome screen has been validated on the owner's emulator.
 
 ## HANDOVER — read first (2026-11-20)
+
+**LATEST 2026-12-07 M8 MOBILE APP REDESIGN:** User loved redesigned *admin* UI and explicitly requested polished professional, intuitive consumer app. GitHub Expo app updated (M8 series commits `be4e173`, `b485b78`, `9291a3d`, `de3324b`, `58bcd41`, `1428a53`, `f8ceaf2`, `76be7ed`) with full UX refresh across welcome, real phone OTP, Discover, Requests, Chats, Profile, notifications, Host, session details, age review and policy. New dynamic icon font: `@react-native-vector-icons/ionicons@14` + `expo-font@58`; run `bun install` on owner's PC. Preserve actual OTP→Discover, saved in-app age notice & read state, unapproved host/join/chat lock, staff Google permissions, encrypted review photos, cleanup. Lovable concept project `fe9b6fa2-db40-4266-b91e-32d8324444b1` was created as **separate fictional-data design reference**; it generated prototype code but hit out-of-credits/needs-attention, so no guaranteed preview/live deployment. Details: `apps/mobile/DESIGN_M8.md`. **Final CI and device screenshot acceptance needed; real uploads are OFF.** Owner should pull, install dependencies, test scripts, restart Metro and verify UI; DO NOT delete stash, lockfiles or generated Android folder. After user approves design, finish synthetic age verification workflow and review/age gating.
+
 **2026-12-07 MOST RECENT OWNER ADMIN CONFIRMATION + DASHBOARD DESIGN (CI PASS):** User screenshot of local `http://127.0.0.1:4400/admin` shows authenticated reviewer queue and owner-only team invite card; local readiness now says Google credentials PRESENT, owner role PREPARED, owner Google login VERIFIED & LINKED, uploads OFF. **Google owner login successfully completed locally**. User strongly disliked primitive UI, so the self-hosted admin frontend is redesigned in `services/api/admin/{index.html,admin.css,admin.js}` (dark sidebar, branded gradient Trust & Safety hero, three truthful overview tiles, polished pending queue and empty state, mobile-responsive split layout, enhanced photo-review cards, owner-only team-invite form, accessible labels/keyboard). Existing secure Google OIDC code and real-ID upload flag unchanged. New `services/api/src/admin-ui.test.ts` tests structure/no remote assets. Next: pull/reload browser, check cosmetic UI, then functional age-review with synthetic images on isolated database. Do not access/collect real identity photos or confuse empty queue with verified upload flow.
 
 
@@ -219,6 +228,12 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-07 — Complete M8 native consumer UI and design handover
+- Full premium native screen/design component sweep: font-safe icon navigation, Discover/meetup cards, empty states, onboarding and 6-digit OTP, Profile age gate, request/chat status, private messages, hosting form, meetup details, review guidance and policy.
+- Added `apps/mobile/DESIGN_M8.md` and UI regressions; Lovable sandbox generated design code but is out of credits, not the product runtime. All real data/API/age constraints remain in Expo/Node source of truth.
+- Final GitHub CI and user's Android visual confirmation outstanding; real ID collection disabled.
+
 
 ### 2026-12-07 — CI confirms functional staff UI and design regression checks
 - Both dashboard source commits (`9e6ad63`, `3cffa2a`) passed all six GitHub CI checks each; API UI regression checks confirm required DOM controls, no remote assets, responsive CSS, and owner-only team section behavior. Native/backend checks also green.
