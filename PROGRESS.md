@@ -221,7 +221,7 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 ### 2026-12-07 — Owner Google account linked; professional admin interface redesign
 - Owner screenshot confirms Google-linked local owner account, empty age-review queue, and authorized invitation form; readiness output explicitly says owner role PREPARED and login VERIFIED & LINKED. Real ID uploads remain disabled.
 - Rebuilt staff portal as polished, self-contained responsive Trust & Safety dashboard: dark brand sidebar, clear human-review metrics, queue empty state, age-check checklist, private document comparison cards, restricted team management and stronger mobile/keyboard accessibility. Kept API, OAuth, role and decision semantics unchanged.
-- Added static staff admin UI regression tests; pending CI and owner browser visual verification when committed.
+- Added static staff admin UI regression tests; keyboard Enter support for team invitations and active sidebar navigation; CI and owner browser visual verification pending.
 
 
 ### 2026-12-07 — Owner configured local Google OAuth and bootstrapped first owner role

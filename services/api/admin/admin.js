@@ -158,7 +158,7 @@ setInterval(()=>{
 $("approve").onclick=()=>void decide("verified");
 $("decline").onclick=()=>void decide("declined");
 $("close").onclick=()=>{cleanupImages();$("review").hidden=true;selected="";};
-$("send-invite").onclick=async()=>{
+async function sendInvite(){
   $("invite-state").textContent="";
   const email=$("invite-email").value.trim();
   if(!email.includes("@")){$("invite-state").textContent="Enter a valid email address.";return;}
@@ -166,7 +166,22 @@ $("send-invite").onclick=async()=>{
     await api("/v1/admin/invitations","POST",{email});
     $("invite-email").value="";$("invite-state").textContent="Invitation sent. Your colleague will receive an email.";
   }catch(e){$("invite-state").textContent=e.message;}
-};
+}
+$("send-invite").onclick=()=>void sendInvite();
+$("invite-email").addEventListener("keydown",event=>{
+  if(event.key==="Enter"){event.preventDefault();void sendInvite();}
+});
+// Keep the active navigation marker aligned with the section the reviewer chooses.
+for(const link of document.querySelectorAll(".side-nav .nav-item")){
+  link.addEventListener("click",()=>{
+    for(const other of document.querySelectorAll(".side-nav .nav-item")){
+      const active=other===link;
+      other.classList.toggle("active",active);
+      if(active)other.setAttribute("aria-current","page");
+      else other.removeAttribute("aria-current");
+    }
+  });
+}
 if(location.hash.startsWith("#invite=")){
   currentInvitation=decodeURIComponent(location.hash.slice(8));
   sessionStorage.setItem("tokea_staff_invite",currentInvitation);

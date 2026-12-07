@@ -23,6 +23,8 @@ describe("Tokea self-hosted staff dashboard",()=>{
     expect(js).toContain('$("invite-section").hidden=!isOwner');
     expect(js).toContain('$("queue-empty").hidden=total>0');
     expect(js).toContain("textContent=item.displayName");
+    expect(js).toContain("event.key===\"Enter\"");
+    expect(js).toContain("other.classList.toggle(\"active\",active)");
     expect(js).not.toContain("innerHTML=");
   });
   it("loads no remote assets or browser-side credentials",async()=>{
