@@ -29,7 +29,8 @@ $bun = (Resolve-Path -LiteralPath $BunPath).Path
 if ([System.IO.Path]::GetExtension($bun) -ine '.exe') {
     throw 'BunPath must resolve to an .exe, not a shell shim.'
 }
-$version = & $bun -e 'console.log(process.versions.bun || "")'
+# Avoid embedded JavaScript quotes crossing Windows PowerShell 5.1 native argument parsing.
+$version = & $bun --version
 if ($LASTEXITCODE -ne 0 -or -not ($version -match '^\d+\.\d+\.\d+')) {
     throw 'The selected executable did not identify itself as Bun.'
 }
