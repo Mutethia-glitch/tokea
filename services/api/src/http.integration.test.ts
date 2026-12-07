@@ -1,4 +1,8 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
 import { createServer, type Server } from "node:http";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
@@ -8,10 +12,12 @@ const enabled = Boolean(process.env.DATABASE_URL);
 const issuer = "urn:tokea:local-http-integration";
 const audience = "tokea-api";
 const hostId = randomUUID(), applicantId = randomUUID(), unverifiedId = randomUUID();
+const declinedId=randomUUID(),staffId=randomUUID();
 let jwksServer: Server | undefined;
 let apiServer: Server | undefined;
 let apiBase = "";
 let hostToken = "", applicantToken = "", unverifiedToken = "";
+let declinedToken="",staffToken="",tempIdentityFolder="";
 let sessionId = "", requestId = "";
 let dbPool: (typeof import("./db.js"))["pool"] | undefined;
 
@@ -34,6 +40,11 @@ async function request(path: string, token?: string, method = "GET", body?: obje
 describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback", () => {
   beforeAll(async () => {
     assertIsolatedTestDatabase();
+    tempIdentityFolder=await mkdtemp(join(tmpdir(),"tokea-http-age-gate-"));
+    // Configure ephemeral images/key before routes import private-photos.
+    process.env.VERIFICATION_PHOTO_DIR=tempIdentityFolder;
+    process.env.VERIFICATION_ENCRYPTION_KEY_BASE64=randomBytes(32).toString("base64");
+    process.env.VERIFICATION_UPLOADS_ENABLED="false";
     // Ephemeral JWKS and API servers are TEST-ONLY, bound exclusively to loopback.
     // This does NOT provide a production login, SMS OTP or age-verification bypass.
     const { privateKey, publicKey } = await generateKeyPair("RS256", { modulusLength: 2048 });
@@ -48,19 +59,23 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     process.env.JWT_JWKS_URL = `http://127.0.0.1:${jwksAddress.port}/jwks`;
     process.env.JWT_ISSUER = issuer;
     process.env.JWT_AUDIENCE = audience;
-    const sign = (id: string) => new SignJWT({}).setProtectedHeader({ alg: "RS256", kid: key.kid })
+    const sign = (id: string,claims:Record<string,unknown>={}) => new SignJWT(claims).setProtectedHeader({ alg: "RS256", kid: key.kid })
       .setSubject(id).setIssuer(issuer).setAudience(audience)
       .setIssuedAt().setExpirationTime("5m").sign(privateKey);
-    [hostToken, applicantToken, unverifiedToken] = await Promise.all(
-      [hostId, applicantId, unverifiedId].map(sign),
+    [hostToken,applicantToken,unverifiedToken,declinedToken]=await Promise.all(
+      [hostId,applicantId,unverifiedId,declinedId].map(id=>sign(id)),
     );
+    staffToken=await sign(staffId,{email:"ci-owner@tokea.example",email_verified:true});
     const { pool } = await import("./db.js");
     dbPool = pool;
     await pool.query(
       `INSERT INTO users(id,display_name,age_verified_at) VALUES
-       ($1,'Test host',NOW()),($2,'Test applicant',NOW()),($3,'Unverified test account',NULL)`,
-      [hostId,applicantId,unverifiedId],
+       ($1,'Test host',NOW()),($2,'Test applicant',NOW()),($3,'Unverified test account',NULL),
+       ($4,'Declined synthetic account',NULL),($5,'Synthetic Google owner',NULL)`,
+      [hostId,applicantId,unverifiedId,declinedId,staffId],
     );
+    await pool.query("INSERT INTO admin_memberships(user_id,role) VALUES($1,\'owner\')",[staffId]);
+    await pool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES($1,$2,\'ci-fake-oidc-subject\')",["ci-owner@tokea.example",staffId]);
     // Import only after setting JWT configuration; test tokens are signed, not bypassed.
     const { route } = await import("./routes.js");
     apiServer = createServer((req,res) => { void route(req,res); });
@@ -74,6 +89,10 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     await close(apiServer);
     if (dbPool) await dbPool.end();
     await close(jwksServer);
+    if(tempIdentityFolder)await rm(tempIdentityFolder,{recursive:true,force:true});
+    delete process.env.VERIFICATION_PHOTO_DIR;
+    delete process.env.VERIFICATION_ENCRYPTION_KEY_BASE64;
+    delete process.env.VERIFICATION_UPLOADS_ENABLED;
     delete process.env.JWT_JWKS_URL;
     delete process.env.JWT_ISSUER;
     delete process.env.JWT_AUDIENCE;
@@ -185,5 +204,89 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     const inbox = await request("/v1/notifications", hostToken);
     expect((inbox.json.notifications as {kind:string}[]).some(n=>n.kind==="new_message")).toBe(true);
     expect(JSON.stringify(inbox.json)).not.toContain("Our private meetup message.");
+  });
+
+  it("only approved synthetic accounts unlock signed-JWT hosting and joining",async()=>{
+    const meetup={
+      title:"Synthetic tea meetup for approved adults",
+      category:"Tea",neighbourhood:"Westlands",guestCapacity:2,
+      startsAt:new Date(Date.now()+2*3_600_000).toISOString(),
+      endsAt:new Date(Date.now()+4*3_600_000).toISOString(),
+    };
+    const joinPath="/v1/sessions/"+sessionId+"/requests";
+    expect((await request("/v1/sessions",unverifiedToken,"POST",meetup)).status).toBe(403);
+    expect((await request("/v1/sessions",declinedToken,"POST",meetup)).status).toBe(403);
+    expect((await request(joinPath,unverifiedToken,"POST",{partySize:1})).status).toBe(403);
+    expect((await request(joinPath,declinedToken,"POST",{partySize:1})).status).toBe(403);
+
+    const uploadFixture=async(token:string,kind:"id"|"selfie")=>{
+      const photo=await sharp({create:{
+        width:kind==="id"?1100:900,height:kind==="id"?720:900,channels:3,
+        background:{r:218,g:208,b:225},
+      }}).jpeg({quality:90}).toBuffer();
+      const response=await fetch(apiBase+"/v1/verification/photos/"+kind,{
+        method:"POST",headers:{Authorization:"Bearer "+token,
+          "content-type":"image/jpeg","x-tokea-privacy-consent":"true"},
+        body:new Uint8Array(photo),
+      });
+      expect(response.status).toBe(201);
+    };
+    process.env.VERIFICATION_UPLOADS_ENABLED="true";
+    try{
+      for(const token of [unverifiedToken,declinedToken]){
+        await uploadFixture(token,"id");
+        await uploadFixture(token,"selfie");
+        expect((await request("/v1/verification/submit",token,"POST",{consent:true})).status).toBe(200);
+      }
+      const queue=await request("/v1/admin/verifications",staffToken);
+      expect(queue.status).toBe(200);
+      const cases=queue.json.submissions as Array<{id:string;userId:string}>;
+      const approved=cases.find(c=>c.userId===unverifiedId);
+      const declined=cases.find(c=>c.userId===declinedId);
+      expect(approved).toBeTruthy();expect(declined).toBeTruthy();
+      const image=await fetch(apiBase+"/v1/admin/verifications/"+approved!.id+"/photos/id",{
+        headers:{Authorization:"Bearer "+staffToken},
+      });
+      expect(image.status).toBe(200);
+      const jpg=new Uint8Array(await image.arrayBuffer());
+      expect(jpg[0]).toBe(0xff);expect(jpg[1]).toBe(0xd8);
+      // No new intake; privileged staff can still finish pending reviews.
+      process.env.VERIFICATION_UPLOADS_ENABLED="false";
+      expect((await request("/v1/verification/status",declinedToken)).json.canUpload).toBe(false);
+      const image2=await fetch(apiBase+"/v1/admin/verifications/"+declined!.id+"/photos/selfie",{
+        headers:{Authorization:"Bearer "+staffToken},
+      });
+      expect(image2.status).toBe(200);
+      expect((await request("/v1/admin/verifications",unverifiedToken)).status).toBe(403);
+      expect((await request("/v1/admin/verifications/"+approved!.id+"/decision",
+        staffToken,"POST",{decision:"verified"})).status).toBe(200);
+      expect((await request("/v1/admin/verifications/"+declined!.id+"/decision",
+        staffToken,"POST",{decision:"declined",reason:"Synthetic fixture does not match."})).status).toBe(200);
+      const inaccessible=await fetch(apiBase+"/v1/admin/verifications/"+approved!.id+"/photos/id",{
+        headers:{Authorization:"Bearer "+staffToken},
+      });
+      expect(inaccessible.status).toBe(404);
+    }finally{
+      process.env.VERIFICATION_UPLOADS_ENABLED="false";
+    }
+    // The same previously valid signed token is rechecked against live account age.
+    expect((await request("/v1/verification/status",unverifiedToken)).json.verified).toBe(true);
+    const status=await request("/v1/verification/status",declinedToken);
+    expect(status.json.verified).toBe(false);
+    expect(status.json.status).toBe("declined");
+    expect((await request("/v1/sessions",unverifiedToken,"POST",meetup)).status).toBe(201);
+    expect((await request(joinPath,unverifiedToken,"POST",
+      {partySize:1,intro:"Synthetic approved participant"})).status).toBe(201);
+    expect((await request("/v1/sessions",declinedToken,"POST",meetup)).status).toBe(403);
+    expect((await request(joinPath,declinedToken,"POST",{partySize:1})).status).toBe(403);
+
+    const audit=await request("/v1/admin/review-audit?limit=30",staffToken);
+    expect(audit.status).toBe(200);
+    const events=audit.json.events as Array<{action:string}>;
+    expect(events.map(e=>e.action)).toEqual(expect.arrayContaining(
+      ["id_view","selfie_view","approved","declined"]));
+    expect(JSON.stringify(audit.json)).not.toContain("Synthetic fixture does not match");
+    expect((await request("/v1/admin/review-audit",declinedToken)).status).toBe(403);
+    expect((await readdir(tempIdentityFolder)).filter(x=>x.endsWith(".enc"))).toHaveLength(0);
   });
 });
