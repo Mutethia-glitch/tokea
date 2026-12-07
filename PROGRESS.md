@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phase 2 local storage/encryption hardening rollout checks passed (2026-12-08). Source commit `cc325ee` passed all three push CI jobs (run 47893016398); owner confirmed read-only storage path check, disabled intake, no configured key or created storage directory, typecheck/build, all cleanup counters zero, current independent heartbeat, and API health after initial port 4400 conflict. Health confirms availability, not independently the running build identity. Next: M11 phase 3 audit log retention and controlled deletion design. Windows ACL, production storage/key custody/rotation, external always-on monitoring and legal sign-off remain open. Real identity intake OFF.
+**Current milestone:** M11 phase 2 local storage/encryption rollout checks passed. M11 phase 3 dormant audit retention migration 0016, read-only readiness check, role-separated purge and aggregate evidence regression implemented; CI and local migration pending. No approved period, no operator grant, hold ON by default, real intake OFF. Production role separation, legal retention/erasure policy, storage and external monitoring remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] M11 phase 3 source: migration 0016 adds disabled retention policy (no period, global hold ON), restricted bounded purge function and immutable aggregate evidence; separate operator permission and owner-context checks preserve ordinary UPDATE/DELETE/TRUNCATE protection. No global role/grant or deletion during migration. Synthetic disposable database/roles regression and read-only local readiness check added.
+- [ ] Verify GitHub CI; owner applies migration 0016 with intake disabled, confirms read-only audit retention check, build/cleanup/health. Do not enable policy or grant retention operator. Legal policy approval, individual rights/holds, retention evidence lifecycle and production role separation remain open.
 
 - [x] M11 phase 2 CI run 47893016398: all three jobs passed, including synthetic crypto/filesystem and offline cleanup regression. Owner confirmed local configuration check, typecheck/build, zero cleanup counters, fresh heartbeat, and API health after port conflict. No actual document storage or key configured; Windows ACL and production key lifecycle remain unverified. Health endpoint does not independently identify build revision.
 - [ ] M11 phase 3: design approved audit retention/erasure policy and narrowly scoped controlled purge mechanism; keep append-only protections for ordinary application roles. No real identity uploads or production changes without sign-off.
@@ -343,6 +346,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — M11 phase 3 dormant audit retention source
+- Implemented migration 0016 with disabled policy, global hold, no retention period, bounded policy-derived purge restricted to a separate granted login and atomic aggregate evidence. Ordinary update/delete/truncate remains blocked. Migration neither deletes audit records nor creates operator roles/grants.
+- Added read-only owner readiness check, synthetic CI disposable database/role regression and governance runbook. No live purge or policy approval; CI and local rollout pending. Production role ownership, selective holds/rights requests, evidence and backup erasure remain launch blockers.
 
 ### 2026-12-08 — M11 phase 2 local verification passed
 - CI run https://github.com/Mutethia-glitch/tokea/actions/runs/47893016398 passed all three jobs. Owner reported disabled intake, location policy PASS, no created private directory or configured key, local typecheck/build/cleanup PASS, zero outstanding or overdue jobs, current independent heartbeat and API health after port 4400 conflict.

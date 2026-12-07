@@ -82,6 +82,8 @@ jobs:
         run: bun scripts/migrate.mjs
       - name: Regression test migration replay with existing age reminder
         run: bun scripts/check-migration-replay.mjs
+      - name: Verify restricted audit retention with disposable roles and database
+        run: bun scripts/check-audit-retention-ci.mjs
       - name: Smoke test independent cleanup command (uploads disabled)
         run: bun run cleanup:verification
       - name: Verify monitored cleanup with API offline and storage outage recovery
