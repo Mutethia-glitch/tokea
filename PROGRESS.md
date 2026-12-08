@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phase 5 monitoring CI passed all six jobs (48062587474/48062577318); owner verified healthy read-only monitoring, deliberate API outage/recovery, local ALERT/RECOVERY previews, and successful scheduled monitoring execution on 2026-12-08 at 15:57:22 EAT (LastTaskResult 0, missed runs 0, next run 16:02:22 EAT). Monitor status healthy at 12:57:23.537Z; email disabled; independent cleanup heartbeat current at 12:56:24.817Z. Automatic recurrence remains to be observed on a later run without manual triggering. External monitoring and live email delivery remain unverified; real intake OFF, audit purge disabled/hold ON.
+**Current milestone:** M11 phase 5 local monitoring and automatic recurrence verified. All six CI jobs passed (48062587474/48062577318); owner confirmed healthy read-only checks, deliberate API outage/recovery, stateful ALERT/RECOVERY previews, separate Windows task installation and scheduled execution at 15:57:22 EAT followed by automatic run at 16:02:23 EAT on 2026-12-08 (exit 0, zero missed runs, next 16:07:22 EAT). Monitor completion advanced from 12:57:23.537Z to 13:02:24.435Z; healthy, email disabled. Independent cleanup heartbeat was healthy on preceding check. Next M11 phase 6 privacy and Kenya DPIA readiness. External always-on monitoring, live email delivery, approved retention, production permissions, infrastructure and legal approval remain outstanding. Real intake OFF; audit purge disabled/global hold ON.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,15 +32,18 @@
 
 ## Immediate next steps
 
+- [x] M11 phase 5 local automatic recurrence verified: owner reported 16:02:23 EAT automatic run after 15:57:22 EAT, exit 0, zero missed runs, healthy updated monitor completion 13:02:24.435Z and email disabled. Local monitoring phase complete; no production monitoring or live email delivery claimed.
+- [ ] M11 phase 6: prepare Kenya privacy/DPIA readiness documentation, data inventory and flow map, necessity/proportionality assessment, risk register, retention and data-subject-rights procedures, incident response and legal review gates. Do not enable real ID intake or claim regulatory compliance without approval.
+
 - [x] Owner confirmed first observed scheduled monitoring execution: LastRunTime 2026-12-08 15:57:22 EAT, LastTaskResult 0, next 16:02:22 EAT, zero missed runs; monitor healthy at 12:57:23.537Z, email disabled; cleanup heartbeat healthy at 12:56:24.817Z.
-- [ ] Observe a later automatic monitoring run without manual triggering, confirm timestamp advanced and both heartbeats remain healthy; then close local phase 5 and proceed to phase 6 privacy/DPIA readiness.
+- [x] Later automatic monitoring run confirmed; completion timestamp advanced and monitor healthy. Independent cleanup heartbeat confirmed on the preceding check. Close phase 5 locally; proceed to phase 6 privacy/DPIA readiness.
 
 - [x] Owner confirmed stateful API outage ALERT and RECOVERY previews with email disabled; recovery returned all local operational checks healthy. Installer preflight passed, `Tokea-Health-Monitor` installed, and both monitoring/identity cleanup tasks listed Ready.
-- [x] Corrected status command and scheduled execution passed (exit 0, fresh status and cleanup heartbeat); automatic recurrence still pending.
+- [x] Corrected status, scheduled execution, independent cleanup heartbeat and later automatic monitoring recurrence verified.
 
 - [x] Owner verified deliberate local API outage detection (`api_unavailable`) and recovery (all checks healthy) using read-only monitor; no alert sent.
 - [x] Local alert/recovery previews and separate task installation confirmed; both tasks Ready.
-- [x] Scheduled result/status confirmed; automatic recurrence remains pending.
+- [x] Scheduled result/status and automatic recurrence confirmed.
 
 - [x] M11 phase 5 CI: all six jobs passed (48062587474/48062577318), including synthetic monitor outage/alert transitions and prior regressions. Owner confirmed `--check` reports all local operational checks healthy, no alert sent.
 - [x] Owner verified read-only API-down detection and recovery.
@@ -382,6 +385,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — M11 phase 5 local completion
+- Owner reported automatic monitoring execution at 16:02:23 EAT on December 8 following 15:57:22 EAT, exit 0, zero missed runs, next 16:07:22 EAT. Monitor completion advanced from 12:57:23.537Z to 13:02:24.435Z with healthy checks and email delivery disabled. Cleanup heartbeat separately verified on preceding check.
+- Phase 5 local engineering verification complete. External always-on monitoring, actual email delivery, Windows/production storage controls, database role separation, approved retention and legal sign-off remain outstanding. Next phase privacy and Kenya DPIA readiness; real intake stays OFF and audit purge remains dormant.
 
 ### 2026-12-08 — M11 phase 5 scheduled execution verified
 - Owner reported successful monitoring task run at 15:57:22 EAT, exit 0, no missed runs, next run 16:02:22 EAT; monitor completion 12:57:23.537Z healthy, email disabled. Independent cleanup heartbeat current at 12:56:24.817Z.
