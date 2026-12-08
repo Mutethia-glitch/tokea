@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { authenticateIdentity, requireVerifiedAdult, requireAdmin, ApiError } from "./auth.js";
 import { loginConfig, exchangeCode, exchangeSchema } from "./admin-login.js";
+import { signOutStaff,revokeReviewer } from "./staff-sessions.js";
 import { getMyProfile,updateMyName,saveMyAvatar,readUserAvatar,removeMyAvatar } from "./profile-photos.js";
 import { requestCodeSchema,verifyCodeSchema,refreshSchema,
   requestPhoneCode,verifyPhoneCode,refreshPhoneSession,revokePhoneSession } from "./phone-auth.js";
@@ -108,6 +109,12 @@ export async function route(req:IncomingMessage,res:ServerResponse){
       const file=await readUserAvatar(avatarPath[1]!);
       res.writeHead(200,{...normalHeaders,"content-type":"image/jpeg","content-security-policy":"default-src 'none'","cross-origin-resource-policy":"same-origin"});
       res.end(file);return;
+    }
+    if(method==="POST"&&path==="/v1/admin/auth/sign-out")
+      return respond(res,200,await signOutStaff(user));
+    if(method==="POST"&&path==="/v1/admin/reviewers/revoke"){
+      const input=z.object({userId:z.uuid()}).strict().parse(await parseBody(req));
+      return respond(res,200,await revokeReviewer(user,input.userId));
     }
     if(method==="GET"&&path==="/v1/admin/me")
       return respond(res,200,{role:await requireAdmin(user)});

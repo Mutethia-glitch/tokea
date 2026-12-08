@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phase 3 dormant audit retention source verified in all six CI jobs on `bbcbd9f` (runs 47923061810 and 47923045828); owner previously confirmed migration 0016 readiness with intake OFF, policy disabled, global hold ON, zero audit records/runs, and subsequently reported API health `ok=True, service=tokea-api` after corrected replay instructions (replay/build output not separately supplied). Local rollout checks reported; next M11 phase 4 reviewer access hardening. No approved retention period, live purge or operator grant. Production role separation, legal retention/erasure policy, storage and external monitoring remain open.
+**Current milestone:** M11 phase 4 staff session hardening source implemented; CI and local rollout pending. Migration 0017 adds 15-minute Google-bound sessions, revocation and minimal security events. Existing staff tokens must reauthenticate; consumer phone tokens unchanged. Real intake OFF and audit purge dormant. Production role separation, retention policy and legal sign-off remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] M11 phase 4 source: staff-specific 15-minute signed tokens linked to active database sessions and Google subject, server-side logout, owner-only reviewer revocation, invalidation on membership changes, invitation acceptance bound to Google session, sensitive decision transaction recheck, minimal security event audit and browser image cleanup. No new staff grants or real intake. Synthetic HTTP regressions added.
+- [ ] CI, owner migration 0017, local read-only readiness, rebuild, Google owner reauthentication and sign-out validation pending. Production MFA/SSO policy, event retention, selective holds and incident response remain open.
 
 - [x] Corrected audit retention source `bbcbd9f` passed all six CI jobs (47923061810/47923045828), including restricted operator, disabled policy, global hold, batch cap, transactional evidence and replay tests. Owner previously confirmed dormant local schema and subsequently API health; corrected local migration/build output not separately reported.
 - [ ] M11 phase 4: reviewer access hardening, including role/session lifecycle and server-side permission boundaries. Preserve real intake OFF and dormant audit policy; no production grants or live deletion.
@@ -353,6 +356,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — M11 phase 4 staff sessions source
+- Introduced short-lived Google-bound session records, live authorization, server sign-out, owner-only reviewer revocation and security event evidence; legacy staff tokens no longer authorize review, consumer sign-in unchanged. Added synthetic HTTP regression and updated demo fixtures. No real ID intake or production grants. CI and owner rollout pending.
 
 ### 2026-12-08 — M11 phase 3 CI and local readiness verified
 - Both corrected CI runs 47923061810 and 47923045828 completed successfully (six jobs). Owner previously confirmed disabled policy/hold and zero counts, then reported API health after corrected rollout instructions. Corrected replay/build output not separately supplied; health alone does not establish the running source revision.

@@ -12,12 +12,12 @@ const enabled = Boolean(process.env.DATABASE_URL);
 const issuer = "urn:tokea:local-http-integration";
 const audience = "tokea-api";
 const hostId = randomUUID(), applicantId = randomUUID(), unverifiedId = randomUUID();
-const declinedId=randomUUID(),staffId=randomUUID();
+const declinedId=randomUUID(),staffId=randomUUID(),staffSession=randomUUID(),reviewerId=randomUUID(),reviewerSession=randomUUID(),expiredSession=randomUUID();
 let jwksServer: Server | undefined;
 let apiServer: Server | undefined;
 let apiBase = "";
 let hostToken = "", applicantToken = "", unverifiedToken = "";
-let declinedToken="",staffToken="",tempIdentityFolder="";
+let declinedToken="",staffToken="",reviewerToken="",expiredStaffToken="",genericStaffToken="",tempIdentityFolder="";
 let sessionId = "", requestId = "";
 let dbPool: (typeof import("./db.js"))["pool"] | undefined;
 
@@ -65,7 +65,10 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     [hostToken,applicantToken,unverifiedToken,declinedToken]=await Promise.all(
       [hostId,applicantId,unverifiedId,declinedId].map(id=>sign(id)),
     );
-    staffToken=await sign(staffId,{email:"ci-owner@tokea.example",email_verified:true});
+    staffToken=await sign(staffId,{email:"ci-owner@tokea.example",email_verified:true,tokea_staff_session:staffSession});
+    genericStaffToken=await sign(staffId,{email:"ci-owner@tokea.example",email_verified:true});
+    reviewerToken=await sign(reviewerId,{email:"ci-reviewer@tokea.example",email_verified:true,tokea_staff_session:reviewerSession});
+    expiredStaffToken=await sign(staffId,{email:"ci-owner@tokea.example",email_verified:true,tokea_staff_session:expiredSession});
     const { pool } = await import("./db.js");
     dbPool = pool;
     await pool.query(
@@ -76,6 +79,11 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     );
     await pool.query("INSERT INTO admin_memberships(user_id,role) VALUES($1,\'owner\')",[staffId]);
     await pool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES($1,$2,\'ci-fake-oidc-subject\')",["ci-owner@tokea.example",staffId]);
+    await pool.query("INSERT INTO users(id,display_name) VALUES($1,'Synthetic reviewer')",[reviewerId]);
+    await pool.query("INSERT INTO admin_memberships(user_id,role) VALUES($1,'reviewer')",[reviewerId]);
+    await pool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES('ci-reviewer@tokea.example',$1,'ci-fake-reviewer-subject')",[reviewerId]);
+    await pool.query("INSERT INTO staff_sessions(id,user_id,google_subject) VALUES($1,$2,'ci-fake-oidc-subject'),($3,$4,'ci-fake-reviewer-subject')",[staffSession,staffId,reviewerSession,reviewerId]);
+    await pool.query("INSERT INTO staff_sessions(id,user_id,google_subject,issued_at,expires_at) VALUES($1,$2,'ci-fake-oidc-subject',NOW()-INTERVAL '20 minutes',NOW()-INTERVAL '5 minutes')",[expiredSession,staffId]);
     // Import only after setting JWT configuration; test tokens are signed, not bypassed.
     const { route } = await import("./routes.js");
     apiServer = createServer((req,res) => { void route(req,res); });
@@ -289,4 +297,20 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect((await request("/v1/admin/review-audit",declinedToken)).status).toBe(403);
     expect((await readdir(tempIdentityFolder)).filter(x=>x.endsWith(".enc"))).toHaveLength(0);
   });
+  it("requires live staff sessions, revokes reviewers and invalidates signed-out tokens",async()=>{
+    expect((await request("/v1/admin/me",genericStaffToken)).status).toBe(403);
+    expect((await request("/v1/admin/me",expiredStaffToken)).status).toBe(401);
+    expect((await request("/v1/admin/me",reviewerToken)).json.role).toBe("reviewer");
+    expect((await request("/v1/admin/review-audit",reviewerToken)).status).toBe(403);
+    expect((await request("/v1/admin/reviewers/revoke",reviewerToken,"POST",{userId:staffId})).status).toBe(403);
+    expect((await request("/v1/admin/reviewers/revoke",staffToken,"POST",{userId:staffId})).status).toBe(403);
+    expect((await request("/v1/admin/reviewers/revoke",staffToken,"POST",{userId:reviewerId})).json.revoked).toBe(true);
+    expect((await request("/v1/admin/me",reviewerToken)).status).toBe(401);
+    expect((await request("/v1/admin/verifications",reviewerToken)).status).toBe(401);
+    expect((await request("/v1/admin/auth/sign-out",staffToken,"POST")).json.signedOut).toBe(true);
+    expect((await request("/v1/admin/me",staffToken)).status).toBe(401);
+    const events=await dbPool!.query("SELECT action FROM staff_security_events WHERE actor_user_id=$1",[staffId]);
+    expect(events.rows.map(x=>x.action)).toEqual(expect.arrayContaining(["reviewer_revoked","sign_out"]));
+  });
+
 });

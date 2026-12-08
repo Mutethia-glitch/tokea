@@ -152,7 +152,8 @@ try{
   console.log("Seeded two FAKE applications using the actual encrypted upload pipeline.");
   if(smoke){
     const owner=(await appPool.query("SELECT user_id FROM staff_google_identities WHERE email=$1",[ownerEmail])).rows[0]?.user_id;
-    const staff={id:owner,email:ownerEmail,emailVerified:true,ageVerified:false};
+    const session=await appPool.query("INSERT INTO staff_sessions(user_id,google_subject) VALUES($1,'synthetic-ci-subject') RETURNING id",[owner]);
+    const staff={id:owner,email:ownerEmail,emailVerified:true,ageVerified:false,staffSessionId:session.rows[0].id};
     const queue=await listReviewQueue(staff);
     if(queue.length!==2)throw Error("Synthetic staff queue must contain two cases.");
     for(const c of queue){

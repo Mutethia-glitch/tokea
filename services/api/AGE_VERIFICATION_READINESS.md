@@ -20,6 +20,8 @@ This is a technical launch checklist, **not** a legal opinion or an authorizatio
 - [x] M11 phase 2 CI and local configuration/build/cleanup/health checks passed; Windows ACL and production key custody/rotation still open.
 - [ ] M11 phase 3 dormant audit retention schema and regression added; CI/local verification and approved period/production role separation pending.
 
+- [ ] M11 phase 4: staff-specific sessions, sign-out/revocation and security events implemented; CI/local Google reauthentication pending. Security events need approved retention and production role separation.
+
 ## P0 production blockers — must resolve *before* accepting real documents
 
 1. **Processing necessity and legal basis:** Document why Tokea needs both government ID and selfie, whether a lower-data method (e.g., age assertion/third-party age check) could suffice, what fields the reviewer needs, the appropriate lawful basis, and how consent/withdrawal and appeals are handled. Avoid unnecessary retained ID numbers.

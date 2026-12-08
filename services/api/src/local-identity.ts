@@ -19,13 +19,14 @@ function privateKey(){
   return key;
 }
 export async function issueLocalAccessToken(
-  id:string,claims:{email?:string;emailVerified?:boolean}={}
+  id:string,claims:{email?:string;emailVerified?:boolean;staffSessionId?:string}={}
 ) {
   const jwt=new SignJWT({
     ...(claims.email?{email:claims.email,email_verified:claims.emailVerified===true}:{}),
+    ...(claims.staffSessionId?{tokea_staff_session:claims.staffSessionId}:{}),
   }).setProtectedHeader({alg:"RS256",typ:"JWT"})
     .setSubject(id).setIssuer(issuer).setAudience(audience)
-    .setIssuedAt().setExpirationTime("1h");
+    .setIssuedAt().setExpirationTime(claims.staffSessionId?"15m":"1h");
   return jwt.sign(privateKey());
 }
 export async function verifyLocalAccessToken(token:string){

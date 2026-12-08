@@ -9,12 +9,12 @@ import { assertIsolatedTestDatabase } from "./test-db-safety.js";
 
 const enabled=Boolean(process.env.DATABASE_URL);
 const userId=randomUUID(),declinedId=randomUUID(),expiredId=randomUUID();
-const ownerId=randomUUID(),reviewerId=randomUUID();
+const ownerId=randomUUID(),reviewerId=randomUUID(),ownerSession=randomUUID(),reviewerSession=randomUUID();
 const actor=(id:string,verified=false):AuthenticatedUser=>({
   id,email:null,emailVerified:false,ageVerified:verified,
 });
 const staff=(id:string):AuthenticatedUser=>({
-  ...actor(id),email:id===ownerId?"owner@tokea.example":"reviewer@tokea.example",emailVerified:true,
+  ...actor(id),email:id===ownerId?"owner@tokea.example":"reviewer@tokea.example",emailVerified:true,staffSessionId:id===ownerId?ownerSession:reviewerSession,
 });
 let folder="",caseId="",idPhoto="",selfiePhoto="";
 let localPool:(typeof import("./db.js"))["pool"];
@@ -43,6 +43,7 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     await localPool.query("INSERT INTO admin_memberships(user_id,role) VALUES($1,'owner'),($2,'reviewer')",
       [ownerId,reviewerId]);
     await localPool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES('owner@tokea.example',$1,'test-google-owner'),('reviewer@tokea.example',$2,'test-google-reviewer')",[ownerId,reviewerId]);
+    await localPool.query("INSERT INTO staff_sessions(id,user_id,google_subject) VALUES($1,$2,'test-google-owner'),($3,$4,'test-google-reviewer')",[ownerSession,ownerId,reviewerSession,reviewerId]);
   },30_000);
   afterAll(async()=>{
     if(localPool)await localPool.end();
@@ -221,8 +222,11 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     const token=randomBytes(32).toString("base64url");
     const hash=createHash("sha256").update(token).digest("hex");
     await localPool.query(`INSERT INTO admin_invitations(email,token_hash,invited_by)
-      VALUES('reviewer@tokea.example',$1,$2)`,[hash,ownerId]);
-    const verified={...actor(invitee),email:"reviewer@tokea.example",emailVerified:true};
+      VALUES('invitee@tokea.example',$1,$2)`,[hash,ownerId]);
+    const inviteSession=randomUUID();
+    await localPool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES('invitee@tokea.example',$1,'test-google-invitee')",[invitee]);
+    await localPool.query("INSERT INTO staff_sessions(id,user_id,google_subject) VALUES($1,$2,'test-google-invitee')",[inviteSession,invitee]);
+    const verified={...actor(invitee),email:"invitee@tokea.example",emailVerified:true,staffSessionId:inviteSession};
     await expect(acceptAdminInvite({...verified,emailVerified:false},token))
       .rejects.toMatchObject({status:403});
     await expect(acceptAdminInvite({...verified,email:"wrong@tokea.example"},token))

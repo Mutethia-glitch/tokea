@@ -2,10 +2,15 @@
 let token="",selected="",objectUrls=[],currentInvitation="";
 const $=id=>document.getElementById(id);
 async function api(path,method="GET",data){
-  const headers={Authorization:"Bearer "+token};
+  const requestToken=token;
+  const headers={Authorization:"Bearer "+requestToken};
   if(data)headers["Content-Type"]="application/json";
   const response=await fetch(path,{method,headers,cache:"no-store",
     ...(data?{body:JSON.stringify(data)}:{})});
+  if(requestToken!==token)throw Error("Staff session changed.");
+  if(response.status===401||response.status===403){
+    signOut();throw Error("Staff access expired or unavailable. Sign in again.");
+  }
   if(!response.ok){
     let message="Something went wrong. Please try again.";
     try{const j=await response.json();if(typeof j.error==="string")message=j.error;}catch{}
@@ -46,6 +51,8 @@ async function beginLogin(){
 }
 function signOut(){
   cleanupImages();token="";selected="";sessionStorage.removeItem("tokea_staff_oauth");
+  $("review").hidden=true;$("queue").replaceChildren();$("audit-list").replaceChildren();
+  $("review-title").textContent="";$("reason").value="";
   $("workspace").hidden=true;$("sign-in").hidden=false;
   $("staff-navigation").hidden=true;$("sign-out").hidden=true;$("role-chip").hidden=true;
   $("team-nav").hidden=true;$("invite-section").hidden=true;
@@ -105,10 +112,15 @@ async function loadQueue(){
   }
 }
 async function photo(id,kind){
+  const requestToken=token;
   const response=await fetch("/v1/admin/verifications/"+id+"/photos/"+kind,{
-    headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    headers:{Authorization:"Bearer "+requestToken},cache:"no-store"});
+  if(requestToken!==token)throw Error("Staff session changed.");
+  if(response.status===401||response.status===403){signOut();throw Error("Staff access expired or unavailable.");}
   if(!response.ok)throw Error("These photos are no longer available. The application may already be reviewed.");
-  const url=URL.createObjectURL(await response.blob());objectUrls.push(url);return url;
+  const blob=await response.blob();
+  if(requestToken!==token||selected!==id)throw Error("Staff session or review changed.");
+  const url=URL.createObjectURL(blob);objectUrls.push(url);return url;
 }
 async function openReview(item){
   cleanupImages();selected=item.id;$("review").hidden=false;
@@ -155,7 +167,7 @@ async function afterLogin(){
   }catch{
     $("invite-section").hidden=true;$("team-nav").hidden=true;
     $("audit-section").hidden=true;$("audit-nav").hidden=true;
-    $("role-chip").textContent="Reviewer";$("stat-role").textContent="Reviewer";
+    signOut();$("sign-error").textContent="Staff access could not be verified. Sign in again.";
   }
 }
 async function returnFromLogin(){
@@ -174,12 +186,20 @@ async function returnFromLogin(){
   const result=await response.json();
   if(!response.ok||!result.accessToken)throw Error(result.error||"Sign-in could not be completed.");
   token=result.accessToken;
+  const issued=token;
+  setTimeout(()=>{if(token===issued){signOut();$("sign-error").textContent="Staff session expired. Sign in again.";}},15*60*1000);
   await afterLogin();
 }
 $("connect").onclick=()=>void beginLogin();
 $("refresh").onclick=()=>loadQueue().catch(e=>$("state").textContent=e.message);
 $("audit-refresh").onclick=()=>loadAudit().catch(e=>$("audit-state").textContent=e.message);
-$("sign-out").onclick=signOut;
+$("sign-out").onclick=async()=>{
+  const previous=token;signOut();
+  if(previous){try{
+    const response=await fetch("/v1/admin/auth/sign-out",{method:"POST",headers:{Authorization:"Bearer "+previous},cache:"no-store"});
+    if(!response.ok&&response.status!==401)throw Error("Sign-out not confirmed");
+  }catch{$("sign-error").textContent="Local sign-out complete; server revocation could not be confirmed. Session expires within 15 minutes.";}}
+};
 setInterval(()=>{
   if(token && !$("workspace").hidden)void loadQueue()
     .catch(e=>{$("state").textContent=e.message;});

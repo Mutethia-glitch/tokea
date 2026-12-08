@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import nodemailer from "nodemailer";
 import { pool } from "./db.js";
-import { ApiError, requireAdmin, type AuthenticatedUser } from "./auth.js";
+import { ApiError, requireAdmin, requireStaffSession, type AuthenticatedUser } from "./auth.js";
 import { z } from "zod";
 
 export const invitationSchema=z.object({
@@ -53,14 +53,18 @@ export async function acceptAdminInvite(actor:AuthenticatedUser,token:string) {
   const db=await pool.connect();
   try{
     await db.query("BEGIN");
+    // Serialize acceptance with revocation for this verified email.
+    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",[actor.email]);
+    await requireStaffSession(actor,db);
     const r=await db.query<{id:string;email:string;role:string;expires_at:Date;accepted_at:Date|null}>(
-      "SELECT * FROM admin_invitations WHERE token_hash=$1 FOR UPDATE",[hash]);
+      "SELECT i.* FROM admin_invitations i JOIN admin_memberships m ON m.user_id=i.invited_by AND m.role='owner' WHERE i.token_hash=$1 FOR UPDATE OF i",[hash]);
     const row=r.rows[0];
     if(!row||row.accepted_at||row.expires_at.getTime()<Date.now()||row.email!==actor.email)
       throw new ApiError(403,"Invitation invalid, expired, already used or addressed to another email.");
     await db.query(`INSERT INTO admin_memberships(user_id,role) VALUES($1,'reviewer')
       ON CONFLICT(user_id) DO NOTHING`,[actor.id]);
     await db.query("UPDATE admin_invitations SET accepted_at=NOW() WHERE id=$1",[row.id]);
+    await db.query("INSERT INTO staff_security_events(actor_user_id,target_user_id,action) VALUES($1,$1,'invitation_accepted')",[actor.id]);
     await db.query("COMMIT");
     return {accepted:true,role:"reviewer"};
   }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}

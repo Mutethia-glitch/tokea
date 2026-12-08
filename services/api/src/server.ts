@@ -6,6 +6,7 @@ import { checkPushReceipts } from "./push-receipts.js";
 import { prepareStore } from "./private-photos.js";
 import { purgeExpiredVerificationPhotos } from "./verification.js";
 import { purgeFinishedInvitations } from "./admin-invites.js";
+import { purgeFinishedStaffSessions } from "./staff-sessions.js";
 import { drainProfilePhotoDeletions,sweepProfilePhotoOrphans } from "./profile-photos.js";
 
 const port=Number(process.env.PORT||"4400");
@@ -31,8 +32,9 @@ await purgeExpiredVerificationPhotos().catch(e=>
 photoCleanup=setInterval(()=>void purgeExpiredVerificationPhotos()
   .catch(e=>console.error("Identity document expiration cleanup error",e)),30_000);
 void purgeFinishedInvitations().catch(e=>console.error("Invite cleanup error",e));
-const inviteCleanup=setInterval(()=>void purgeFinishedInvitations()
-  .catch(e=>console.error("Invite cleanup error",e)),60_000);
+void purgeFinishedStaffSessions().catch(()=>console.error("Staff session cleanup needs attention"));
+const inviteCleanup=setInterval(()=>void Promise.all([purgeFinishedInvitations(),purgeFinishedStaffSessions()])
+  .catch(()=>console.error("Invitation or staff session cleanup needs attention")),60_000);
 const avatarCleanup=setInterval(()=>void (async()=>{
   if(process.env.PROFILE_PHOTOS_ENABLED==="true"){
     await drainProfilePhotoDeletions();

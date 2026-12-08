@@ -122,6 +122,7 @@ export async function viewReviewPhoto(admin:AuthenticatedUser,id:string,kind:"id
   const file=kind==="id"?row.id_file_key:row.selfie_file_key;
   if(!file)throw new ApiError(404,"Photo missing.");
   const bytes=await readPhoto(file);
+  await requireAdmin(admin); // recheck after disk I/O before audit and response
   // The photo is not returned if this access cannot be recorded.
   await pool.query(
     "INSERT INTO review_audit_events(case_id,reviewer_user_id,action) VALUES($1,$2,$3)",
@@ -152,6 +153,7 @@ export async function decideVerification(admin:AuthenticatedUser,id:string,decis
   let idKey:string|null=null,selfieKey:string|null=null;
   try{
     await db.query("BEGIN");
+    await requireAdmin(admin,false,db);
     const r=await db.query<ReviewCase>("SELECT * FROM age_verification_cases WHERE id=$1 FOR UPDATE",[id]);
     const c=r.rows[0];
     if(!c)throw new ApiError(404,"Submission not found.");

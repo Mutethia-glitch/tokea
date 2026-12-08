@@ -57,7 +57,7 @@ export async function exchangeCode(code:string,verifier:string,nonce:string){
   }catch{throw new ApiError(401,"Google identity could not be verified. Sign in again.");}
 
   const db=await pool.connect();
-  let userId:string;
+  let userId:string,sessionId:string;
   try{
     await db.query("BEGIN");
     await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",[email]);
@@ -77,7 +77,11 @@ export async function exchangeCode(code:string,verifier:string,nonce:string){
       await db.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES($1,$2,$3)",
         [email,userId,subject]);
     }
+    const session=await db.query<{id:string}>(
+      "INSERT INTO staff_sessions(user_id,google_subject) VALUES($1,$2) RETURNING id",[userId,subject]);
+    sessionId=session.rows[0]!.id;
+    await db.query("INSERT INTO staff_security_events(actor_user_id,target_user_id,action) VALUES($1,$1,'sign_in')",[userId]);
     await db.query("COMMIT");
   }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}
-  return {accessToken:await issueLocalAccessToken(userId!,{email,emailVerified:true})};
+  return {accessToken:await issueLocalAccessToken(userId!,{email,emailVerified:true,staffSessionId:sessionId!})};
 }
