@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Owner reports privacy adviser approved the M11 phase 6 documents as meeting needed privacy standards and requests identity collection activation. Adviser document approval recorded as owner-reported; no signed opinion/ODPC filing or processing authorization verified. Activation preparation source fixes independent cleanup to run regardless of intake flag, adds explicit monitor expected mode and read-only activation prerequisite check. CI/local verification pending; actual `.env.local` unchanged, intake OFF, audit purge disabled/hold ON. Production storage, external monitoring/alert delivery, regulatory applicability/filing and full rights operations remain open. M12 privacy intake implementation not committed; prioritize activation prerequisites.
+**Current milestone:** Owner-reported adviser document approval and identity activation preparation `2443f81` verified in CI: all six jobs passed (48069097856/48069073515). Owner ran read-only activation preflight: six checks PASS (dormant audit policy, linked active owner, no open cases/deletion jobs, cleanup and monitor heartbeats, runtime intake disabled); two NOT READY (private directory and separate key). Next local secure storage/key provisioning and ACL/backup review; no actual intake activation or regulatory filing verified. Actual intake remains OFF; audit purge disabled/hold ON. External always-on monitoring, delivery, regulatory applicability and privacy operations remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Activation preparation `2443f81` passed all six CI jobs in runs 48069097856 and 48069073515. Owner preflight confirmed six of eight checks passed; private storage directory and separate encryption key NOT READY. No open cases or pending deletion jobs; both independent heartbeats healthy, API intake disabled and audit hold ON.
+- [ ] Provision a dedicated private local folder and separate 32-byte key without exposing or overwriting existing secrets; restrict Windows ACLs, verify backup/sync exclusion, rerun preflight while intake OFF. No live collection until applicable regulatory and operational gates are confirmed.
 
 - [x] Owner reported privacy adviser approval of supplied M11 documents and requested identity collection activation on 2026-12-08. Recorded as reported approval, not independent legal/ODPC verification. No actual environment changed.
 - [x] Activation preparation source: independent cleanup no longer depends on disabled intake; explicit expected monitor mode compares actual config and runtime mode; enabled expectation demands directory/key; read-only activation check added. CI pending. Keep local flag OFF until checks/authorization confirmed.
@@ -393,6 +396,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — activation preflight and CI verified
+- All six jobs passed for `2443f81` (48069097856/48069073515), including enabled-intake cleanup and monitor regression. Owner read-only local preflight reported six PASS and two NOT READY (private directory and independent key). No open cases/deletion jobs; owner linked, cleanup and monitor fresh, audit purge disabled/hold ON, runtime intake OFF.
+- Secure local storage/key provisioning and ACL/backup review pending; no real ID processing, secret change or regulatory filing verified.
 
 ### 2026-12-08 — owner-reported adviser approval and intake activation preparation
 - Owner reports adviser approval of supplied documents and requests enabling identity collection. Approval recorded as reported, no independent signed opinion or ODPC filing/registration verified. Actual intake remains OFF; no local configuration, key or directory changed.
