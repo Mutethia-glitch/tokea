@@ -62,6 +62,9 @@ export async function route(req:IncomingMessage,res:ServerResponse){
     const path=url.pathname;
     if(method==="GET"&&path==="/healthz")
       return respond(res,200,{ok:true,service:"tokea-api"});
+    // Local-only, non-sensitive runtime policy probe. Production must restrict access.
+    if(method==="GET"&&path==="/healthz/security")
+      return respond(res,200,{service:"tokea-api",identityIntakeDisabled:process.env.VERIFICATION_UPLOADS_ENABLED==="false"});
     if(method==="POST"&&path==="/v1/auth/request-code"){
       const input=requestCodeSchema.parse(await parseBody(req));
       return respond(res,200,await requestPhoneCode(input.phone,req.socket.remoteAddress??"unknown"));

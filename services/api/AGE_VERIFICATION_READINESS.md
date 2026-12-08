@@ -18,9 +18,10 @@ This is a technical launch checklist, **not** a legal opinion or an authorizatio
 
 - [x] Owner confirmed independent local five-minute cleanup recurrence and API restart (M11 phase 1); no always-on production guarantee.
 - [x] M11 phase 2 CI and local configuration/build/cleanup/health checks passed; Windows ACL and production key custody/rotation still open.
-- [ ] M11 phase 3 dormant audit retention schema and regression added; CI/local verification and approved period/production role separation pending.
+- [x] M11 phase 3 dormant audit retention CI and local readiness passed; approved period/production role separation pending.
 
-- [ ] M11 phase 4: staff-specific sessions, sign-out/revocation and security events implemented; CI/local Google reauthentication pending. Security events need approved retention and production role separation.
+- [x] M11 phase 4 staff-specific sessions, sign-out/revocation and security events CI and local owner login/logout checks passed. Security events need approved retention and production role separation.
+- [ ] M11 phase 5 independent monitoring source and synthetic alert transition tests added; CI and owner local task/failure recovery pending. External delivery and always-on monitoring remain unverified.
 
 ## P0 production blockers — must resolve *before* accepting real documents
 
