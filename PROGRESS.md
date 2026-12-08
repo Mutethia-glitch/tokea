@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Enabled-state cleanup and monitoring previously verified. Owner confirmed Android emulator connected (emulator-5554) and Tokea installed (`com.tokea.social`), but Metro reported no connected apps; mobile QA pending. Owner reports recurring CMD windows interfering with work, consistent with scheduled console processes. Quiet scheduled-task launcher and in-place action upgrade implemented; Windows CI/local automatic execution and absence of popups pending. Same schedule/principal/security controls, no environment or intake change. Synthetic-only local test mode; real processing and production gates remain open.
+**Current milestone:** Quiet Windows scheduled-task upgrade `6eedd70` implemented; owner reported cleanup action update succeeded but health-monitor action update failed with HRESULT 0x80070005 (Access denied). Upgrade attempts rollback of previously changed actions; final task actions not yet verified. Next rerun under same Windows account with elevated PowerShell, inspect both actions and verify subsequent automatic execution/heartbeats and popup suppression. Enabled-state cleanup/monitoring previously verified; synthetic Android QA pending. No environment or intake change authorized by this fix.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,8 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [ ] Quiet task upgrade owner attempt: cleanup action update reported success, health monitor `Set-ScheduledTask` denied (0x80070005). Script attempts rollback; owner to rerun using elevated PowerShell under same account and verify actual actions, automatic results and no popups. No task disablement reported; rollback not independently verified.
 
 - [x] Owner confirmed emulator detected by adb and Tokea package installed; Metro connection still pending. Reported periodic console popups consistent with scheduled cleanup/monitor jobs.
 - [x] Quiet task source: synchronous windowless launcher propagates Bun exit code; independent cleanup child uses windowsHide; new installers use quiet action. Upgrade validates both existing tasks and changes only actions, preserving schedule and principal. No task disabled or credentials changed.
@@ -418,6 +420,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — quiet task upgrade permission issue
+- Owner reported cleanup action update succeeded, second task update denied by Windows (HRESULT 0x80070005). Script attempts rollback; actual resulting actions not yet inspected. Recommend elevated PowerShell under same account and verify both actions and later scheduled runs. No task disabled or credentials changed by intended upgrade.
 
 ### 2026-12-08 — quiet local scheduled task actions
 - Owner reports periodic CMD popups interrupt work. Added visible/inspectable scheduled-task action upgrade to invoke the same Bun checks via Windows Script Host without console windows, wait for exit and propagate status. Cleanup child also requests windowsHide. Existing principals/triggers/settings retained; no task disabled, no real intake or secret changes.
