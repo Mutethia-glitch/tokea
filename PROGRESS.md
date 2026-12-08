@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phase 4 staff session hardening source implemented; CI and local rollout pending. Migration 0017 adds 15-minute Google-bound sessions, revocation and minimal security events. Existing staff tokens must reauthenticate; consumer phone tokens unchanged. Real intake OFF and audit purge dormant. Production role separation, retention policy and legal sign-off remain open.
+**Current milestone:** M11 phase 4 migration 0017 and local read-only staff readiness owner-confirmed: active sessions 0, staff events 0, intake OFF, audit purge disabled/hold ON. Initial CI runs 48060763008 and 48060753482 passed build/native and signed HTTP session/revocation tests but failed two older integration assertions expecting 403 instead of 401 for invalid identity-session bindings. Corrected test expectations and added valid wrong-email invitation denial; new CI, owner Google login/logout and local rebuild pending. No real intake or production grants.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,10 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner verified migration 0017/read-only readiness: zero active sessions/events, intake OFF, audit deletion disabled and global hold ON.
+- [x] Initial CI: signed HTTP tests including revocation/expiry passed; 42 of 44 API tests passed, two old direct integration assertions expected 403 for mismatched email/session and received 401. Corrected assertions and separately tested a genuine valid Google session addressed to another email is denied 403. No authentication checks weakened.
+- [ ] Corrected CI and owner rebuild, health, Google login and sign-out confirmation pending.
 
 - [x] M11 phase 4 source: staff-specific 15-minute signed tokens linked to active database sessions and Google subject, server-side logout, owner-only reviewer revocation, invalidation on membership changes, invitation acceptance bound to Google session, sensitive decision transaction recheck, minimal security event audit and browser image cleanup. No new staff grants or real intake. Synthetic HTTP regressions added.
 - [ ] CI, owner migration 0017, local read-only readiness, rebuild, Google owner reauthentication and sign-out validation pending. Production MFA/SSO policy, event retention, selective holds and incident response remain open.
@@ -356,6 +360,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — M11 phase 4 local readiness and CI test correction
+- Owner confirmed migration 0017 and dormant intake/audit policy. Initial CI runs failed two legacy expected-status assertions (401 invalid session vs 403 forbidden), while new signed HTTP security tests passed. Updated tests and added valid-but-wrong-recipient invitation denial, without changing production authorization logic. Fresh CI and local Google sign-in/sign-out verification pending.
 
 ### 2026-12-08 — M11 phase 4 staff sessions source
 - Introduced short-lived Google-bound session records, live authorization, server sign-out, owner-only reviewer revocation and security event evidence; legacy staff tokens no longer authorize review, consumer sign-in unchanged. Added synthetic HTTP regression and updated demo fixtures. No real ID intake or production grants. CI and owner rollout pending.

@@ -92,7 +92,7 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
 
   it("rejects phone-only and unlinked Google identities from ID review",async()=>{
     await expect(verification.listReviewQueue(actor(ownerId))).rejects.toMatchObject({status:403});
-    await expect(verification.listReviewQueue({...staff(ownerId),email:"wrong@tokea.example"})).rejects.toMatchObject({status:403});
+    await expect(verification.listReviewQueue({...staff(ownerId),email:"wrong@tokea.example"})).rejects.toMatchObject({status:401});
     await expect(verification.listReviewQueue(staff(ownerId))).resolves.toBeInstanceOf(Array);
   });
 
@@ -230,7 +230,9 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     await expect(acceptAdminInvite({...verified,emailVerified:false},token))
       .rejects.toMatchObject({status:403});
     await expect(acceptAdminInvite({...verified,email:"wrong@tokea.example"},token))
-      .rejects.toMatchObject({status:403});
+      .rejects.toMatchObject({status:401});
+    // A genuine but differently addressed Google session must also be denied.
+    await expect(acceptAdminInvite(staff(reviewerId),token)).rejects.toMatchObject({status:403});
     expect(await acceptAdminInvite(verified,token)).toMatchObject({accepted:true,role:"reviewer"});
     await expect(acceptAdminInvite(verified,token)).rejects.toMatchObject({status:403});
     const roles=await localPool.query<{role:string}>(`SELECT role FROM admin_memberships WHERE user_id=$1`,[invitee]);
