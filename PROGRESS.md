@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Controlled local identity intake enabled; owner confirmed `/healthz/security` enabled, then independent cleanup finished and read-only operational monitoring passed under enabled configuration on 2026-12-08. Activation preparation CI, all eight local preflight checks, listed NTFS ACLs and Git exclusions previously verified. Next verify automatic scheduled execution under enabled configuration and synthetic mobile upload/review/deletion. No actual photo upload reported. Fictional-material testing only; production deployment, applicable regulatory processing authorization, backup/sync exclusion, key custody and external alert delivery remain unverified. Audit purge remains disabled/hold ON.
+**Current milestone:** Controlled local identity intake enabled and automatic security tasks verified under enabled configuration. Owner reported cleanup scheduled execution 2026-12-08 17:16:23 EAT, monitor 17:17:23 EAT, both exit 0/zero missed runs, next runs 17:21:22/17:22:22 EAT; cleanup heartbeat 14:16:25.364Z and monitor completion 14:17:24.853Z healthy, email disabled. CI, preflight, ACL and Git exclusion checks previously passed. Next synthetic Android upload/review/deletion and eligibility QA. No real document upload reported. Fictional-only local test mode; production controls, backup/sync exclusion, key custody, applicable regulatory processing authorization and live alert delivery remain unverified.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,8 +32,12 @@
 
 ## Immediate next steps
 
+- [x] Enabled-state scheduled cleanup and monitoring passed: 17:16:23 and 17:17:23 EAT respectively, both exit 0, zero missed runs, fresh cleanup/monitor heartbeats; mail disabled. Owner-reported results, no actual photos processed.
+- [ ] Synthetic-only Android end-to-end upload, admin review, encrypted file deletion and eligibility QA. Use fictional fixtures, no actual identity documents; pause intake after controlled testing until applicable production gates resolved.
+
 - [x] Owner confirmed enabled-state standalone cleanup and read-only monitor: `PASS: independent identity cleanup finished.` and `PASS: all local operational checks healthy.` No alert sent. No actual identity uploads reported.
-- [ ] Verify both automatic scheduled task executions after activation, healthy persisted monitor/cleanup status, then synthetic mobile identity upload/review/deletion without real documents. If controls fail, pause intake but keep retention running.
+- [x] Both automatic scheduled tasks and persisted healthy status verified after activation.
+- [ ] Synthetic mobile upload/review/deletion pending; pause intake if controls fail while keeping retention running.
 
 - [x] Owner confirmed local API runtime identity intake enabled (`identityIntakeDisabled=False`, `identityIntakeMode=enabled`). No actual identity upload reported. This is controlled local test mode only, not production authorization.
 - [x] Enabled-state independent cleanup and read-only health monitor passed.
@@ -410,6 +414,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — enabled-state scheduled security services verified
+- Owner reported cleanup run 17:16:23 EAT and health monitor run 17:17:23 EAT, both exit 0 with zero missed runs and next runs scheduled. Cleanup heartbeat 14:16:25.364Z; monitor completion 14:17:24.853Z, healthy, email disabled.
+- Enabled-state operational backend checks complete locally. Synthetic Android upload/review/deletion and eligibility QA remain pending. No real document collection or production/regulatory clearance inferred.
 
 ### 2026-12-08 — enabled-state cleanup and monitoring verified
 - Owner confirmed independent cleanup finished successfully and read-only monitoring reported all local operational checks healthy after enabling local identity intake; no alert sent. No real or synthetic photo upload reported in this test.
