@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phase 4 migration 0017 and local read-only staff readiness owner-confirmed: active sessions 0, staff events 0, intake OFF, audit purge disabled/hold ON. Initial CI runs 48060763008 and 48060753482 passed build/native and signed HTTP session/revocation tests but failed two older integration assertions expecting 403 instead of 401 for invalid identity-session bindings. Corrected test expectations and added valid wrong-email invitation denial; new CI, owner Google login/logout and local rebuild pending. No real intake or production grants.
+**Current milestone:** M11 phase 4 local staff access hardening verified. Corrected commit `7221017` passed all six CI jobs (runs 48061309105 and 48061298801). Owner confirmed migration 0017 readiness, all six dashboard checks (Google owner login, role, queue, activity, sign-out and return to login), and zero active sessions/two security events after sign-out, consistent with sign-in/sign-out. Next M11 phase 5 production monitoring and alerts design/local validation. Real identity intake OFF, audit deletion disabled/global hold ON. Production MFA, event retention, database permissions, hosting and legal approval remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,9 +32,12 @@
 
 ## Immediate next steps
 
+- [x] M11 phase 4 corrected CI: all six jobs passed on `7221017` (48061309105/48061298801). Owner completed six manual dashboard checks and reported read-only session readiness after sign-out: zero active staff sessions, two security events, intake OFF, audit deletion disabled/hold ON. Local phase verified; individual security event types not separately queried.
+- [ ] M11 phase 5: design and test monitoring/alerting for service health, database/storage/retention failures and stale worker heartbeat, without provisioning paid infrastructure or enabling real intake. External always-on service and actual alert delivery remain deployment gates.
+
 - [x] Owner verified migration 0017/read-only readiness: zero active sessions/events, intake OFF, audit deletion disabled and global hold ON.
 - [x] Initial CI: signed HTTP tests including revocation/expiry passed; 42 of 44 API tests passed, two old direct integration assertions expected 403 for mismatched email/session and received 401. Corrected assertions and separately tested a genuine valid Google session addressed to another email is denied 403. No authentication checks weakened.
-- [ ] Corrected CI and owner rebuild, health, Google login and sign-out confirmation pending.
+- [x] Corrected CI passed and owner confirmed Google login, owner dashboard and sign-out readiness. Local API served dashboard; individual rebuild output not separately supplied.
 
 - [x] M11 phase 4 source: staff-specific 15-minute signed tokens linked to active database sessions and Google subject, server-side logout, owner-only reviewer revocation, invalidation on membership changes, invitation acceptance bound to Google session, sensitive decision transaction recheck, minimal security event audit and browser image cleanup. No new staff grants or real intake. Synthetic HTTP regressions added.
 - [ ] CI, owner migration 0017, local read-only readiness, rebuild, Google owner reauthentication and sign-out validation pending. Production MFA/SSO policy, event retention, selective holds and incident response remain open.
@@ -360,6 +363,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — M11 phase 4 local verification passed
+- Corrected CI runs 48061309105 and 48061298801 passed all six jobs. Owner confirmed six manual dashboard checks and read-only readiness after sign-out with zero active sessions and two security events, consistent with login/logout. No real documents or reviewer grants created; event types not separately inspected.
+- Next phase monitoring and alerts. Production MFA, role separation, security-event retention and legal/privacy sign-off remain open.
 
 ### 2026-12-08 — M11 phase 4 local readiness and CI test correction
 - Owner confirmed migration 0017 and dormant intake/audit policy. Initial CI runs failed two legacy expected-status assertions (401 invalid session vs 403 forbidden), while new signed HTTP security tests passed. Updated tests and added valid-but-wrong-recipient invitation denial, without changing production authorization logic. Fresh CI and local Google sign-in/sign-out verification pending.
