@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Owner-reported privacy adviser document approval; activation preparation `2443f81` passed all six CI jobs (48069097856/48069073515). Owner now confirms all eight local read-only activation prerequisites PASS, including existing private directory and separate valid 32-byte encryption key, linked owner, no open cases/deletion jobs, dormant audit policy, fresh cleanup/monitor heartbeats and disabled API intake. Windows ACL output, backup/sync exclusion and key custody not separately verified; external alerting and applicable ODPC/legal processing requirements remain outstanding. Actual intake remains OFF; no real documents or production deployment authorized by technical preflight.
+**Current milestone:** Owner-reported privacy adviser document approval; activation preparation `2443f81` passed all six CI jobs. Owner confirmed all eight local activation prerequisites PASS and supplied NTFS ACL evidence: private directory lists current account and SYSTEM only (non-inherited); `.env.local` lists current account, SYSTEM and Administrators (inherited). Both paths match `.gitignore`. This confirms listed ACLs and ignore rules, not effective administrator isolation, backup/sync exclusion, key custody or absence of historical commits. Next controlled local enabled-state test with fictional materials only; actual environment flag not yet confirmed changed. Regulatory processing authorization, production infrastructure/external alerting and operational privacy rights remain open; audit purge disabled/hold ON.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,8 +32,12 @@
 
 ## Immediate next steps
 
+- [x] Owner supplied Windows ACL output and Git ignore matches for private verification directory and `.env.local`; private directory has current account and SYSTEM only; env file inherits current account, SYSTEM and Administrators. No secret values or real documents supplied.
+- [ ] Owner confirms backup/sync exclusion and key custody; perform controlled local enabled-state test with fictional materials only, verify runtime intake mode, both scheduled worker/monitor results and rollback. No actual data processing or public production rollout authorized by this test; applicable legal/ODPC requirements and external alerting remain outstanding.
+
 - [x] Owner confirmed all eight local activation preflight checks PASS after directory/key provisioning; no key or document content shared. Intake remains disabled and audit purge disabled/hold ON.
-- [ ] Inspect private directory and `.env.local` NTFS permissions, confirm backup/sync exclusions and key custody. Verify controlled synthetic-only enabled-state test, and separately resolve applicable regulatory processing authorization, operational rights and production controls before accepting actual ID documents.
+- [x] Listed private directory and `.env.local` NTFS permissions and Git ignore matches verified from owner output.
+- [ ] Backup/sync exclusions, key custody, synthetic-only enabled-state test and applicable regulatory/production controls remain open.
 
 - [x] Activation preparation `2443f81` passed all six CI jobs in runs 48069097856 and 48069073515. Owner preflight confirmed six of eight checks passed; private storage directory and separate encryption key NOT READY. No open cases or pending deletion jobs; both independent heartbeats healthy, API intake disabled and audit hold ON.
 - [ ] Provision a dedicated private local folder and separate 32-byte key without exposing or overwriting existing secrets; restrict Windows ACLs, verify backup/sync exclusion, rerun preflight while intake OFF. No live collection until applicable regulatory and operational gates are confirmed.
@@ -399,6 +403,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — local storage ACL and Git exclusion evidence
+- Owner supplied `icacls` output: private directory current account and SYSTEM only, non-inherited; `.env.local` inherited current account, SYSTEM and Administrators. Git ignore rules matched both paths. No actual key or account data copied. Effective administrator isolation, backup/sync exclusion, historical tracking and key custody not established by these outputs.
+- Controlled local enabled-state test with fictional data is next; no actual flag change yet confirmed, no production or real ID processing approved by these checks.
 
 ### 2026-12-08 — local activation prerequisites all pass
 - Owner reported all eight read-only activation checks PASS: private directory/path policy, independent 32-byte key, dormant audit hold, linked owner, empty open-case/deletion queues, cleanup and monitoring heartbeats, and runtime disabled intake. No secrets or real identity content shared.
