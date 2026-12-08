@@ -23,7 +23,16 @@ try {
     if ($LASTEXITCODE -ne 7) { throw 'Monitor failure exit status not propagated.' }
     & $hostExe //B //NoLogo $launcher $bun invalid
     if ($LASTEXITCODE -ne 2) { throw 'Invalid mode not rejected.' }
-    Write-Host 'PASS: quiet launcher loads local env, runs from correct directory and propagates success/failure.'
+    $guiHost = Join-Path ([Environment]::SystemDirectory) 'wscript.exe'
+    foreach ($case in @(@{Mode='cleanup';Code=0},@{Mode='monitor';Code=7},@{Mode='invalid';Code=2})) {
+        $arguments = '//B //NoLogo "{0}" "{1}" {2}' -f $launcher,$bun,$case.Mode
+        $process = Start-Process -FilePath $guiHost -ArgumentList $arguments -Wait -PassThru
+        if ($process.ExitCode -ne $case.Code) { throw "GUI launcher exit status mismatch for $($case.Mode)." }
+    }
+    Write-Host 'PASS: quiet launcher loads local env, runs from correct directory and propagates success/failure through both hosts.'
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force
 }
+
+# Expected nonzero native exit codes were asserted above; do not leak them to CI.
+exit 0

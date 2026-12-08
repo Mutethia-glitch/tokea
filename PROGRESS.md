@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Owner confirmed both quiet scheduled-task actions installed: Tokea-Identity-Cleanup and Tokea-Health-Monitor Ready, both launch C:\WINDOWS\system32\wscript.exe. Previous permission/active-task upgrade obstacles resolved. Next verify automatic execution results, fresh heartbeats and absence of popups; launcher CI not yet independently confirmed. Enabled-state security services passed before upgrade; Android Metro connection and synthetic-only QA remain pending. No environment change, real data processing or production launch authorized by this fix.
+**Current milestone:** Owner confirmed both quiet scheduled-task actions installed: Tokea-Identity-Cleanup and Tokea-Health-Monitor Ready, both launch C:\WINDOWS\system32\wscript.exe. Previous permission/active-task upgrade obstacles resolved. Next verify automatic execution results, fresh heartbeats and absence of popups; initial Windows CI assertions passed but job inherited expected nonzero native exit code; harness corrected and direct GUI-host tests added, rerun pending. Enabled-state security services passed before upgrade; Android Metro connection and synthetic-only QA remain pending. No environment change, real data processing or production launch authorized by this fix.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -423,6 +423,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — quiet launcher CI harness correction
+- Both original Windows CI jobs printed PASS for synthetic launcher checks but failed the workflow step because the last intentional nonzero native exit code remained set. Other six jobs passed. Explicit successful test exit now follows all assertions; added actual wscript.exe exit-code assertions via Start-Process -Wait -PassThru. New CI pending. Runtime task launcher unchanged.
 
 ### 2026-12-08 — quiet task actions installed locally
 - Owner confirmed both existing tasks Ready and launching system wscript.exe. Upgrade permission and running-task guard obstacles resolved. Actual automatic execution and absence of popups remain pending verification; no production or real identity processing inferred.
