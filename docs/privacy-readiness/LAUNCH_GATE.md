@@ -1,5 +1,5 @@
 # Launch decision record — NO-GO
-8 December 2026 | Draft only. Completion of M11 local development is not a regulatory clearance, production approval, or permission to collect real identity images.
+8 December 2026 | Owner reports a privacy adviser reviewed the supplied privacy documents and approved them as meeting needed privacy standards. Record this as owner-reported document approval, not an independently reviewed signed opinion, completed regulatory filing, risk acceptance or operational approval. Technical launch gates remain open. See [activation preparation](IDENTITY_ACTIVATION.md).
 
 | Gate | Evidence required | Status |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phases 1–5 locally verified; phase 6 Kenya privacy/DPIA readiness draft pack created against schema 0001–0017 and official Kenya legal/ODPC sources. Includes data flow/inventory, proposed basis/minimization, child-data risk, residual risk register, retention gaps, rights/breach/staff SOP and explicit NO-GO checklist. Draft documentation complete; owner/counsel review, regulatory filing/registration if required, approved retention, operational rights workflows, production controls and real device QA remain open. No real ID intake, audit purge, new provider, submission or legal approval.
+**Current milestone:** Owner reports privacy adviser approved the M11 phase 6 documents as meeting needed privacy standards and requests identity collection activation. Adviser document approval recorded as owner-reported; no signed opinion/ODPC filing or processing authorization verified. Activation preparation source fixes independent cleanup to run regardless of intake flag, adds explicit monitor expected mode and read-only activation prerequisite check. CI/local verification pending; actual `.env.local` unchanged, intake OFF, audit purge disabled/hold ON. Production storage, external monitoring/alert delivery, regulatory applicability/filing and full rights operations remain open. M12 privacy intake implementation not committed; prioritize activation prerequisites.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,10 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner reported privacy adviser approval of supplied M11 documents and requested identity collection activation on 2026-12-08. Recorded as reported approval, not independent legal/ODPC verification. No actual environment changed.
+- [x] Activation preparation source: independent cleanup no longer depends on disabled intake; explicit expected monitor mode compares actual config and runtime mode; enabled expectation demands directory/key; read-only activation check added. CI pending. Keep local flag OFF until checks/authorization confirmed.
+- [ ] CI, local rebuild/restart with intake OFF, run activation readiness check, verify private storage ACL/key and external/operational alert readiness, establish applicable regulatory filing/lead time and controlled pilot scope. Do not assume approved documents alone authorize live collection. M12 rights intake code not committed in interrupted turn; continue separately.
 
 - [x] M11 phase 6 draft privacy/DPIA readiness package committed under `docs/privacy-readiness/`, updated draft privacy policy and technical launch checklist. No legal conclusion, filing, risk acceptance or production activation. Legal sources checked 2026-12-08; some direct source pages inaccessible, counsel must verify current rules and procedures.
 - [ ] Owner confirms legal entity, registration applicability, turnover/headcount, privacy lead/contact and vendor/hosting details; qualified Kenyan adviser reviews lawful basis, DPIA necessity/60-day submission, child handling, transfer conditions and retention. No filing or approval yet.
@@ -389,6 +393,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — owner-reported adviser approval and intake activation preparation
+- Owner reports adviser approval of supplied documents and requests enabling identity collection. Approval recorded as reported, no independent signed opinion or ODPC filing/registration verified. Actual intake remains OFF; no local configuration, key or directory changed.
+- Fixed independent cleanup flag dependency; explicit monitoring expected mode and stricter enabled-mode storage/key checks, synthetic regressions and read-only prerequisite script added. No auto-activation or production rollout; new CI and owner checks pending. M12 request intake source not committed during interruption.
 
 ### 2026-12-08 — M11 phase 6 draft Kenya privacy and DPIA readiness
 - Added draft DPIA (13 qualitative risks, all residual high/critical pending mitigation), processing/retention register, rights/breach/staff playbook and launch NO-GO approval checklist. Grounded in repository schema 0001–0017, existing API behavior and Kenya DPA/ODPC references. Identified gaps for minor screening, lawful basis, versioned consent/withdrawal, selective rights/erasure, expired OTP/refresh and other retention, provider contracts/transfer and external production controls.

@@ -42,8 +42,9 @@ if(mode==="--status"){
   try{url=new URL(process.env.DATABASE_URL||"");}catch{}
   const valid=url&&["postgres:","postgresql:"].includes(url.protocol)&&
     ["127.0.0.1","localhost"].includes(url.hostname)&&
-    (ci?url.pathname==="/tokea_ci":url.pathname==="/tokea_dev")&&
-    process.env.VERIFICATION_UPLOADS_ENABLED==="false";
+    (ci?url.pathname==="/tokea_ci":url.pathname==="/tokea_dev");
+  // Retention is mandatory irrespective of intake state or invalid intake configuration.
+  // The database locality guard remains in force.
   const previous=await readStatus();
   const startedAt=new Date().toISOString();
   const priorSuccess=previous?.version===1&&typeof previous.lastSuccessAt==="string"?previous.lastSuccessAt:null;

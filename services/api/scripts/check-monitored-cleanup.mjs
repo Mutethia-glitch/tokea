@@ -53,14 +53,16 @@ try{
   assert.equal((await state()).lastSuccessAt,prior);
   assert.equal((await db.query("SELECT 1 FROM verification_photo_deletions WHERE file_key=$1",[retry])).rowCount,1);
   await rename(moved,folder);
+  env.VERIFICATION_UPLOADS_ENABLED="true";
   assert.equal(run(),0);assert.equal(run("--status"),0);
+  env.VERIFICATION_UPLOADS_ENABLED="false";
   await assert.rejects(stat(join(folder,retry+".enc")),{code:"ENOENT"});
   assert.equal((await db.query("SELECT 1 FROM verification_photo_deletions WHERE file_key=$1",[retry])).rowCount,0);
   assert.ok((await stat(join(folder,active+".enc"))).isFile());
   const stale={...await state(),finishedAt:new Date(Date.now()-20*60*1000).toISOString()};
   await writeFile(join(statusDir,"status.json"),JSON.stringify(stale));
   assert.equal(run("--status"),1);
-  console.log("PASS: independent cleanup with API stopped, active file preserved, outage recovery and stale heartbeat detection.");
+  console.log("PASS: independent cleanup with API stopped, active file preserved, outage recovery with intake enabled and stale heartbeat detection.");
 }finally{
   try{if(connected){
     await db.query("DELETE FROM verification_photo_deletions WHERE file_key=$1",[retry]);

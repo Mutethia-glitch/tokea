@@ -17,7 +17,7 @@ let apiUp=true,intakeDisabled=true,connected=false;
 const fetcher=async(path)=>{
   if(!apiUp)throw Error("Synthetic outage");
   return Response.json(path.endsWith("/security")?
-    {service:"tokea-api",identityIntakeDisabled:intakeDisabled}:{ok:true,service:"tokea-api"});
+    {service:"tokea-api",identityIntakeDisabled:intakeDisabled,identityIntakeMode:intakeDisabled?"disabled":"enabled"}:{ok:true,service:"tokea-api"});
 };
 const env={...process.env,VERIFICATION_UPLOADS_ENABLED:"false",VERIFICATION_PHOTO_DIR:dir,
   VERIFICATION_ENCRYPTION_KEY_BASE64:randomBytes(32).toString("base64")};
@@ -28,7 +28,15 @@ try{
   assert.deepEqual(await probe(),[]);
   apiUp=false;assert.deepEqual(await probe(),["api_unavailable"]);apiUp=true;
   intakeDisabled=false;assert.deepEqual(await probe(),["runtime_intake_policy"]);intakeDisabled=true;
-  env.VERIFICATION_UPLOADS_ENABLED="true";assert.deepEqual(await probe(),["local_intake_policy"]);env.VERIFICATION_UPLOADS_ENABLED="false";
+  env.VERIFICATION_UPLOADS_ENABLED="true";assert.deepEqual(await probe(),["local_intake_policy"]);
+  env.MONITOR_EXPECT_IDENTITY_INTAKE="enabled";intakeDisabled=false;
+  assert.deepEqual(await probe(),[]);
+  const oldKey=env.VERIFICATION_ENCRYPTION_KEY_BASE64;delete env.VERIFICATION_ENCRYPTION_KEY_BASE64;
+  assert.ok((await probe()).includes("encryption_key"));env.VERIFICATION_ENCRYPTION_KEY_BASE64=oldKey;
+  await rm(dir,{recursive:true,force:true});assert.ok((await probe()).includes("storage_unavailable"));await mkdir(dir,{mode:0o700});
+  intakeDisabled=true;assert.deepEqual(await probe(),["runtime_intake_policy"]);
+  env.VERIFICATION_UPLOADS_ENABLED="false";env.MONITOR_EXPECT_IDENTITY_INTAKE="invalid";assert.deepEqual(await probe(),["local_intake_policy"]);
+  delete env.MONITOR_EXPECT_IDENTITY_INTAKE;
   await writeFile(heartbeatPath,JSON.stringify({...heartbeat,lastSuccessAt:new Date(now-13*60_000).toISOString()}));
   assert.deepEqual(await probe(),["cleanup_heartbeat"]);await writeFile(heartbeatPath,JSON.stringify(heartbeat));
   assert.equal(healthyCleanup({...heartbeat,state:"running",startedAt:stamp},now),true);

@@ -51,7 +51,7 @@ export async function deliverTransition(previous,issues,send,now=Date.now()){
   try{await send(event);return {state:{issues:event.issues,at:event.at},event,failed:false};}
   catch{return {state:previous??null,event,failed:true};}
 }
-async function probeApi(base,issues,fetcher){
+async function probeApi(base,issues,fetcher,expected){
   try{
     const r=await fetcher(base+"/healthz",{redirect:"error",signal:AbortSignal.timeout(3000),cache:"no-store"});
     const j=await r.json();
@@ -60,7 +60,7 @@ async function probeApi(base,issues,fetcher){
   try{
     const r=await fetcher(base+"/healthz/security",{redirect:"error",signal:AbortSignal.timeout(3000),cache:"no-store"});
     const j=await r.json();
-    if(!r.ok||j.service!=="tokea-api"||j.identityIntakeDisabled!==true)throw Error("Unsafe runtime");
+    if(!r.ok||j.service!=="tokea-api"||j.identityIntakeMode!==expected)throw Error("Unexpected runtime intake");
   }catch{issues.add("runtime_intake_policy");}
 }
 async function probeDatabase(env,issues){
@@ -90,12 +90,12 @@ async function probeDatabase(env,issues){
   finally{if(db)await db.end().catch(()=>{});}
   return refs;
 }
-async function probeStorage(env,refs,issues){
+async function probeStorage(env,refs,issues,expected){
   let exists=false,dir;
   try{
     dir=identityDirectory(env.VERIFICATION_PHOTO_DIR);
     exists=await validateIdentityDirectory(dir);
-    if(!exists&&refs?.length)issues.add("storage_unavailable");
+    if(!exists&&(refs?.length||expected==="enabled"||env.VERIFICATION_UPLOADS_ENABLED==="true"))issues.add("storage_unavailable");
     if(exists){
       // Check a bounded set of encrypted file metadata, never decrypt or log names.
       const entries=await readdir(dir,{withFileTypes:true});
@@ -119,17 +119,19 @@ async function probeStorage(env,refs,issues){
     if(key){
       decodeIdentityKey(key);
       if(key===env.PROFILE_PHOTO_KEY_BASE64)throw Error("Shared key");
-    }else if(refs?.length)throw Error("Missing key");
+    }else if(refs?.length||expected==="enabled"||env.VERIFICATION_UPLOADS_ENABLED==="true")throw Error("Missing key");
   }catch{issues.add("encryption_key");}
 }
 export async function collectHealth({env=process.env,heartbeatPath,fetcher=fetch,now=Date.now()}){
   const issues=new Set();
-  if(env.VERIFICATION_UPLOADS_ENABLED!=="false")issues.add("local_intake_policy");
+  const configured=env.MONITOR_EXPECT_IDENTITY_INTAKE??"disabled";
+  const expected=configured==="enabled"?"enabled":"disabled";
+  if(!["enabled","disabled"].includes(configured)||env.VERIFICATION_UPLOADS_ENABLED!==(expected==="enabled"?"true":"false"))issues.add("local_intake_policy");
   const port=Number(env.PORT||4400);
   if(!Number.isInteger(port)||port<1||port>65535)issues.add("api_unavailable");
-  else await probeApi("http://127.0.0.1:"+port,issues,fetcher);
+  else await probeApi("http://127.0.0.1:"+port,issues,fetcher,expected);
   const refs=await probeDatabase(env,issues);
-  await probeStorage(env,refs,issues);
+  await probeStorage(env,refs,issues,expected);
   try{
     const heartbeat=JSON.parse(await readFile(heartbeatPath,"utf8"));
     if(!healthyCleanup(heartbeat,now))issues.add("cleanup_heartbeat");
