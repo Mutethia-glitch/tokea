@@ -1,8 +1,8 @@
 # Tokea Privacy Policy — draft update
 
 **Original effective date:** 16 November 2026
-**Age-verification revisions:** 19 November 2026
-**Status:** Proposed policy for the native Tokea app; **not yet operational or legally approved**. No public support or contact email is supplied at this stage.
+**Age-verification revisions:** 19 November 2026; readiness review 8 December 2026
+**Status:** Proposed policy for the native Tokea app; **not yet operational or legally approved**. Controller legal identity, address, privacy contact and applicable registration details are not confirmed. Do not publish as final notice. See [privacy readiness pack](privacy-readiness/README.md).
 
 ## Who may use Tokea
 
@@ -18,13 +18,13 @@ If you opt in to phone notifications, Tokea stores an Expo push device token and
 
 For staff account management, administrator invitations are sent through Gmail SMTP to the invited email address. Administrators authenticate using Google sign-in; the service verifies the Google email and records the staff role and review audit trail.
 
-All these are planned/local-only processing flows. Live provider credentials and externally reachable endpoints have not been activated or approved for production.
+These are planned production flows; limited local SMS sandbox and staff Google authentication have been tested. Production processing and vendor contracts/transfer safeguards remain unapproved. The specific provider countries, retention and disclosures will be confirmed before launch.
 
 ## Personal information we collect for age verification
 
 To verify that you are an adult, Tokea requests (a) a clear picture of a government-issued photo identity document with a visible date of birth and (b) a clear selfie of the person applying. An authorized human reviewer visually checks that the date of birth shows 18+ and that the face reasonably matches the document. We do not need to retain an ID number in a separate searchable profile field or produce a facial-recognition template. We may also retain a limited review record: your account ID, submission time, review status, reviewer identifier, decision date, and any decline reason.
 
-We ask for informed, explicit consent on the submission page before accepting the review application. If you do not upload documents, you may still browse publicly available sessions, but cannot host, send join requests or use private session chat.
+The proposed interface requests explicit consent before upload. The current timestamp is not a complete consent-version/withdrawal system, and whether this conditional collection has a valid legal basis and is necessary remains under review. We will assess less intrusive age-assurance alternatives and appropriate handling of suspected underage applicants before launch. If you do not upload documents, you may still browse publicly available sessions, but cannot host, send join requests or use private session chat.
 
 ## Limited purpose and access
 
@@ -54,4 +54,6 @@ We intend to protect the images during the short retention period using encrypti
 
 This draft must be reviewed for compliance with the **Kenya Data Protection Act, 2019**, regulations and ODPC guidance. Government ID photos and identifiable face images involve highly sensitive personal information and may trigger additional data protection obligations, including a data protection impact assessment (DPIA), appropriate lawful processing conditions and ODPC registration obligations. No live ID/selfie collection should start before these issues and operational safeguards are resolved.
 
-**The software is currently being built and tested locally. No production identity collection, email invitation delivery or phone-push service has been activated.**
+**The software is currently being built and tested locally. No real ID intake, production phone-push service or monitoring email delivery is approved or enabled. Limited development sign-in tests have taken place.**
+
+Before publication, add the approved controller/contact and privacy rights channel, full processing/recipient/transfer disclosures, lawful bases, retention schedule, complaint/appeal and withdrawal procedures. See [DPIA draft](privacy-readiness/DPIA.md) and [launch gate](privacy-readiness/LAUNCH_GATE.md).

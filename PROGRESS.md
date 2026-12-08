@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phase 5 local monitoring and automatic recurrence verified. All six CI jobs passed (48062587474/48062577318); owner confirmed healthy read-only checks, deliberate API outage/recovery, stateful ALERT/RECOVERY previews, separate Windows task installation and scheduled execution at 15:57:22 EAT followed by automatic run at 16:02:23 EAT on 2026-12-08 (exit 0, zero missed runs, next 16:07:22 EAT). Monitor completion advanced from 12:57:23.537Z to 13:02:24.435Z; healthy, email disabled. Independent cleanup heartbeat was healthy on preceding check. Next M11 phase 6 privacy and Kenya DPIA readiness. External always-on monitoring, live email delivery, approved retention, production permissions, infrastructure and legal approval remain outstanding. Real intake OFF; audit purge disabled/global hold ON.
+**Current milestone:** M11 phases 1–5 locally verified; phase 6 Kenya privacy/DPIA readiness draft pack created against schema 0001–0017 and official Kenya legal/ODPC sources. Includes data flow/inventory, proposed basis/minimization, child-data risk, residual risk register, retention gaps, rights/breach/staff SOP and explicit NO-GO checklist. Draft documentation complete; owner/counsel review, regulatory filing/registration if required, approved retention, operational rights workflows, production controls and real device QA remain open. No real ID intake, audit purge, new provider, submission or legal approval.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,8 +32,12 @@
 
 ## Immediate next steps
 
+- [x] M11 phase 6 draft privacy/DPIA readiness package committed under `docs/privacy-readiness/`, updated draft privacy policy and technical launch checklist. No legal conclusion, filing, risk acceptance or production activation. Legal sources checked 2026-12-08; some direct source pages inaccessible, counsel must verify current rules and procedures.
+- [ ] Owner confirms legal entity, registration applicability, turnover/headcount, privacy lead/contact and vendor/hosting details; qualified Kenyan adviser reviews lawful basis, DPIA necessity/60-day submission, child handling, transfer conditions and retention. No filing or approval yet.
+- [ ] Resolve NO-GO gates: minimal age-assurance choice, pre-collection child screening, versioned consent and withdrawal, rights/appeals/restriction/scoped erasure and retention sweeps; production storage/role/MFA, independent monitoring/alert delivery, incident drill and physical-device QA. Do not enable intake or purge.
+
 - [x] M11 phase 5 local automatic recurrence verified: owner reported 16:02:23 EAT automatic run after 15:57:22 EAT, exit 0, zero missed runs, healthy updated monitor completion 13:02:24.435Z and email disabled. Local monitoring phase complete; no production monitoring or live email delivery claimed.
-- [ ] M11 phase 6: prepare Kenya privacy/DPIA readiness documentation, data inventory and flow map, necessity/proportionality assessment, risk register, retention and data-subject-rights procedures, incident response and legal review gates. Do not enable real ID intake or claim regulatory compliance without approval.
+- [x] M11 phase 6 draft privacy/DPIA readiness documentation prepared; owner/legal review and all production gates remain open. No compliance claim or real intake.
 
 - [x] Owner confirmed first observed scheduled monitoring execution: LastRunTime 2026-12-08 15:57:22 EAT, LastTaskResult 0, next 16:02:22 EAT, zero missed runs; monitor healthy at 12:57:23.537Z, email disabled; cleanup heartbeat healthy at 12:56:24.817Z.
 - [x] Later automatic monitoring run confirmed; completion timestamp advanced and monitor healthy. Independent cleanup heartbeat confirmed on the preceding check. Close phase 5 locally; proceed to phase 6 privacy/DPIA readiness.
@@ -385,6 +389,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — M11 phase 6 draft Kenya privacy and DPIA readiness
+- Added draft DPIA (13 qualitative risks, all residual high/critical pending mitigation), processing/retention register, rights/breach/staff playbook and launch NO-GO approval checklist. Grounded in repository schema 0001–0017, existing API behavior and Kenya DPA/ODPC references. Identified gaps for minor screening, lawful basis, versioned consent/withdrawal, selective rights/erasure, expired OTP/refresh and other retention, provider contracts/transfer and external production controls.
+- Corrected draft policy scope/status; no legal sign-off, controller identity, registration, DPIA filing, retention approval, live data processing, provider activation or code changes. No new CI claims; documentation-only update, owner/counsel review pending.
 
 ### 2026-12-08 — M11 phase 5 local completion
 - Owner reported automatic monitoring execution at 16:02:23 EAT on December 8 following 15:57:22 EAT, exit 0, zero missed runs, next 16:07:22 EAT. Monitor completion advanced from 12:57:23.537Z to 13:02:24.435Z with healthy checks and email delivery disabled. Cleanup heartbeat separately verified on preceding check.

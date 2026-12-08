@@ -1,7 +1,7 @@
 # Tokea age-verification — prelaunch safety and privacy gate
 
 **Status:** Engineering tests with synthetic images passed; **REAL ID/SELFIE INTAKE IS DISABLED**.
-**Date reviewed:** 2026-12-07. **Owner sign-off, legal/privacy approval and production security readiness: NOT YET COMPLETE.**
+**Date reviewed:** 2026-12-08. **Owner sign-off, legal/privacy approval and production security readiness: NOT YET COMPLETE.**
 This is a technical launch checklist, **not** a legal opinion or an authorization to collect identity documents.
 
 ## Current verified behavior (test-only)
@@ -21,7 +21,8 @@ This is a technical launch checklist, **not** a legal opinion or an authorizatio
 - [x] M11 phase 3 dormant audit retention CI and local readiness passed; approved period/production role separation pending.
 
 - [x] M11 phase 4 staff-specific sessions, sign-out/revocation and security events CI and local owner login/logout checks passed. Security events need approved retention and production role separation.
-- [ ] M11 phase 5 independent monitoring source and synthetic alert transition tests added; CI and owner local task/failure recovery pending. External delivery and always-on monitoring remain unverified.
+- [x] M11 phase 5 CI, local outage/recovery, alert previews and automatic monitoring recurrence verified. External delivery and always-on monitoring remain unverified.
+- [x] M11 phase 6 draft documentation: [privacy readiness pack](../../docs/privacy-readiness/README.md). No approved DPIA/registration/legal sign-off; operational rights, minors and approved retention remain blockers.
 
 ## P0 production blockers — must resolve *before* accepting real documents
 
@@ -34,7 +35,7 @@ This is a technical launch checklist, **not** a legal opinion or an authorizatio
 7. **Abuse/security:** Test rate limiting, malware/file validation, content-type spoofing, repeated submissions, malicious image decompression, signed tokens, CSRF threat model, account recovery, reviewer session expiry, brute force and incident-response drills in the eventual production host.
 8. **User experience and disclosure:** Publish a final privacy notice describing categories/purposes of collected data, lawful bases, human review, retention periods, deletion, support contacts, appeal/correction rights and transfers. Confirm disabled/pending/declined UI wording matches actual operations; do not promise five-minute completion.
 9. **Mobile QA:** End-to-end physical Android and iPhone tests for consent and permission prompts, low-bandwidth/resume, ID and selfie cropping/quality, upload failures and saved pending status. Validate host/join/chat locked preapproval, available postapproval, rejected lock, notification content and logout/login.
-10. **Explicit go/no-go:** Named accountable owner signs off legal, infrastructure, retention, incident response and device QA. Only then consider changing `VERIFICATION_UPLOADS_ENABLED=false` and testing with real volunteers under a documented controlled rollout.
+10. **Explicit go/no-go:** See [launch gate](../../docs/privacy-readiness/LAUNCH_GATE.md). Named accountable owner signs off legal, infrastructure, retention, incident response and device QA. Only then consider changing `VERIFICATION_UPLOADS_ENABLED=false` and testing with real volunteers under a documented controlled rollout.
 
 ## Safe local upgrade after CI passes (NOT a real ID activation)
 
