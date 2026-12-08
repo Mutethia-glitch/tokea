@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phase 3 owner applied migration 0016 and read-only readiness passed: intake OFF, policy disabled/unapproved, global hold ON, zero audit records and retention runs. Initial CI runs 47922143891/47922128803 failed restricted direct DELETE regression (permission denied 42501 instead of trigger refusal 23514; deletion was blocked). Trigger now checks role in separate PL/pgSQL branch before protected policy lookup. New CI, local migration replay and API health pending. No live purge or grants. Production role separation, legal retention/erasure policy, storage and external monitoring remain open.
+**Current milestone:** M11 phase 3 dormant audit retention source verified in all six CI jobs on `bbcbd9f` (runs 47923061810 and 47923045828); owner previously confirmed migration 0016 readiness with intake OFF, policy disabled, global hold ON, zero audit records/runs, and subsequently reported API health `ok=True, service=tokea-api` after corrected replay instructions (replay/build output not separately supplied). Local rollout checks reported; next M11 phase 4 reviewer access hardening. No approved retention period, live purge or operator grant. Production role separation, legal retention/erasure policy, storage and external monitoring remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,9 +32,12 @@
 
 ## Immediate next steps
 
+- [x] Corrected audit retention source `bbcbd9f` passed all six CI jobs (47923061810/47923045828), including restricted operator, disabled policy, global hold, batch cap, transactional evidence and replay tests. Owner previously confirmed dormant local schema and subsequently API health; corrected local migration/build output not separately reported.
+- [ ] M11 phase 4: reviewer access hardening, including role/session lifecycle and server-side permission boundaries. Preserve real intake OFF and dormant audit policy; no production grants or live deletion.
+
 - [x] Owner confirmed migration 0016 and read-only retention readiness passed: intake OFF, no approved period, global hold ON, zero audit records/runs.
 - [x] Initial CI runs 47922143891 and 47922128803 failed because SQL boolean expression planning evaluated the protected policy subquery for a direct unprivileged DELETE, returning 42501 instead of expected 23514. No deletion succeeded. Separated role gate and policy lookup into nested PL/pgSQL IF statements without granting extra access.
-- [ ] New CI must pass, then owner replays corrected migration and read-only check, rebuilds and confirms API health. No policy activation or operator grant.
+- [x] Corrected CI passed and owner reported API health after rollout instructions; individual corrected replay/build terminal output not separately supplied. No policy activation or operator grant.
 
 - [x] M11 phase 3 source: migration 0016 adds disabled retention policy (no period, global hold ON), restricted bounded purge function and immutable aggregate evidence; separate operator permission and owner-context checks preserve ordinary UPDATE/DELETE/TRUNCATE protection. No global role/grant or deletion during migration. Synthetic disposable database/roles regression and read-only local readiness check added.
 - [ ] Verify GitHub CI; owner applies migration 0016 with intake disabled, confirms read-only audit retention check, build/cleanup/health. Do not enable policy or grant retention operator. Legal policy approval, individual rights/holds, retention evidence lifecycle and production role separation remain open.
@@ -350,6 +353,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — M11 phase 3 CI and local readiness verified
+- Both corrected CI runs 47923061810 and 47923045828 completed successfully (six jobs). Owner previously confirmed disabled policy/hold and zero counts, then reported API health after corrected rollout instructions. Corrected replay/build output not separately supplied; health alone does not establish the running source revision.
+- Next phase reviewer access hardening. Production retention approval, distinct database ownership, selective holds/rights requests, evidence lifecycle and backups remain open. No real intake or live purge.
 
 ### 2026-12-08 — M11 phase 3 local readiness pass; CI trigger fix
 - Owner confirmed dormant policy check, global hold ON and zero audit records/runs. Both initial CI runs failed the direct DELETE regression on SQLSTATE mismatch: restricted login denied policy-table SELECT before intended trigger refusal. No unauthorized deletion occurred.
