@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Both quiet task actions installed locally (Ready, wscript.exe). Owner reported fresh cleanup heartbeat 2026-12-08T18:36:39.092Z and monitor completion 18:37:30.385Z with api_unavailable alert and email disabled. This demonstrates worker execution and monitor detection, not recovered API or popup absence; scheduler exit results not supplied in this report. Corrected launcher CI runs 48132861409/48132847082 passed. Restore local API, verify recovery and automatic run results/no popups; Android Metro and synthetic-only QA pending. Production and real document processing gates remain open.
+**Current milestone:** Both quiet scheduled-task actions installed locally using wscript.exe; owner reported fresh cleanup/monitor heartbeats, followed by local monitor RECOVERY at 2026-12-08T18:42:06.919Z and healthy completion 18:42:06.921Z after API reachability failure. Corrected launcher CI runs 48132861409/48132847082 passed all eight jobs. Automatic post-recovery task exit results and absence of desktop popups not yet reported. Next confirm those results and resume Android Metro connection and synthetic-only identity QA. Email disabled; production/real document processing gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner confirmed local monitor recovery after API outage, all checks healthy at 18:42:06.921Z, no email delivered. Corrected quiet launcher CI passed all eight jobs (48132861409/48132847082).
+- [ ] Confirm absence of desktop popups and post-recovery automatic scheduler exit results. Resume Android Metro and synthetic-only identity upload/review/deletion QA.
 
 - [x] Owner confirmed both quiet task actions installed, Ready, using system wscript.exe after resolving access denied and active-task guard.
 - [ ] Verify next automatic runs, exit codes and current heartbeats under quiet launcher; confirm no recurring console popups. Resume Metro troubleshooting and synthetic-only mobile QA thereafter.
@@ -423,6 +426,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — local monitor recovery verified
+- Owner reported local RECOVERY alert at 18:42:06.919Z and healthy monitor completion 18:42:06.921Z after API unavailable alert. Mail remains disabled. Corrected launcher CI runs 48132861409/48132847082 passed all eight jobs. Actual absence of popups and post-recovery scheduled exit results still not confirmed.
 
 ### 2026-12-08 — quiet launcher heartbeat evidence
 - Owner reported fresh cleanup success 18:36:39.092Z and monitoring completion 18:37:30.385Z with `api_unavailable`, mail disabled. Monitoring correctly reports API reachability failure; healthy API recovery, scheduler exit codes and popup absence still pending. Corrected launcher CI runs 48132861409/48132847082 passed.
