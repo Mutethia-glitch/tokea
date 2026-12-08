@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Owner confirmed local API identity intake enabled on 2026-12-08: `/healthz/security` returned service tokea-api, identityIntakeDisabled False, identityIntakeMode enabled. Activation preparation CI, eight technical preflight checks, listed Windows ACLs and Git exclusions previously passed; owner-reported privacy adviser document approval recorded. Enabled-state cleanup/monitor execution and synthetic upload/review/deletion verification still pending. Controlled local fictional-material testing only; no real ID collection, production deployment, regulatory filing, backup/sync exclusion or key custody verified. Audit purge remains disabled/hold ON per last preflight.
+**Current milestone:** Controlled local identity intake enabled; owner confirmed `/healthz/security` enabled, then independent cleanup finished and read-only operational monitoring passed under enabled configuration on 2026-12-08. Activation preparation CI, all eight local preflight checks, listed NTFS ACLs and Git exclusions previously verified. Next verify automatic scheduled execution under enabled configuration and synthetic mobile upload/review/deletion. No actual photo upload reported. Fictional-material testing only; production deployment, applicable regulatory processing authorization, backup/sync exclusion, key custody and external alert delivery remain unverified. Audit purge remains disabled/hold ON.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,8 +32,12 @@
 
 ## Immediate next steps
 
+- [x] Owner confirmed enabled-state standalone cleanup and read-only monitor: `PASS: independent identity cleanup finished.` and `PASS: all local operational checks healthy.` No alert sent. No actual identity uploads reported.
+- [ ] Verify both automatic scheduled task executions after activation, healthy persisted monitor/cleanup status, then synthetic mobile identity upload/review/deletion without real documents. If controls fail, pause intake but keep retention running.
+
 - [x] Owner confirmed local API runtime identity intake enabled (`identityIntakeDisabled=False`, `identityIntakeMode=enabled`). No actual identity upload reported. This is controlled local test mode only, not production authorization.
-- [ ] Verify enabled-state independent cleanup and health monitor, then automatic scheduled execution and synthetic mobile upload/review/deletion; pause intake if any checks fail. Backup exclusion, key custody, applicable regulatory requirements and production controls remain open.
+- [x] Enabled-state independent cleanup and read-only health monitor passed.
+- [ ] Automatic scheduled execution under enabled intake and synthetic mobile upload/review/deletion pending. Backup exclusion, key custody, applicable regulatory requirements and production controls remain open.
 
 - [x] Owner supplied Windows ACL output and Git ignore matches for private verification directory and `.env.local`; private directory has current account and SYSTEM only; env file inherits current account, SYSTEM and Administrators. No secret values or real documents supplied.
 - [ ] Owner confirms backup/sync exclusion and key custody; perform controlled local enabled-state test with fictional materials only, verify runtime intake mode, both scheduled worker/monitor results and rollback. No actual data processing or public production rollout authorized by this test; applicable legal/ODPC requirements and external alerting remain outstanding.
@@ -406,6 +410,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — enabled-state cleanup and monitoring verified
+- Owner confirmed independent cleanup finished successfully and read-only monitoring reported all local operational checks healthy after enabling local identity intake; no alert sent. No real or synthetic photo upload reported in this test.
+- Automatic scheduled execution with intake enabled and synthetic mobile end-to-end QA remain pending. No production or legal processing authorization inferred.
 
 ### 2026-12-08 — controlled local intake runtime enabled
 - Owner confirmed API health security response: service tokea-api, identityIntakeDisabled False, identityIntakeMode enabled. No actual photo collection or enabled-state worker success reported yet.
