@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** M11 phase 4 locally verified; M11 phase 5 independent read-only local monitoring, runtime intake probe, deduplicated alert/recovery logic, optional explicitly gated Gmail delivery and separate Windows task source implemented. CI and owner local rollout pending. No real intake, live email, production deployment or paid service authorized; audit purge disabled/global hold ON. External monitoring, production permissions, retention and legal approval remain open.
+**Current milestone:** M11 phase 5 monitoring source `d19e205` passed all six CI jobs (runs 48062587474 and 48062577318); owner confirmed healthy read-only local monitor, including updated API runtime policy probe, database, storage configuration, cleanup heartbeat and retention checks. No alert sent. Next: deliberate local API outage/recovery preview and separate Windows monitoring task recurrence. External monitoring and live email delivery remain unverified; real intake OFF and audit purge disabled/hold ON.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -32,8 +32,12 @@
 
 ## Immediate next steps
 
+- [x] M11 phase 5 CI: all six jobs passed (48062587474/48062577318), including synthetic monitor outage/alert transitions and prior regressions. Owner confirmed `--check` reports all local operational checks healthy, no alert sent.
+- [ ] Owner verifies API-down alert preview and recovery, then separate monitoring scheduled task and automatic recurrence; no live email during outage drill.
+
 - [x] M11 phase 5 source: independent read-only API/runtime policy, PostgreSQL, retention queue, private store/key configuration and heartbeat checks; coarse state, stale status, deduplicated incident/recovery previews and explicitly opt-in Gmail transport; separate Windows task and synthetic CI failure/recovery regression. No live email or actual production infrastructure provisioned.
-- [ ] CI then owner rebuild/restart, run read-only monitor, verify deliberate API-offline detection and recovery locally, register separate monitoring task and confirm recurrence. External always-on monitor/heartbeat and actual email delivery still require separate approval and verification.
+- [x] CI and owner read-only local monitor passed. API runtime policy endpoint reached; individual rebuild logs not separately supplied.
+- [ ] Deliberate API-offline detection and recovery, separate monitoring task and recurrence pending. External always-on monitoring and actual email delivery still require separate approval and verification.
 
 - [x] M11 phase 4 corrected CI: all six jobs passed on `7221017` (48061309105/48061298801). Owner completed six manual dashboard checks and reported read-only session readiness after sign-out: zero active staff sessions, two security events, intake OFF, audit deletion disabled/hold ON. Local phase verified; individual security event types not separately queried.
 - [x] M11 phase 5 monitoring source and regression tests implemented; verification pending. External always-on service and actual alert delivery remain deployment gates.
@@ -366,6 +370,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — M11 phase 5 initial local monitor verified
+- Both CI runs 48062587474 and 48062577318 passed all six jobs. Owner reported healthy read-only monitor, no alert sent. Next: local outage/recovery drill and separate scheduled monitoring recurrence. No external service or live mail tested.
 
 ### 2026-12-08 — M11 phase 5 local monitoring source
 - Added independent read-only health/policy/retention/storage/heartbeat checks, coarse atomic local state and incident/recovery previews, optional explicitly gated Gmail delivery and separate Windows monitoring task. Tests use synthetic fixtures and a fake sender; no live emails, cloud services or real documents. CI and local verification pending.
