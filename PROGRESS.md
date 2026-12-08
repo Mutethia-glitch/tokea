@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Quiet Windows scheduled-task upgrade `6eedd70` implemented; owner reported cleanup action update succeeded but health-monitor action update failed with HRESULT 0x80070005 (Access denied). Upgrade attempts rollback of previously changed actions; final task actions not yet verified. Next rerun under same Windows account with elevated PowerShell, inspect both actions and verify subsequent automatic execution/heartbeats and popup suppression. Enabled-state cleanup/monitoring previously verified; synthetic Android QA pending. No environment or intake change authorized by this fix.
+**Current milestone:** Owner confirmed both quiet scheduled-task actions installed: Tokea-Identity-Cleanup and Tokea-Health-Monitor Ready, both launch C:\WINDOWS\system32\wscript.exe. Previous permission/active-task upgrade obstacles resolved. Next verify automatic execution results, fresh heartbeats and absence of popups; launcher CI not yet independently confirmed. Enabled-state security services passed before upgrade; Android Metro connection and synthetic-only QA remain pending. No environment change, real data processing or production launch authorized by this fix.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner confirmed both quiet task actions installed, Ready, using system wscript.exe after resolving access denied and active-task guard.
+- [ ] Verify next automatic runs, exit codes and current heartbeats under quiet launcher; confirm no recurring console popups. Resume Metro troubleshooting and synthetic-only mobile QA thereafter.
 
 - [ ] Quiet task upgrade owner attempt: cleanup action update reported success, health monitor `Set-ScheduledTask` denied (0x80070005). Script attempts rollback; owner to rerun using elevated PowerShell under same account and verify actual actions, automatic results and no popups. No task disablement reported; rollback not independently verified.
 
@@ -420,6 +423,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — quiet task actions installed locally
+- Owner confirmed both existing tasks Ready and launching system wscript.exe. Upgrade permission and running-task guard obstacles resolved. Actual automatic execution and absence of popups remain pending verification; no production or real identity processing inferred.
 
 ### 2026-12-08 — quiet task upgrade permission issue
 - Owner reported cleanup action update succeeded, second task update denied by Windows (HRESULT 0x80070005). Script attempts rollback; actual resulting actions not yet inspected. Recommend elevated PowerShell under same account and verify both actions and later scheduled runs. No task disabled or credentials changed by intended upgrade.
