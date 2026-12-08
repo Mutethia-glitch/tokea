@@ -127,3 +127,17 @@ jobs:
         run: bun run generate:icons
       - name: Validate Expo Android JS bundle
         run: bunx expo export --platform android --output-dir .expo-dist
+
+  windows-task-launcher:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.5"
+      - name: Validate quiet launcher exit codes and working directory with fictional fixtures
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\services\api\scripts\test-quiet-task-launcher.ps1

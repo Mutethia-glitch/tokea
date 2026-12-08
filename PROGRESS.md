@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Controlled local identity intake enabled and automatic security tasks verified under enabled configuration. Owner reported cleanup scheduled execution 2026-12-08 17:16:23 EAT, monitor 17:17:23 EAT, both exit 0/zero missed runs, next runs 17:21:22/17:22:22 EAT; cleanup heartbeat 14:16:25.364Z and monitor completion 14:17:24.853Z healthy, email disabled. CI, preflight, ACL and Git exclusion checks previously passed. Next synthetic Android upload/review/deletion and eligibility QA. No real document upload reported. Fictional-only local test mode; production controls, backup/sync exclusion, key custody, applicable regulatory processing authorization and live alert delivery remain unverified.
+**Current milestone:** Enabled-state cleanup and monitoring previously verified. Owner confirmed Android emulator connected (emulator-5554) and Tokea installed (`com.tokea.social`), but Metro reported no connected apps; mobile QA pending. Owner reports recurring CMD windows interfering with work, consistent with scheduled console processes. Quiet scheduled-task launcher and in-place action upgrade implemented; Windows CI/local automatic execution and absence of popups pending. Same schedule/principal/security controls, no environment or intake change. Synthetic-only local test mode; real processing and production gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,10 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner confirmed emulator detected by adb and Tokea package installed; Metro connection still pending. Reported periodic console popups consistent with scheduled cleanup/monitor jobs.
+- [x] Quiet task source: synchronous windowless launcher propagates Bun exit code; independent cleanup child uses windowsHide; new installers use quiet action. Upgrade validates both existing tasks and changes only actions, preserving schedule and principal. No task disabled or credentials changed.
+- [ ] Owner pulls and runs quiet action upgrade; verify both automatic task results/heartbeats and no popup over subsequent cycles. Windows launcher CI pending; then resume Metro and synthetic Android QA.
 
 - [x] Enabled-state scheduled cleanup and monitoring passed: 17:16:23 and 17:17:23 EAT respectively, both exit 0, zero missed runs, fresh cleanup/monitor heartbeats; mail disabled. Owner-reported results, no actual photos processed.
 - [ ] Synthetic-only Android end-to-end upload, admin review, encrypted file deletion and eligibility QA. Use fictional fixtures, no actual identity documents; pause intake after controlled testing until applicable production gates resolved.
@@ -414,6 +418,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — quiet local scheduled task actions
+- Owner reports periodic CMD popups interrupt work. Added visible/inspectable scheduled-task action upgrade to invoke the same Bun checks via Windows Script Host without console windows, wait for exit and propagate status. Cleanup child also requests windowsHide. Existing principals/triggers/settings retained; no task disabled, no real intake or secret changes.
+- Added Windows synthetic launcher regression for exit codes and working directory; CI and actual scheduled runs/popup verification pending. Owner confirmed emulator installed; Metro connection and mobile synthetic QA pending.
 
 ### 2026-12-08 — enabled-state scheduled security services verified
 - Owner reported cleanup run 17:16:23 EAT and health monitor run 17:17:23 EAT, both exit 0 with zero missed runs and next runs scheduled. Cleanup heartbeat 14:16:25.364Z; monitor completion 14:17:24.853Z, healthy, email disabled.

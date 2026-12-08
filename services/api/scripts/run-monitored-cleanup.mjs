@@ -53,7 +53,7 @@ if(mode==="--status"){
   let reason="unsafe_configuration";
   if(valid){
     const run=spawnSync(process.execPath,[fileURLToPath(new URL("./cleanup-verification.mjs",import.meta.url))],
-      {env:process.env,stdio:"ignore",timeout:90_000,killSignal:"SIGKILL"});
+      {env:process.env,stdio:"ignore",windowsHide:true,timeout:90_000,killSignal:"SIGKILL"});
     reason=run.error?.code==="ETIMEDOUT"?"timeout":run.status===0&&!run.error?null:"cleanup_failed";
   }
   const finishedAt=new Date().toISOString();
