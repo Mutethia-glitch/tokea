@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-08  
-**Current milestone:** Owner-reported privacy adviser document approval; activation preparation `2443f81` passed all six CI jobs. Owner confirmed all eight local activation prerequisites PASS and supplied NTFS ACL evidence: private directory lists current account and SYSTEM only (non-inherited); `.env.local` lists current account, SYSTEM and Administrators (inherited). Both paths match `.gitignore`. This confirms listed ACLs and ignore rules, not effective administrator isolation, backup/sync exclusion, key custody or absence of historical commits. Next controlled local enabled-state test with fictional materials only; actual environment flag not yet confirmed changed. Regulatory processing authorization, production infrastructure/external alerting and operational privacy rights remain open; audit purge disabled/hold ON.
+**Current milestone:** Owner confirmed local API identity intake enabled on 2026-12-08: `/healthz/security` returned service tokea-api, identityIntakeDisabled False, identityIntakeMode enabled. Activation preparation CI, eight technical preflight checks, listed Windows ACLs and Git exclusions previously passed; owner-reported privacy adviser document approval recorded. Enabled-state cleanup/monitor execution and synthetic upload/review/deletion verification still pending. Controlled local fictional-material testing only; no real ID collection, production deployment, regulatory filing, backup/sync exclusion or key custody verified. Audit purge remains disabled/hold ON per last preflight.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner confirmed local API runtime identity intake enabled (`identityIntakeDisabled=False`, `identityIntakeMode=enabled`). No actual identity upload reported. This is controlled local test mode only, not production authorization.
+- [ ] Verify enabled-state independent cleanup and health monitor, then automatic scheduled execution and synthetic mobile upload/review/deletion; pause intake if any checks fail. Backup exclusion, key custody, applicable regulatory requirements and production controls remain open.
 
 - [x] Owner supplied Windows ACL output and Git ignore matches for private verification directory and `.env.local`; private directory has current account and SYSTEM only; env file inherits current account, SYSTEM and Administrators. No secret values or real documents supplied.
 - [ ] Owner confirms backup/sync exclusion and key custody; perform controlled local enabled-state test with fictional materials only, verify runtime intake mode, both scheduled worker/monitor results and rollback. No actual data processing or public production rollout authorized by this test; applicable legal/ODPC requirements and external alerting remain outstanding.
@@ -403,6 +406,10 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-08 — controlled local intake runtime enabled
+- Owner confirmed API health security response: service tokea-api, identityIntakeDisabled False, identityIntakeMode enabled. No actual photo collection or enabled-state worker success reported yet.
+- Next verify independent cleanup and monitoring under enabled mode and controlled fictional-only end-to-end testing. No production activation or regulatory approval inferred.
 
 ### 2026-12-08 — local storage ACL and Git exclusion evidence
 - Owner supplied `icacls` output: private directory current account and SYSTEM only, non-inherited; `.env.local` inherited current account, SYSTEM and Administrators. Git ignore rules matched both paths. No actual key or account data copied. Effective administrator isolation, backup/sync exclusion, historical tracking and key custody not established by these outputs.
