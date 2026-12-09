@@ -4,7 +4,7 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { EmptyState } from "@/ui";
 import { MessageBox } from "@/native-cards";
-import { colors, layout } from "@/theme";
+import { colors, layout, space, fieldStyle } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { currentUserId } from "@/phone-login";
 import { meetingMapsUrl } from "@/meeting-maps";
@@ -56,9 +56,9 @@ export default function SessionChat(){
   return <KeyboardAvoidingView style={{flex:1,backgroundColor:colors.background}}
     behavior={Platform.OS==="ios"?"padding":undefined}>
     <View style={{width:"100%",maxWidth:layout.maxWidth,alignSelf:"center",flex:1,
-      paddingHorizontal:19}}>
+      paddingHorizontal:layout.contentPadding}}>
       <View style={{flexDirection:"row",alignItems:"center",gap:13,
-        paddingTop:15,paddingBottom:16,borderBottomColor:colors.border,borderBottomWidth:1}}>
+        paddingTop:layout.contentTop,paddingBottom:space.lg,borderBottomColor:colors.border,borderBottomWidth:1}}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back to chats"
           onPress={()=>router.back()} style={{height:42,width:42,
             borderRadius:14,backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
@@ -81,14 +81,14 @@ export default function SessionChat(){
       {error?<View style={{marginTop:12}}><MessageBox text={error}/></View>:null}
       <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
         style={{flex:1}}
-        contentContainerStyle={{paddingVertical:19,gap:11,flexGrow:1}}
+        contentContainerStyle={{paddingVertical:space.lg,gap:space.md,flexGrow:1}}
         ListEmptyComponent={!busy&&!error?<EmptyState icon="chatbubble-ellipses-outline"
           title="Say hello to your group"
           description="This is your space to make plans. Keep the conversation respectful and meet in public."/>:undefined}
         renderItem={({item})=>{
           const mine=!!myId&&item.authorId===myId;
           return <View style={{alignSelf:mine?"flex-end":"flex-start",
-            maxWidth:"87%",padding:15,borderRadius:19,
+            maxWidth:"88%",paddingHorizontal:space.lg,paddingVertical:space.md,borderRadius:18,
             borderBottomRightRadius:mine?5:19,borderBottomLeftRadius:mine?19:5,
             backgroundColor:mine?colors.brand:colors.card,
             borderColor:mine?colors.brand:colors.border,borderWidth:1}}>
@@ -96,9 +96,9 @@ export default function SessionChat(){
               {displayCopy(item.authorName)}
             </Text>:null}
             {item.location?<Pressable accessibilityRole="button" accessibilityLabel="Open meeting location" onPress={()=>openPin(item.location!)}
-              style={{minWidth:175,gap:8,paddingVertical:7}}>
+              style={{width:200,maxWidth:"100%",gap:space.sm,paddingVertical:space.xs}}>
               <View style={{flexDirection:"row",gap:7,alignItems:"center"}}><Ionicons name="location" size={22} color={mine?"#FFFFFF":colors.brand}/><Text style={{fontWeight:"800",color:mine?"#FFFFFF":colors.ink}}>Meeting location</Text></View>
-              <Text style={{color:mine?"#FFFFFF":colors.ink,fontSize:14}}>{item.location.name}</Text>
+              <Text style={{color:mine?"#FFFFFF":colors.ink,fontSize:15,lineHeight:22,fontWeight:"700"}}>{item.location.name}</Text>
               {item.location.areaLabel?<Text style={{color:mine?"#E5D7FF":colors.muted,fontSize:12}}>{item.location.areaLabel}</Text>:null}
               <Text style={{color:mine?"#E5D7FF":colors.brand,fontWeight:"700",fontSize:12}}>Open in Google Maps ›</Text>
             </Pressable>:<Text style={{color:mine?"#FFFFFF":colors.ink,marginTop:mine?0:6,
@@ -111,20 +111,18 @@ export default function SessionChat(){
           </View>;
         }}/>
       {canShare?<Pressable accessibilityRole="button" disabled={sending} onPress={confirmShare}
-        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,padding:12,backgroundColor:colors.brandSoft,borderRadius:13}}>
+        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,marginBottom:space.sm,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius}}>
         <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>Send location</Text>
       </Pressable>:null}
       <View style={{flexDirection:"row",alignItems:"center",gap:9,
-        paddingVertical:13,borderTopColor:colors.border,borderTopWidth:1}}>
+        paddingVertical:space.md,borderTopColor:colors.border,borderTopWidth:1}}>
         <TextInput accessibilityLabel="Message" value={input} onChangeText={setInput}
           placeholder="Write a message…" placeholderTextColor={colors.subtle}
           maxLength={500} multiline
-          style={{flex:1,minHeight:48,maxHeight:110,borderWidth:1,
-            borderColor:colors.borderStrong,borderRadius:17,backgroundColor:colors.card,
-            color:colors.ink,paddingHorizontal:15,paddingVertical:10,fontSize:14}}/>
+          style={[fieldStyle,{flex:1,maxHeight:112,fontSize:14}]}/>
         <Pressable accessibilityRole="button" accessibilityLabel="Send message"
           onPress={()=>void submit()} disabled={sending||!input.trim()||!!error}
-          style={{width:48,height:48,borderRadius:16,backgroundColor:colors.brand,
+          style={{width:layout.controlHeight,height:layout.controlHeight,borderRadius:layout.controlRadius,backgroundColor:colors.brand,
             alignItems:"center",justifyContent:"center",
             opacity:sending||!input.trim()||!!error?.45:1}}>
           <Ionicons name="send" size={20} color="#FFFFFF"/>

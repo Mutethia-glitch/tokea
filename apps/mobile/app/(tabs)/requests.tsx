@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { EmptyState, GateCard, Heading, Paper, Screen, SectionHeading } from "@/ui";
-import { colors } from "@/theme";
+import { colors, layout, space } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { Action, MessageBox } from "@/native-cards";
 import { cancelRequest, decideRequest, listRequests, type NativeRequest } from "@/sessions";
@@ -43,7 +43,7 @@ export default function RequestsScreen(){
   const records=tab==="incoming"?incoming:sent;
   const statusColor=(status:NativeRequest["status"])=>status==="accepted"?colors.success:
     status==="declined"?colors.danger:status==="cancelled"?colors.muted:colors.warning;
-  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:65}}
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:layout.scrollBottom}}
     showsVerticalScrollIndicator={false}>
     <Heading title="Your requests" subtitle="Every connection starts with a simple hello."/>
     {needsVerification?<GateCard
@@ -52,19 +52,21 @@ export default function RequestsScreen(){
       onPress={()=>router.push("/(tabs)/profile")}/>:null}
     {!needsVerification?<>
       <View style={{flexDirection:"row",backgroundColor:colors.surface,
-        borderRadius:17,padding:5,marginBottom:21}}>
-        {(["incoming","sent"] as const).map(which=><View key={which} style={{flex:1}}>
-          <View style={{borderRadius:13,backgroundColor:tab===which?colors.card:"transparent",
-            borderWidth:tab===which?1:0,borderColor:colors.border}}>
-            <Action secondary={tab!==which} label={
-              which==="incoming"?"Incoming · "+incoming.length:"Sent · "+sent.length
-            } onPress={()=>setTab(which)}/>
-          </View>
-        </View>)}
+        borderRadius:layout.controlRadius,padding:space.xs,gap:space.xs,marginBottom:layout.sectionGap}}>
+        {(["incoming","sent"] as const).map(which=><Pressable key={which}
+          accessibilityRole="button" accessibilityState={{selected:tab===which}}
+          onPress={()=>setTab(which)}
+          style={{flex:1,minHeight:layout.tapHeight,paddingVertical:space.sm,paddingHorizontal:space.sm,
+            alignItems:"center",justifyContent:"center",borderRadius:10,
+            backgroundColor:tab===which?colors.brand:"transparent"}}>
+          <Text style={{fontWeight:"700",fontSize:14,color:tab===which?"#FFFFFF":colors.muted,textAlign:"center"}}>
+            {which==="incoming"?"Incoming · "+incoming.length:"Sent · "+sent.length}
+          </Text>
+        </Pressable>)}
       </View>
       <SectionHeading title={tab==="incoming"?"Incoming invitations":"Your join requests"}
         caption={tab==="incoming"?"People hoping to join your plans":"Meetups you're interested in"}/>
-      {busy?<ActivityIndicator color={colors.brand} style={{marginTop:18}}/>:null}
+      {busy&&records.length===0?<ActivityIndicator color={colors.brand} style={{marginTop:space.lg}}/>:null}
       {error?<MessageBox text={error}/>:null}
       {!busy&&!error&&records.length===0?<EmptyState
         icon={tab==="incoming"?"mail-open-outline":"paper-plane-outline"}
@@ -76,7 +78,7 @@ export default function RequestsScreen(){
         onPress={tab==="sent"?()=>router.navigate("/(tabs)"):undefined}/>:null}
       {records.map(r=><Paper key={r.id}>
         <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",
-          gap:10,marginBottom:10}}>
+          gap:space.md,marginBottom:space.md}}>
           <View style={{backgroundColor:colors.brandSoft,borderRadius:30,
             paddingVertical:6,paddingHorizontal:10}}>
             <Text style={{fontSize:11,color:colors.brand,fontWeight:"700"}}>
@@ -91,7 +93,7 @@ export default function RequestsScreen(){
         </View>
         <Text style={{fontWeight:"800",fontSize:17,lineHeight:24,
           letterSpacing:-.25,color:colors.ink}}>{displayCopy(r.title)}</Text>
-        <View style={{flexDirection:"row",alignItems:"center",gap:6,marginTop:11}}>
+        <View style={{flexDirection:"row",alignItems:"center",gap:6,marginTop:space.md}}>
           <Ionicons name="location-outline" size={15} color={colors.brand}/>
           <Text style={{fontSize:12,color:colors.muted,flex:1}}>
             {displayCopy(r.neighbourhood)} · {r.partySize} {r.partySize===1?"guest":"guests"}
@@ -103,18 +105,18 @@ export default function RequestsScreen(){
         </Text>
         {r.intro?<Text style={{color:colors.muted,marginTop:6,
           fontSize:13,lineHeight:21}}>{displayCopy(r.intro)}</Text>:null}
-        {r.status==="pending"&&tab==="incoming"?<View style={{marginTop:18,
-          flexDirection:"row",gap:10}}>
+        {r.status==="pending"&&tab==="incoming"?<View style={{marginTop:space.lg,
+          flexDirection:"row",gap:space.sm}}>
           <View style={{flex:1}}><Action label="Accept" disabled={sending===r.id}
             onPress={()=>void act(r,"accepted")}/></View>
           <View style={{flex:1}}><Action label="Decline" secondary disabled={sending===r.id}
             onPress={()=>void act(r,"declined")}/></View>
         </View>:null}
-        {r.status==="pending"&&tab==="sent"?<View style={{marginTop:18}}>
+        {r.status==="pending"&&tab==="sent"?<View style={{marginTop:space.lg}}>
           <Action secondary label="Cancel request" disabled={sending===r.id}
             onPress={()=>void act(r,"cancelled")}/>
         </View>:null}
-        {r.status==="accepted"?<View style={{marginTop:18}}>
+        {r.status==="accepted"?<View style={{marginTop:space.lg}}>
           <Action label={tab==="incoming"?"Open chat · send location":"Open private chat"} onPress={()=>router.push({
             pathname:"/chats/[id]",params:{id:r.sessionId}})}/>
         </View>:null}

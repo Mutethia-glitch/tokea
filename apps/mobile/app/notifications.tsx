@@ -4,7 +4,7 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { fetchInbox, markAllNotificationsRead, markNotificationRead, type InboxItem } from "@/api";
 import { EmptyState, Eyebrow } from "@/ui";
-import { colors, layout } from "@/theme";
+import { colors, layout, space } from "@/theme";
 import { displayCopy } from "@/display-copy";
 
 export default function NotificationsScreen(){
@@ -36,7 +36,7 @@ export default function NotificationsScreen(){
   return <View style={{flex:1,backgroundColor:colors.background}}>
     <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled"
       style={{flex:1}}
-      contentContainerStyle={{padding:20,paddingBottom:50,maxWidth:layout.maxWidth,
+      contentContainerStyle={{paddingHorizontal:layout.contentPadding,paddingTop:layout.contentTop,paddingBottom:layout.scrollBottom,maxWidth:layout.maxWidth,
         width:"100%",alignSelf:"center",flexGrow:1}}
       data={items}
       keyExtractor={item=>item.id}
@@ -44,14 +44,14 @@ export default function NotificationsScreen(){
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
           hitSlop={10} style={{height:44,width:44,borderRadius:14,backgroundColor:colors.card,
             borderWidth:1,borderColor:colors.border,alignItems:"center",justifyContent:"center",
-            marginBottom:25}}>
+            marginBottom:space.lg}}>
           <Ionicons name="arrow-back" size={21} color={colors.ink}/>
         </Pressable>
         <Eyebrow>YOUR UPDATES</Eyebrow>
         <Text style={{color:colors.ink,fontSize:29,fontWeight:"800",letterSpacing:-.85}}>
           Notifications
         </Text>
-        <Text style={{color:colors.muted,fontSize:13,lineHeight:21,marginTop:6,marginBottom:24}}>
+        <Text style={{color:colors.muted,fontSize:13,lineHeight:21,marginTop:space.sm,marginBottom:layout.sectionGap}}>
           Messages, invitations and updates — all in one place.
         </Text>
       </View>}
@@ -64,10 +64,10 @@ export default function NotificationsScreen(){
       renderItem={({item})=><Pressable
         onPress={()=>void openItem(item)} accessibilityRole="button"
         accessibilityLabel={displayCopy(item.title)+": "+displayCopy(item.body)}
-        style={({pressed})=>({backgroundColor:colors.card,borderRadius:20,
-          padding:17,borderWidth:1,borderColor:colors.border,marginBottom:11,
+        style={({pressed})=>({backgroundColor:colors.card,borderRadius:layout.cardRadius,
+          padding:layout.cardPadding,borderWidth:1,borderColor:colors.border,marginBottom:layout.cardGap,
           opacity:pressed?.82:1})}>
-        <View style={{flexDirection:"row",alignItems:"flex-start",gap:13}}>
+        <View style={{flexDirection:"row",alignItems:"flex-start",gap:space.md}}>
           <View style={{height:42,width:42,borderRadius:14,alignItems:"center",
             justifyContent:"center",backgroundColor:colors.brandSoft}}>
             <Ionicons name={item.kind.includes("verification")||item.kind.includes("age_")?

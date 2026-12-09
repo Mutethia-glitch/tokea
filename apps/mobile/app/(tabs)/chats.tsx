@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { EmptyState, GateCard, Heading, Paper, Screen, SectionHeading } from "@/ui";
-import { colors } from "@/theme";
+import { colors, layout, space } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { listRequests, type NativeRequest } from "@/sessions";
 import { getVerificationStatus } from "@/verification";
@@ -30,14 +30,14 @@ export default function ChatsScreen(){
   },[]);
   useFocusEffect(useCallback(()=>{void load();},[load]));
   return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-    contentContainerStyle={{paddingBottom:60}}>
+    contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
     <Heading title="Conversations" subtitle="Real plans begin with good conversation."/>
     {needsVerification?<GateCard title="Chats are for verified members"
       description="Chats open after your age is approved and a host accepts your request. You can still discover meetups now."
       onPress={()=>router.push("/(tabs)/profile")}/>:null}
-    {busy?<ActivityIndicator color={colors.brand} style={{marginTop:24}}/>:null}
+    {busy?<ActivityIndicator color={colors.brand} style={{marginTop:space.lg}}/>:null}
     {error?<View style={{backgroundColor:colors.brandPale,
-      padding:17,borderRadius:16,marginBottom:15}}>
+      padding:layout.cardPadding,borderRadius:layout.cardRadius,marginBottom:layout.cardGap}}>
       <Text style={{color:colors.ink,fontSize:13}}>{error}</Text>
     </View>:null}
     {!busy&&!error&&!needsVerification&&chats.length===0?<EmptyState
@@ -50,7 +50,7 @@ export default function ChatsScreen(){
       accessibilityRole="button" accessibilityLabel={"Open chat for "+displayCopy(item.title)}
       onPress={()=>router.push({pathname:"/chats/[id]",params:{id:item.sessionId}})}>
       <Paper>
-        <View style={{flexDirection:"row",alignItems:"center",gap:13}}>
+        <View style={{flexDirection:"row",alignItems:"center",gap:space.md}}>
           <View style={{height:50,width:50,borderRadius:16,alignItems:"center",
             justifyContent:"center",backgroundColor:colors.brandSoft}}>
             <Ionicons name="chatbubbles-outline" size={23} color={colors.brand}/>
@@ -58,10 +58,10 @@ export default function ChatsScreen(){
           <View style={{flex:1}}>
             <Text style={{fontSize:15,fontWeight:"800",color:colors.ink}}
               numberOfLines={2}>{displayCopy(item.title)}</Text>
-            <Text style={{fontSize:12,color:colors.muted,marginTop:5}}>
+            <Text style={{fontSize:12,color:colors.muted,marginTop:space.xs}}>
               {displayCopy(item.category)} · {displayCopy(item.neighbourhood)}
             </Text>
-            <Text style={{fontSize:11,color:colors.success,marginTop:5}}>
+            <Text style={{fontSize:11,color:colors.success,marginTop:space.xs}}>
               Confirmed members only
             </Text>
           </View>

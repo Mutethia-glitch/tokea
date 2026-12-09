@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner requested more professional native spacing and padding. Shared 4/8/12/16/20/24/32 spacing scale, 16-point page/card padding, 20-point card radius, 52-point controls and 44-point chips added; Host/Discover/detail and shared card layouts aligned, card metadata wraps. Remaining screen-specific spacing pass and CI/device QA pending. No API or migration changes for styling. Prior 0020/local validation and privacy gates remain open.
+**Current milestone:** Owner requested more professional native spacing and padding. Shared 4/8/12/16/20/24/32 spacing scale, 16-point page/card padding, 20-point card radius, 52-point controls and 44-point chips added; Host/Discover/detail and shared card layouts aligned, card metadata wraps. Profile, Requests, Chats and Notifications spacing now aligned; onboarding/verification/privacy follow-up and CI/device QA pending. No API or migration changes for styling. Prior 0020/local validation and privacy gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -443,6 +443,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — profile and communication spacing
+- Aligned profile editor, meetup rows, preference cards, request segment tabs, chat rows and bubbles, message composer and notifications with shared spacing/field/control tokens. Preserved existing private place sharing and age checks. CI/device rendering pending. Owner requested a replacement Muratina photo, but received attachment is the previous host badge screenshot; no photo replacement made.
 
 ### 2026-12-09 — shared native spacing system
 - Added shared spacing tokens and field style, aligned core cards/Host/Discover/detail, standardized controls and chip gaps, allowed metadata wrapping. CI/device QA pending; remaining screen-specific spacing follow-up. No backend or authorization changes.

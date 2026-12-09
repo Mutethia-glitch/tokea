@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect } from "expo-router";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { Eyebrow, Heading, Paper, Screen, SectionHeading } from "@/ui";
-import { colors } from "@/theme";
+import { colors, layout, space, fieldStyle } from "@/theme";
 import { Action, MessageBox, VerifiedBadge } from "@/native-cards";
 import { currentUserId,signOut } from "@/phone-login";
 import { changeDisplayName,currentAvatarUri,loadPublicProfile,persistProfilePhoto,
@@ -90,7 +90,7 @@ export default function ProfileScreen(){
   const approved=verification?.verified===true;
   const pending=verification?.status==="pending";
   return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-    contentContainerStyle={{paddingBottom:55}}>
+    contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
     <Eyebrow>YOUR SPACE</Eyebrow>
     <Heading title="My profile" subtitle="Your identity, your plans, your Tokea experience."/>
     {!currentId?<Paper>
@@ -99,28 +99,28 @@ export default function ProfileScreen(){
       <Action label="Sign in with phone" onPress={()=>router.push("/sign-in")}/>
     </Paper>:<>
       <Paper>
-        <View style={{flexDirection:"row",alignItems:"center",gap:16,paddingVertical:8,marginBottom:18}}>
+        <View style={{flexDirection:"row",alignItems:"center",gap:space.lg,paddingVertical:space.xs,marginBottom:editing?space.lg:0}}>
           <View style={{borderWidth:3,borderColor:colors.brandSoft,borderRadius:60,padding:4}}>
             <PersonAvatar userId={currentId} name={profile?.displayName||"You"}
               hasPhoto={profile?.hasPhoto??false} photoVersion={profile?.photoVersion}
-              localUri={avatar} size={78}/>
+              localUri={avatar} size={72}/>
           </View>
-          <View style={{flex:1,gap:5}}>
+          <View style={{flex:1,gap:space.xs}}>
             <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
               <Text style={{color:colors.ink,fontSize:22,fontWeight:"800",letterSpacing:-.5,flexShrink:1}}>{profile?.displayName||"Your name"}</Text>
               {approved?<VerifiedBadge size={22}/>:null}
             </View>
             <Text style={{color:colors.muted,fontSize:12}}>{approved?"Age verified":"Your public profile"}</Text>
-            <Pressable accessibilityRole="button" onPress={()=>setEditing(v=>!v)} style={{paddingVertical:8,alignSelf:"flex-start"}}>
+            <Pressable accessibilityRole="button" onPress={()=>setEditing(v=>!v)} style={{minHeight:layout.tapHeight,justifyContent:"center",alignSelf:"flex-start"}}>
               <Text style={{color:colors.brand,fontSize:13,fontWeight:"800"}}>{editing?"Close editor":"Edit profile"}</Text>
             </Pressable>
           </View>
         </View>
-        {editing?<View style={{gap:12}}>
+        {editing?<View style={{gap:space.md,borderTopWidth:1,borderTopColor:colors.border,paddingTop:space.lg}}>
           <Text style={{color:colors.ink,fontSize:13,fontWeight:"800"}}>Display name</Text>
           <TextInput value={name} onChangeText={setName} maxLength={60} accessibilityLabel="Display name"
             placeholder="How should people call you?" placeholderTextColor={colors.subtle}
-            style={{minHeight:50,paddingHorizontal:15,borderWidth:1,borderColor:colors.borderStrong,borderRadius:14,color:colors.ink,backgroundColor:colors.card}}/>
+            style={fieldStyle}/>
           <Action label="Save changes" disabled={busy||name.trim().length<2} onPress={()=>void saveName()}/>
           <Action secondary label={busy?"Saving photo…":"Change profile photo"} disabled={busy} onPress={()=>void chooseAvatar()}/>
           {avatar||profile?.hasPhoto?<Action secondary label="Remove photo" disabled={busy} onPress={()=>void removePhoto()}/>:null}
@@ -133,7 +133,7 @@ export default function ProfileScreen(){
       <Paper>
         {meetupError?<MessageBox text={meetupError}/>:null}
         {!meetupError&&meetups.length===0?<Text style={{fontSize:13,color:colors.muted,lineHeight:21}}>You have no active meetups.</Text>:null}
-        {meetups.map(s=><View key={s.id} style={{paddingVertical:14,borderBottomWidth:1,borderBottomColor:colors.border,gap:8}}>
+        {meetups.map((s,index)=><View key={s.id} style={{paddingTop:index===0?0:space.lg,paddingBottom:space.sm,borderBottomWidth:index===meetups.length-1?0:1,borderBottomColor:colors.border,gap:space.xs}}>
           <Pressable accessibilityRole="button" onPress={()=>router.push({pathname:"/session/[id]",params:{id:s.id}})} style={{flexDirection:"row",alignItems:"center",gap:10}}>
             <View style={{flex:1,gap:4}}>
               <Text style={{color:colors.ink,fontSize:15,fontWeight:"800"}}>{s.title}</Text>
@@ -141,7 +141,7 @@ export default function ProfileScreen(){
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.brand}/>
           </Pressable>
-          <Pressable accessibilityRole="button" disabled={takingDown!==null} onPress={()=>confirmTakeDown(s)} style={{flexDirection:"row",alignItems:"center",gap:7,minHeight:40}}>
+          <Pressable accessibilityRole="button" disabled={takingDown!==null} onPress={()=>confirmTakeDown(s)} style={{flexDirection:"row",alignItems:"center",gap:space.sm,minHeight:layout.tapHeight}}>
             <Ionicons name="trash-outline" color={colors.danger} size={18}/><Text style={{fontSize:13,color:colors.danger,fontWeight:"700"}}>{takingDown===s.id?"Taking down…":"Take down meetup"}</Text>
           </Pressable>
         </View>)}
@@ -149,9 +149,9 @@ export default function ProfileScreen(){
       </Paper>
 
       <SectionHeading title="Verification & safety" caption="Keep meetups safe for everyone"/>
-      <View style={{borderRadius:22,borderWidth:1,borderColor:approved?"#D6EEDF":"#E5D9F9",
+      <View style={{borderRadius:layout.cardRadius,borderWidth:1,borderColor:approved?"#D6EEDF":"#E5D9F9",
         backgroundColor:approved?colors.successSoft:colors.brandPale,
-        padding:19,marginBottom:17}}>
+        padding:layout.cardPadding,marginBottom:layout.cardGap}}>
         <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
           <View style={{width:46,height:46,borderRadius:14,alignItems:"center",justifyContent:"center",
             backgroundColor:colors.card}}>
@@ -182,16 +182,16 @@ export default function ProfileScreen(){
       <SectionHeading title="Preferences" caption="Privacy and account settings"/>
       <Paper>
         <Pressable accessibilityRole="button" onPress={()=>router.push("/notifications")}
-          style={{flexDirection:"row",alignItems:"center",minHeight:50,gap:12}}>
+          style={{flexDirection:"row",alignItems:"center",minHeight:layout.controlHeight,gap:space.md}}>
           <Ionicons name="notifications-outline" color={colors.brand} size={21}/>
           <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,flex:1}}>
             In-app notifications
           </Text>
           <Ionicons name="chevron-forward" color={colors.subtle} size={18}/>
         </Pressable>
-        <View style={{height:1,backgroundColor:colors.border,marginVertical:7}}/>
+        <View style={{height:1,backgroundColor:colors.border,marginVertical:space.xs}}/>
         <Pressable accessibilityRole="button" onPress={()=>router.push("/privacy")}
-          style={{flexDirection:"row",alignItems:"center",minHeight:50,gap:12}}>
+          style={{flexDirection:"row",alignItems:"center",minHeight:layout.controlHeight,gap:space.md}}>
           <Ionicons name="lock-closed-outline" color={colors.brand} size={21}/>
           <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,flex:1}}>Privacy policy</Text>
           <Ionicons name="chevron-forward" color={colors.subtle} size={18}/>
@@ -204,7 +204,7 @@ export default function ProfileScreen(){
           {text:"Sign out",style:"destructive",onPress:()=>void signOut().then(()=>router.replace("/welcome"))},
         ])}
         style={{flexDirection:"row",alignItems:"center",justifyContent:"center",
-          minHeight:51,gap:9,borderRadius:15,backgroundColor:colors.card,borderWidth:1,
+          minHeight:layout.controlHeight,gap:space.sm,borderRadius:layout.controlRadius,padding:space.md,backgroundColor:colors.card,borderWidth:1,
           borderColor:colors.border}}>
         <Ionicons name="log-out-outline" size={19} color={colors.danger}/>
         <Text style={{color:colors.danger,fontWeight:"800",fontSize:13}}>Sign out</Text>
