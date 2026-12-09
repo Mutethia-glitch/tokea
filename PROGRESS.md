@@ -32,6 +32,9 @@
 
 ## Immediate next steps
 
+- [x] Replace external Maps search with in-app Google Places type-ahead and selected-result details; keep server-only credentials, age-gated endpoints and provider disabled by default.
+- [ ] Verify CI and emulator; review provider terms, permitted venue-data retention and distance calculation/other map use, configure restricted Google Cloud key, quotas and billing only with owner authorization. No live lookup yet.
+
 - [x] Remove manual latitude/longitude fields, state and instructions; hosts select venues from search results with Add place +. Maps remains a reference for venue names; no automatic external Maps import. CI/device validation pending.
 
 - [x] Implement owner-requested central Host (+) action between Requests and Chats and remove Discover promotion; retain age-verification gate and profile meetup management.
@@ -437,6 +440,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — Google Places configuration and privacy notes
+- Documented disabled-by-default opt-in, restricted server credential, local request cap versus provider quota/budget, no member ID/device GPS sent in venue search, third-party terms and retained/derived location review. Updated privacy copy and data register. Production use and live activation remain pending. No native rebuild or additional migration required for this change.
 
 ### 2026-12-09 — native Google Places picker
 - Removed Search in Maps, Check selected pin on Maps, legacy venue geocoder and explicit search button. Added 350ms type-ahead, stale response guard, serialized API calls, selectable venue/address suggestions, selected place details and Google Maps text attribution. Device location remains only for nearby discovery. API disabled by default; key, billing, quotas, permitted storage/derived distance and map interoperability review remain open. No new native dependencies or database migration. Native/CI validation pending.
