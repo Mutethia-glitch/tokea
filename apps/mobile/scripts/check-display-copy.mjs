@@ -153,3 +153,10 @@ assert.ok(chat.includes("Open shared meeting location")&&chat.includes("Load ear
 const {LOCAL_MURATINA_SOURCE}=await import("../src/muratina-local.ts");
 if(LOCAL_MURATINA_SOURCE==="owner-supplied")assert.ok(DRINK_PHOTOS.Muratina.startsWith("data:image/jpeg;base64,"));
 assert.ok(nativeCards.includes('LOCAL_MURATINA_SOURCE==="owner-supplied"'),"Do not misattribute owner-supplied photograph to Wikimedia");
+
+const chatsTab=await readFile(new URL("../app/(tabs)/chats.tsx",import.meta.url),"utf8");
+const requestsTab=await readFile(new URL("../app/(tabs)/requests.tsx",import.meta.url),"utf8");
+assert.ok(chatsTab.includes("listConversations()")&&!chatsTab.includes("listRequests"),"Hosted conversations must not depend on accepted requests");
+assert.ok(requestsTab.includes("r.canAccept")&&requestsTab.includes("r.chatAvailable")&&requestsTab.includes("RefreshControl"));
+assert.ok(chat.includes("composer.current?.focus()")&&chat.includes("showSoftInputOnFocus={true}")&&chat.includes("{chatOpen?<View"),"Focus active composer only, closed chat read-only");
+assert.ok(chat.indexOf('isHost&&locationStatus!=="closed"')<chat.indexOf("<FlatList"),"Location action stays above keyboard/composer");

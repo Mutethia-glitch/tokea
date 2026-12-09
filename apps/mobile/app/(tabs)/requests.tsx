@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { EmptyState, GateCard, Heading, Paper, Screen, SectionHeading } from "@/ui";
@@ -18,20 +18,23 @@ export default function RequestsScreen(){
   const [error,setError]=useState<string|null>(null);
   const [needsVerification,setNeedsVerification]=useState(false);
 
+  const sequence=useRef(0);
   const load=useCallback(async()=>{
-    setBusy(true);setError(null);
+    const id=++sequence.current;setBusy(true);
     try {
       const status=await getVerificationStatus();
+      if(id!==sequence.current)return;
       setNeedsVerification(!status.verified);
-      if(!status.verified){setIncoming([]);setSent([]);return;}
+      if(!status.verified){setIncoming([]);setSent([]);setError(null);return;}
       const data=await listRequests();
-      setIncoming(data.incoming);setSent(data.sent);
-    }catch(e){setIncoming([]);setSent([]);setError(e instanceof Error?e.message:"Unable to load requests.");}
-    finally{setBusy(false);}
+      if(id===sequence.current){setIncoming(data.incoming);setSent(data.sent);setError(null);}
+    }catch(e){if(id===sequence.current){setIncoming([]);setSent([]);setError(e instanceof Error?e.message:"Unable to load requests.");}}
+    finally{if(id===sequence.current)setBusy(false);}
   },[]);
-  useFocusEffect(useCallback(()=>{void load();},[load]));
+  useFocusEffect(useCallback(()=>{void load();const timer=setInterval(()=>void load(),10_000);return()=>{sequence.current++;clearInterval(timer);};},[load]));
 
   async function act(r:NativeRequest,action:"accepted"|"declined"|"cancelled"){
+    if(sending)return;
     setSending(r.id);setError(null);
     try {
       if(action==="cancelled")await cancelRequest(r.id);
@@ -44,7 +47,7 @@ export default function RequestsScreen(){
   const statusColor=(status:NativeRequest["status"])=>status==="accepted"?colors.success:
     status==="declined"?colors.danger:status==="cancelled"?colors.muted:colors.warning;
   return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:layout.scrollBottom}}
-    showsVerticalScrollIndicator={false}>
+    refreshControl={<RefreshControl refreshing={busy} onRefresh={()=>void load()} colors={[colors.brand]}/>} showsVerticalScrollIndicator={false}>
     <Heading title="Your requests" subtitle="Every connection starts with a simple hello."/>
     {needsVerification?<GateCard
       title="Unlock requests"
@@ -64,7 +67,7 @@ export default function RequestsScreen(){
           </Text>
         </Pressable>)}
       </View>
-      <SectionHeading title={tab==="incoming"?"Incoming invitations":"Your join requests"}
+      <SectionHeading title={tab==="incoming"?"Incoming join requests":"Your join requests"}
         caption={tab==="incoming"?"People hoping to join your plans":"Meetups you're interested in"}/>
       {busy&&records.length===0?<ActivityIndicator color={colors.brand} style={{marginTop:space.lg}}/>:null}
       {error?<MessageBox text={error}/>:null}
@@ -88,7 +91,7 @@ export default function RequestsScreen(){
           <View style={{flexDirection:"row",alignItems:"center",gap:5}}>
             <View style={{width:7,height:7,borderRadius:4,backgroundColor:statusColor(r.status)}}/>
             <Text style={{fontSize:11,fontWeight:"700",textTransform:"capitalize",
-              color:statusColor(r.status)}}>{r.status}</Text>
+              color:statusColor(r.status)}}>{r.status==="pending"&&!r.sessionOpen?"Unavailable":r.status}</Text>
           </View>
         </View>
         <Text style={{fontWeight:"800",fontSize:17,lineHeight:24,
@@ -107,16 +110,17 @@ export default function RequestsScreen(){
           fontSize:13,lineHeight:21}}>{displayCopy(r.intro)}</Text>:null}
         {r.status==="pending"&&tab==="incoming"?<View style={{marginTop:space.lg,
           flexDirection:"row",gap:space.sm}}>
-          <View style={{flex:1}}><Action label="Accept" disabled={sending===r.id}
+          <View style={{flex:1}}><Action label="Accept" disabled={sending!==null||!r.canAccept}
             onPress={()=>void act(r,"accepted")}/></View>
-          <View style={{flex:1}}><Action label="Decline" secondary disabled={sending===r.id}
+          <View style={{flex:1}}><Action label="Decline" secondary disabled={sending!==null}
             onPress={()=>void act(r,"declined")}/></View>
         </View>:null}
+        {r.status==="pending"&&tab==="incoming"&&!r.canAccept?<Text style={{color:colors.muted,fontSize:12,marginTop:space.sm}}>This request cannot currently be accepted.</Text>:null}
         {r.status==="pending"&&tab==="sent"?<View style={{marginTop:space.lg}}>
-          <Action secondary label="Cancel request" disabled={sending===r.id}
+          <Action secondary label="Cancel request" disabled={sending!==null}
             onPress={()=>void act(r,"cancelled")}/>
         </View>:null}
-        {r.status==="accepted"?<View style={{marginTop:space.lg}}>
+        {r.status==="accepted"&&r.chatAvailable?<View style={{marginTop:space.lg}}>
           <Action label={tab==="incoming"?"Open chat · send location":"Open private chat"} onPress={()=>router.push({
             pathname:"/chats/[id]",params:{id:r.sessionId}})}/>
         </View>:null}

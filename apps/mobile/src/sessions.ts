@@ -21,7 +21,7 @@ export type NativeSession={
 export type NativeRequest={
   id:string;sessionId:string;title:string;category:Category;neighbourhood:string;
   hostId:string;hostName:string;applicantId:string;applicantName:string;
-  partySize:number;intro:string;status:"pending"|"accepted"|"declined"|"cancelled";createdAt:string;
+  partySize:number;intro:string;status:"pending"|"accepted"|"declined"|"cancelled";createdAt:string;sessionOpen:boolean;chatAvailable:boolean;canAccept:boolean;
 };
 export type NativeMessage={
   id:string;sessionId:string;authorId:string;authorName:string;text:string;createdAt:string;location?:SharedMeetingPlace;
@@ -53,8 +53,10 @@ export function decideRequest(sessionId:string,requestId:string,decision:"accept
 export function cancelRequest(requestId:string) {
   return api<{cancelled:boolean}>(`/v1/requests/${encodeURIComponent(requestId)}/cancel`,"PATCH");
 }
+export type Conversation={sessionId:string;title:string;category:Category;neighbourhood:string;isHost:boolean;chatOpen:boolean;lastActivity:string;lastMessage:string|null};
+export function listConversations(){return api<{chats:Conversation[]}>("/v1/chats");}
 export type ChatLocationStatus="guest"|"waiting"|"ready"|"missing"|"shared"|"closed";
-export type ChatPage={messages:NativeMessage[];olderBefore:string|null;isHost:boolean;locationStatus:ChatLocationStatus;sharedLocation:SharedMeetingPlace|null;sharedMessageId:string|null;canShareLocation:boolean};
+export type ChatPage={messages:NativeMessage[];olderBefore:string|null;isHost:boolean;chatOpen:boolean;hasGuests:boolean;locationStatus:ChatLocationStatus;sharedLocation:SharedMeetingPlace|null;sharedMessageId:string|null;canShareLocation:boolean};
 export async function loadChat(sessionId:string,before?:string) {
   return api<ChatPage>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages${before?"?before="+encodeURIComponent(before):""}`);
 }

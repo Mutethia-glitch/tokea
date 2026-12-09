@@ -1,41 +1,40 @@
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { EmptyState, GateCard, Heading, Paper, Screen, SectionHeading } from "@/ui";
 import { colors, layout, space } from "@/theme";
 import { displayCopy } from "@/display-copy";
-import { listRequests, type NativeRequest } from "@/sessions";
+import { listConversations, type Conversation } from "@/sessions";
 import { getVerificationStatus } from "@/verification";
 
 export default function ChatsScreen(){
-  const [chats,setChats]=useState<NativeRequest[]>([]);
+  const [chats,setChats]=useState<Conversation[]>([]);
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState<string|null>(null);
   const [needsVerification,setNeedsVerification]=useState(false);
+  const sequence=useRef(0);
   const load=useCallback(async()=>{
-    setBusy(true);setError(null);
+    const id=++sequence.current;
+    setBusy(true);
     try{
       const status=await getVerificationStatus();
+      if(id!==sequence.current)return;
       setNeedsVerification(!status.verified);
-      if(!status.verified){setChats([]);return;}
-      const r=await listRequests();
-      const unique=new Map<string,NativeRequest>();
-      for(const item of [...r.incoming,...r.sent]){
-        if(item.status==="accepted"&&!unique.has(item.sessionId))unique.set(item.sessionId,item);
-      }
-      setChats([...unique.values()]);
-    }catch(e){setChats([]);setError(e instanceof Error?e.message:"Unable to load chats.");}
-    finally{setBusy(false);}
+      if(!status.verified){setChats([]);setError(null);return;}
+      const data=await listConversations();
+      if(id===sequence.current){setChats(data.chats);setError(null);}
+    }catch(e){if(id===sequence.current){setChats([]);setError(e instanceof Error?e.message:"Unable to load chats.");}}
+    finally{if(id===sequence.current)setBusy(false);}
   },[]);
-  useFocusEffect(useCallback(()=>{void load();},[load]));
+  useFocusEffect(useCallback(()=>{void load();const timer=setInterval(()=>void load(),10_000);return()=>{sequence.current++;clearInterval(timer);};},[load]));
   return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-    contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
+    refreshControl={<RefreshControl refreshing={busy} onRefresh={()=>void load()} colors={[colors.brand]}/>} contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
     <Heading title="Conversations" subtitle="Real plans begin with good conversation."/>
     {needsVerification?<GateCard title="Chats are for verified members"
       description="Chats open after your age is approved and a host accepts your request. You can still discover meetups now."
       onPress={()=>router.push("/(tabs)/profile")}/>:null}
-    {busy?<ActivityIndicator color={colors.brand} style={{marginTop:space.lg}}/>:null}
+    {busy&&chats.length===0?<ActivityIndicator color={colors.brand} style={{marginTop:space.lg}}/>:null}
     {error?<View style={{backgroundColor:colors.brandPale,
       padding:layout.cardPadding,borderRadius:layout.cardRadius,marginBottom:layout.cardGap}}>
       <Text style={{color:colors.ink,fontSize:13}}>{error}</Text>
@@ -43,9 +42,9 @@ export default function ChatsScreen(){
     {!busy&&!error&&!needsVerification&&chats.length===0?<EmptyState
       icon="chatbubbles-outline"
       title="Your chats will appear here"
-      description="Once a host accepts your request, you'll have a private place to coordinate the meetup."
+      description="Your hosted meetups and accepted join requests will appear here."
       action="Browse meetups" onPress={()=>router.navigate("/(tabs)")}/>:null}
-    {chats.length>0?<SectionHeading title="Your conversations" caption="Only confirmed members can chat"/>:null}
+    {chats.length>0?<SectionHeading title="Your conversations" caption="Hosted meetups and approved conversations"/>:null}
     {chats.map(item=><Pressable key={item.sessionId}
       accessibilityRole="button" accessibilityLabel={"Open chat for "+displayCopy(item.title)}
       onPress={()=>router.push({pathname:"/chats/[id]",params:{id:item.sessionId}})}>
@@ -62,8 +61,9 @@ export default function ChatsScreen(){
               {displayCopy(item.category)} · {displayCopy(item.neighbourhood)}
             </Text>
             <Text style={{fontSize:11,color:colors.success,marginTop:space.xs}}>
-              Confirmed members only
+              {item.isHost?"You host this meetup":"Approved guest"}{item.chatOpen?"":" · Ended"}
             </Text>
+            {item.lastMessage?<Text numberOfLines={1} style={{fontSize:12,color:colors.muted,marginTop:space.xs}}>{displayCopy(item.lastMessage)}</Text>:null}
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.brand}/>
         </View>

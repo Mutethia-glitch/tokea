@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { EmptyState } from "@/ui";
@@ -20,6 +20,10 @@ export default function SessionChat(){
   const [sending,setSending]=useState(false);
   const [canShare,setCanShare]=useState(false);
   const [isHost,setIsHost]=useState(false);
+  const [chatOpen,setChatOpen]=useState(false);
+  const [hasGuests,setHasGuests]=useState(false);
+  const composer=useRef<TextInput>(null);
+  const autoFocused=useRef(false);
   const [locationStatus,setLocationStatus]=useState<ChatLocationStatus>("guest");
   const [sharedPlace,setSharedPlace]=useState<SharedMeetingPlace|null>(null);
   const [sharedMessageId,setSharedMessageId]=useState<string|null>(null);
@@ -32,11 +36,11 @@ export default function SessionChat(){
   const focused=useRef(false);
   const merge=(first:NativeMessage[],second:NativeMessage[])=>Array.from(new Map([...first,...second].map(m=>[m.id,m])).values()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
   const applyLocation=useCallback((data:ChatPage)=>{
-    setCanShare(data.canShareLocation===true);setIsHost(data.isHost===true);
+    setCanShare(data.canShareLocation===true);setIsHost(data.isHost===true);setChatOpen(data.chatOpen===true);setHasGuests(data.hasGuests===true);
     setLocationStatus(data.locationStatus??"guest");setSharedPlace(data.sharedLocation??null);setSharedMessageId(data.sharedMessageId??null);
   },[]);
   const clearChat=useCallback(()=>{
-    setMessages([]);setCanShare(false);setIsHost(false);setSharedPlace(null);setSharedMessageId(null);
+    setMessages([]);setCanShare(false);setIsHost(false);setChatOpen(false);setHasGuests(false);setSharedPlace(null);setSharedMessageId(null);
     setLocationStatus("guest");setOlderBefore(null);olderLoaded.current=false;
   },[]);
   const refresh=useCallback(async()=>{
@@ -55,10 +59,15 @@ export default function SessionChat(){
     }finally{if(current===epoch.current&&sequence===refreshSequence.current)setBusy(false);}
   },[id,applyLocation,clearChat]);
   useFocusEffect(useCallback(()=>{
-    epoch.current++;focused.current=true;clearChat();setVenueName("");setLoadingOlder(false);setBusy(true);void currentUserId().then(setMyId);void refresh();
+    epoch.current++;focused.current=true;autoFocused.current=false;clearChat();setVenueName("");setLoadingOlder(false);setBusy(true);void currentUserId().then(setMyId);void refresh();
     const interval=setInterval(()=>void refresh(),10_000);
-    return()=>{focused.current=false;epoch.current++;clearInterval(interval);};
+    return()=>{focused.current=false;epoch.current++;clearInterval(interval);Keyboard.dismiss();};
   },[refresh,clearChat]));
+  useEffect(()=>{
+    if(!chatOpen||!focused.current||autoFocused.current)return;
+    const timer=setTimeout(()=>{if(focused.current){autoFocused.current=true;composer.current?.focus();}},250);
+    return()=>clearTimeout(timer);
+  },[chatOpen,id]);
   async function loadOlder(){
     if(!id||!olderBefore||loadingOlder||!focused.current)return;
     const current=epoch.current;setLoadingOlder(true);
@@ -75,9 +84,9 @@ export default function SessionChat(){
     }finally{if(current===epoch.current)setLoadingOlder(false);}
   }
   async function submit(){
-    if(!id||!input.trim())return;
+    if(!id||!chatOpen||sending||!input.trim())return;
     setSending(true);
-    try{await sendMessage(id,input.trim());setInput("");await refresh();}
+    try{const sent=await sendMessage(id,input.trim());setMessages(old=>merge(old,[sent]));setInput("");await refresh();}
     catch(e){setError(e instanceof Error?e.message:"Unable to send message.");}
     finally{setSending(false);}
   }
@@ -88,7 +97,8 @@ export default function SessionChat(){
     if(!id||!isHost||!canShare||sending)return;
     const name=locationStatus==="missing"?venueName.trim():undefined;
     if(locationStatus==="missing"&&(!name||name.length<2)){Alert.alert("Enter meeting place","Enter the public venue name, such as Java House.");return;}
-    Alert.alert("Send location?","Share the saved meeting place with this meetup's approved group. People you approve later can also see it while the meetup is active.",[
+    Keyboard.dismiss();
+    Alert.alert("Send location?",hasGuests?"Share the saved meeting place with the approved group. Later approved guests can also see it.":"Save the meeting location in your private chat now. Only guests you approve later can see it.",[
       {text:"Cancel",style:"cancel"},
       {text:"Send location",onPress:()=>void (async()=>{
         setSending(true);
@@ -128,10 +138,16 @@ export default function SessionChat(){
         style={{marginTop:space.md,padding:space.md,borderRadius:layout.controlRadius,backgroundColor:colors.brandPale,flexDirection:"row",alignItems:"center",gap:space.sm}}>
         <Ionicons name="location" color={colors.brand} size={23}/><View style={{flex:1,gap:space.xs}}><Text style={{color:colors.ink,fontWeight:"800"}}>{sharedPlace.name}</Text><Text style={{color:colors.muted,fontSize:12}}>{sharedPlace.areaLabel?sharedPlace.areaLabel+" · ":""}Open in Google Maps</Text></View><Ionicons name="open-outline" color={colors.brand} size={18}/>
       </Pressable>:null}
+      {isHost&&locationStatus!=="closed"&&chatOpen?<View style={{gap:space.sm,marginBottom:space.sm}}>
+      {locationStatus==="missing"?<TextInput accessibilityLabel="Meeting place to share" value={venueName} onChangeText={setVenueName} editable={!sending} maxLength={120} placeholder="Enter meeting place, e.g. Java House" placeholderTextColor={colors.subtle} style={fieldStyle}/>:null}
+      <Pressable accessibilityRole="button" disabled={sending||(locationStatus==="missing"&&venueName.trim().length<2)} onPress={locationStatus==="shared"&&sharedPlace?()=>openPin(sharedPlace):confirmShare}
+        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius,opacity:sending?.6:1}}>
+        <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>{locationStatus==="shared"?"Location shared · Open Maps":"Send location"}</Text>
+      </Pressable>{!hasGuests&&locationStatus!=="shared"?<Text style={{color:colors.muted,fontSize:12,textAlign:"center"}}>Only approved guests will see this location.</Text>:null}</View>:null}
       <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
         style={{flex:1}}
         maintainVisibleContentPosition={{minIndexForVisible:0}}
-        ListHeaderComponent={olderBefore?<Pressable accessibilityRole="button" disabled={loadingOlder} onPress={()=>void loadOlder()} style={{minHeight:layout.tapHeight,alignItems:"center",justifyContent:"center"}}><Text style={{color:colors.brand,fontWeight:"700"}}>{loadingOlder?"Loading earlier messages…":"Load earlier messages"}</Text></Pressable>:null}
+        ListHeaderComponent={olderBefore?<Pressable accessibilityRole="button" disabled={loadingOlder} onPress={()=>void loadOlder()} style={{minHeight:layout.tapHeight,alignItems:"center",justifyContent:"center"}}><Text style={{color:colors.brand,fontWeight:"700"}}>{loadingOlder?"Loading earlier messages…":"Load earlier messages"}</Text></Pressable>:undefined}
         contentContainerStyle={{paddingVertical:space.lg,gap:space.md,flexGrow:1}}
         ListEmptyComponent={!busy&&!error?<EmptyState icon="chatbubble-ellipses-outline"
           title="Say hello to your group"
@@ -162,26 +178,20 @@ export default function SessionChat(){
             </Text>
           </View>;
         }}/>
-      {isHost&&locationStatus!=="closed"?<View style={{gap:space.sm,marginBottom:space.sm}}>
-      {locationStatus==="missing"?<TextInput accessibilityLabel="Meeting place to share" value={venueName} onChangeText={setVenueName} editable={!sending} maxLength={120} placeholder="Enter meeting place, e.g. Java House" placeholderTextColor={colors.subtle} style={fieldStyle}/>:null}
-      <Pressable accessibilityRole="button" disabled={sending||locationStatus==="waiting"||(locationStatus==="missing"&&venueName.trim().length<2)} onPress={locationStatus==="shared"&&sharedPlace?()=>openPin(sharedPlace):confirmShare}
-        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius,opacity:locationStatus==="waiting"||sending?.6:1}}>
-        <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>{locationStatus==="shared"?"Location shared · Open Maps":"Send location"}</Text>
-      </Pressable>{locationStatus==="waiting"?<Text style={{color:colors.muted,fontSize:12,textAlign:"center"}}>Accept a guest to share your meeting place.</Text>:null}</View>:null}
-      <View style={{flexDirection:"row",alignItems:"center",gap:9,
+      {chatOpen?<View style={{flexDirection:"row",alignItems:"center",gap:9,
         paddingVertical:space.md,borderTopColor:colors.border,borderTopWidth:1}}>
-        <TextInput accessibilityLabel="Message" value={input} onChangeText={setInput}
+        <TextInput ref={composer} accessibilityLabel="Message" showSoftInputOnFocus={true} editable={chatOpen} value={input} onChangeText={setInput}
           placeholder="Write a message…" placeholderTextColor={colors.subtle}
           maxLength={500} multiline
           style={[fieldStyle,{flex:1,maxHeight:112,fontSize:14}]}/>
         <Pressable accessibilityRole="button" accessibilityLabel="Send message"
-          onPress={()=>void submit()} disabled={sending||!input.trim()||!!error}
+          onPress={()=>void submit()} disabled={!chatOpen||sending||!input.trim()||!!error}
           style={{width:layout.controlHeight,height:layout.controlHeight,borderRadius:layout.controlRadius,backgroundColor:colors.brand,
             alignItems:"center",justifyContent:"center",
             opacity:sending||!input.trim()||!!error?.45:1}}>
           <Ionicons name="send" size={20} color="#FFFFFF"/>
         </Pressable>
-      </View>
+      </View>:!busy&&!error?<Text style={{color:colors.muted,textAlign:"center",padding:space.lg}}>This chat is closed. History is read-only.</Text>:null}
     </View>
   </KeyboardAvoidingView>;
 }

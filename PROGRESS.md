@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Host chat list excluded owned sessions before approval; prior native CI failed TS2322 (FlatList header null). Backend adds authorized /v1/chats, host-only pre-share before first guest, request eligibility/expiry flags and checks; signed HTTP and service regression tests added. Native wiring, photo and keyboard fixes pending in next commit. CI/local device QA pending; no new migration.
+**Current milestone:** Host chat list excluded owned sessions before approval; prior native CI failed TS2322 (FlatList header null). Backend adds authorized /v1/chats, host-only pre-share before first guest, request eligibility/expiry flags and checks; signed HTTP and service regression tests added. Native chat/request lists and composer auto-focus wired, top host location control added; photo patch pending. CI/local device QA pending; no new migration.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -454,6 +454,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — native chat and keyboard repair
+- Chats uses authorized conversation API rather than accepted requests. Requests refresh on focus/poll/pull and reflect eligibility flags. Composer focuses once on active chat entry; tapping remains available, closed chats read-only. Location action above message list, host can pre-share privately. Fixed prior TS2322 FlatList header null. CI/device QA pending.
 
 ### 2026-12-09 — host conversation and request repair
 - Backend chat list now includes active hosted and approved guest conversations, closed history read-only; host can pre-share privately before approval. Acceptance checks expiry and eligibility, request lists expose action availability. Signed HTTP and service regressions added; native wiring and CI/device QA pending.
