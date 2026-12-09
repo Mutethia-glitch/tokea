@@ -149,3 +149,7 @@ console.log("Shared spacing, controls and card wrapping checks passed.");
 
 assert.ok(chat.includes('isHost&&locationStatus!=="closed"')&&chat.includes("Location shared · Open Maps")&&chat.includes("Meeting place to share"),"Host location action remains visible, including legacy posts and after share");
 assert.ok(chat.includes("Open shared meeting location")&&chat.includes("Load earlier messages")&&chat.includes("maintainVisibleContentPosition"),"Shared place is independent of message pagination; older pages remain accessible");
+
+const {LOCAL_MURATINA_SOURCE}=await import("../src/muratina-local.ts");
+if(LOCAL_MURATINA_SOURCE==="owner-supplied")assert.ok(DRINK_PHOTOS.Muratina.startsWith("data:image/jpeg;base64,"));
+assert.ok(nativeCards.includes('LOCAL_MURATINA_SOURCE==="owner-supplied"'),"Do not misattribute owner-supplied photograph to Wikimedia");

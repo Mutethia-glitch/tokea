@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner reports host Send location missing and requests previous group texts/location for late approved guests plus supplied Muratina photo. Backend now exposes host location status (waiting/ready/missing/shared/closed), permits legacy host to enter venue on send after acceptance, retains shared location outside newest 50 messages and adds older-page cursor. Existing privacy gates retained. Mobile persistent host control, shared place header and older-history loading implemented; photo patch and CI/device QA pending; no new migration beyond 0020.
+**Current milestone:** Host location action persists before guest approval and after sharing, missing legacy venue can be entered on send, shared location pinned above chat, older messages accessible to newly accepted group members in 50-message pages. Server gates preserved and synthetic coverage added. Owner-supplied Muratina photo verified 447×447; generated local JPEG source patch delivered separately because container-to-repository binary transfer unavailable. Repo supports owner-source attribution and local-only preparation; actual asset not yet installed in repository. CI/local testing pending; no new migration beyond 0020, no native rebuild. Publication rights for supplied photo and production privacy/push gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Received correct owner Muratina photograph, prepared local JPEG source patch with metadata omitted, updated local preparation/credit wiring; actual asset installation and rendering pending. Confirm publication rights before release.
+- [ ] Verify host/guest history and persistent location controls on emulator, including legacy posts and late joiners. CI pending.
 
 - [x] Native host location control stays visible before guest approval and after sharing, with legacy venue input, pinned shared location and earlier message pagination. Regression assertions added; device QA pending.
 

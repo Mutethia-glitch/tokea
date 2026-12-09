@@ -1,3 +1,4 @@
+import { LOCAL_MURATINA_SOURCE } from "./muratina-local";
 import type { ReactNode } from "react";
 import { ImageBackground, Linking, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
@@ -50,7 +51,7 @@ export function VerifiedBadge({size=19}:{size?:number}){
   </View>;
 }
 export function BannerCredit({category}:{category:Category}){
-  if(category!=="Muratina")return null;
+  if(category!=="Muratina"||LOCAL_MURATINA_SOURCE==="owner-supplied")return null;
   return <View style={{flexDirection:"row",flexWrap:"wrap",gap:4,marginTop:5}}>
     <Text accessibilityRole="link" onPress={()=>void Linking.openURL("https://commons.wikimedia.org/wiki/File:%22Mratina%22_drink_served_in_a_calabash.jpg").catch(()=>{})}
       style={{fontSize:10,color:colors.muted}}>Photo: Re-sendings · cropped to fit ·</Text>

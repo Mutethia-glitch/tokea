@@ -8,7 +8,7 @@ import { LOCAL_MURATINA } from "./muratina-local";
  * same photo, including after app restart or on another user's device.
  *
  * Most photos: Unsplash License (https://unsplash.com/license).
- * Muratina: Wikimedia Commons, Re-sendings, CC BY-SA 4.0; in-app credit.
+ * Muratina: owner-supplied local photo when installed, otherwise licensed Wikimedia fallback; see source notes.
  * Sources and the reason for each selection: ../BANNER_PHOTO_SOURCES.md.
  * Remote image delivery needs connectivity; a category-colored background
  * remains visible if a photo cannot load.
