@@ -100,7 +100,7 @@ assert.equal(todayMeetupStart("16:59",fixed),null);
 assert.equal(todayMeetupStart("24:00",fixed),null);
 assert.equal(todayMeetupStart("00:01",new Date("2026-12-09T21:00:00Z"))?.toISOString(),"2026-12-09T21:01:00.000Z");
 assert.equal(durationLabel(90),"1 hr 30 min");
-assert.ok(host.includes("Add place +")&&!host.includes('accessibilityLabel="Session date"'));
+assert.ok(host.includes("add-circle-outline")&&!host.includes('accessibilityLabel="Session date"'));
 assert.ok(discover.includes("automaticNearbyArea")&&!discover.includes("Use my location")&&nativeCards.includes("distanceLabel"));
 assert.ok(DRINK_PHOTOS.Muratina.startsWith("https://upload.wikimedia.org/")||DRINK_PHOTOS.Muratina.startsWith("data:image/jpeg;base64,"));
 assert.ok(profile.includes("My meetups")&&profile.includes("Take down meetup")&&profile.includes("approved?<VerifiedBadge"));
@@ -116,7 +116,7 @@ console.log("Five-tab navigation, Discover hosting banner removal and Host age g
 
 const chat=await readFile(new URL("../app/chats/[id].tsx",import.meta.url),"utf8");
 assert.ok(chat.includes("canShare")&&chat.includes("Send location")&&chat.includes("item.location")&&chat.includes("waze.com"));
-assert.ok(host.includes("Meetup bio")&&host.includes("Search in Maps")&&!host.includes("Locate selected place"));
+assert.ok(host.includes("Meetup bio")&&host.includes("usePlaceSuggestions")&&!host.includes("Locate selected place"));
 assert.ok(nativeCards.includes("session.bio")&&nativeCards.includes('flex:1,flexDirection:"row",alignItems:"center",gap:4'));
 for(const path of ["(tabs)/index.tsx","(tabs)/profile.tsx","(tabs)/requests.tsx","(tabs)/chats.tsx","host.tsx","verification.tsx","privacy.tsx","session/[id].tsx","sign-in.tsx","welcome.tsx","notifications.tsx","chats/[id].tsx"]){
   const source=await readFile(new URL("../app/"+path,import.meta.url),"utf8");
@@ -125,4 +125,7 @@ for(const path of ["(tabs)/index.tsx","(tabs)/profile.tsx","(tabs)/requests.tsx"
 console.log("Private meeting pin, bio, nearby and app-wide scroll guard checks passed.");
 
 assert.ok(!/manualLat|manualLon|addMapPin|accessibilityLabel="(?:Latitude|Longitude)"|enter coordinates|copy its latitude/.test(host),"Host venue picker must never require manual coordinates");
-assert.ok(host.includes("searchPublicPlaces(query)")&&host.includes("choosePlace(p)")&&host.includes("Add place +"),"Choose a mapped venue directly from search results");
+assert.ok(host.includes("usePlaceSuggestions(query")&&host.includes("choosePlace(p)")&&host.includes("Google Maps")&&!host.includes("Search in Maps")&&!host.includes("Check selected pin on Maps"),"Select Google suggestions in-app without external Maps search");
+const places=await readFile(new URL("../src/places.ts",import.meta.url),"utf8");
+assert.ok(places.includes("/v1/places/autocomplete")&&places.includes("/v1/places/select")&&places.includes("350")&&places.includes("generation.current"),"Debounced autocomplete and selection must use the backend and reject stale responses");
+assert.ok(!places.includes("GOOGLE_PLACES_API_KEY"),"Never embed the server key in mobile code");

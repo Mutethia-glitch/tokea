@@ -12,7 +12,7 @@ export const NEIGHBOURHOODS=[
 export type Neighbourhood=(typeof NEIGHBOURHOODS)[number];
 export type AreaPoint={latitude:number;longitude:number};
 export type VenuePin=AreaPoint&{name:string};
-export type MappedPlace=VenuePin&{areaLabel:string;matchLabel:string};
+export type MappedPlace=VenuePin&{areaLabel:string;matchLabel:string;attributions?:{provider:string;providerUri:string}[]};
 
 export type NativeSession={
   id:string;hostId:string;hostName:string;hostHasPhoto:boolean;hostPhotoVersion:string|null;isHost:boolean;title:string;category:Category;

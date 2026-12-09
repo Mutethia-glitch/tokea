@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, ImageBackground, Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, ImageBackground, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { getVerificationStatus } from "@/verification";
@@ -8,7 +8,7 @@ import { Eyebrow, Heading, Paper, Screen } from "@/ui";
 import { colors } from "@/theme";
 import { getDrinkBanner } from "@/drink-photos";
 import { kenyaTime, todayMeetupStart, durationLabel } from "@/meetup-time";
-import { searchPublicPlaces } from "@/device-location";
+import { usePlaceSuggestions, type PlaceSuggestion } from "@/places";
 import { Action, Pill, BannerCredit } from "@/native-cards";
 import { CATEGORIES, publishSession, type Category, type MappedPlace } from "@/sessions";
 
@@ -41,9 +41,11 @@ export default function HostScreen(){
   const [bio,setBio]=useState("");
   const [neighbourhood,setNeighbourhood]=useState("");
   const [query,setQuery]=useState("");
-  const [matches,setMatches]=useState<MappedPlace[]>([]);
   const [venue,setVenue]=useState<MappedPlace|null>(null);
-  const [locating,setLocating]=useState(false);
+  const [selecting,setSelecting]=useState(false);
+  const selectedGeneration=useRef(0);
+  const {matches,loading:searching,error:searchError,select,reset}=usePlaceSuggestions(query,allowed&&!venue&&!selecting);
+  const locating=selecting;
   const [areaMessage,setAreaMessage]=useState("");
   const [guestCapacity,setGuestCapacity]=useState(3);
   const [time,setTime]=useState(()=>kenyaTime(new Date()));
@@ -51,17 +53,17 @@ export default function HostScreen(){
   const [busy,setBusy]=useState(false);
   const [allDrinks,setAllDrinks]=useState(false);
 
-  async function searchPlaces(){
-    setLocating(true);setMatches([]);setAreaMessage("");
+  useEffect(()=>()=>{selectedGeneration.current++;},[]);
+  async function choosePlace(p:PlaceSuggestion){
+    if(selecting)return;
+    const generation=++selectedGeneration.current;
+    setSelecting(true);setAreaMessage("");
     try{
-      const found=await searchPublicPlaces(query);
-      setMatches(found);
-      if(!found.length)setAreaMessage("No matching place. Try the full venue name and neighbourhood, or search for a different public venue.");
-    }catch(e){setAreaMessage(e instanceof Error?e.message:"Place search unavailable.");}
-    finally{setLocating(false);}
-  }
-  function choosePlace(p:MappedPlace){
-    setVenue(p);setNeighbourhood(p.areaLabel);setMatches([]);setAreaMessage("");
+      const place=await select(p);
+      if(generation!==selectedGeneration.current)return;
+      setVenue(place);setNeighbourhood(place.areaLabel);
+    }catch(e){if(generation===selectedGeneration.current)setAreaMessage(e instanceof Error?e.message:"Could not select place. Search again.");}
+    finally{if(generation===selectedGeneration.current)setSelecting(false);}
   }
   async function publish(){
     if(!allowed||!venue||neighbourhood.trim().length<2)return;
@@ -163,24 +165,38 @@ export default function HostScreen(){
       <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:6}}>Search for a public meeting place</Text>
       <Text style={{color:colors.muted,fontSize:12,lineHeight:18,marginBottom:13}}>Only the general area appears on your post. The exact public venue pin stays private until you send it to confirmed guests.</Text>
       <TextInput accessibilityLabel="Search public place" style={inputStyle} value={query} maxLength={120}
-        editable={!locating} onChangeText={v=>{setQuery(v);setVenue(null);setNeighbourhood("");setMatches([]);setAreaMessage("");}} placeholder="e.g. a café in Westlands" placeholderTextColor={colors.subtle}/>
+        editable={!selecting&&!busy} onChangeText={v=>{setQuery(v);setVenue(null);setNeighbourhood("");setAreaMessage("");reset();}} placeholder="e.g. a café in Westlands" placeholderTextColor={colors.subtle}/>
       <View style={{gap:8,marginVertical:10}}>
-        <Action label={locating?"Searching…":"Search places"} disabled={locating||query.trim().length<2} onPress={()=>void searchPlaces()}/>
-        {matches.map((p,i)=><Pressable key={i} accessibilityRole="button" onPress={()=>choosePlace(p)}
-          style={{padding:14,borderWidth:1,borderColor:colors.border,borderRadius:14}}>
-          <Text style={{fontWeight:"700",color:colors.ink}}>{p.matchLabel}</Text>
-          <Text style={{color:colors.muted,fontSize:12,marginTop:4}}>{p.areaLabel||"Confirm general area"}</Text>
-          <Text style={{color:colors.brand,fontWeight:"800",fontSize:12,marginTop:8}}>Add place +</Text>
-        </Pressable>)}
-        {areaMessage?<Text style={{fontSize:12,color:colors.muted}}>{areaMessage}</Text>:null}
-        <Action secondary label="Search in Maps" disabled={query.trim().length<2} onPress={()=>void Linking.openURL("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query+", Kenya")).catch(()=>Alert.alert("Maps unavailable"))}/>
-        {!venue&&matches.length===0&&!locating?<Text style={{fontSize:12,color:colors.muted,lineHeight:18}}>Search by name in Tokea to select a venue. Maps can help you find its full name.</Text>:null}
-        {venue?<View style={{gap:8,padding:14,borderRadius:14,backgroundColor:colors.brandPale}}>
-          <Text style={{fontWeight:"800",color:colors.ink}}>{venue.name}</Text>
-          <Action secondary label="Check selected pin on Maps" onPress={()=>void Linking.openURL("https://www.google.com/maps/search/?api=1&query="+venue.latitude+","+venue.longitude).catch(()=>Alert.alert("Maps unavailable"))}/>
+        {!venue?<View style={{gap:8}}>
+          {searching||selecting?<View style={{flexDirection:"row",gap:8,alignItems:"center",paddingVertical:6}}>
+            <ActivityIndicator size="small" color={colors.brand}/><Text style={{fontSize:12,color:colors.muted}}>{selecting?"Selecting place…":"Finding places…"}</Text>
+          </View>:null}
+          {!selecting&&matches.length>0?<View style={{borderWidth:1,borderColor:colors.border,borderRadius:14,overflow:"hidden",backgroundColor:colors.card}}>
+            {matches.map(p=><Pressable key={p.placeId} accessibilityRole="button" accessibilityLabel={"Select "+p.name} onPress={()=>void choosePlace(p)}
+              style={{flexDirection:"row",alignItems:"center",gap:10,padding:14,borderBottomWidth:1,borderBottomColor:colors.border}}>
+              <Ionicons name="location-outline" color={colors.brand} size={21}/>
+              <View style={{flex:1}}>
+                <Text style={{fontWeight:"800",color:colors.ink}}>{p.name}</Text>
+                <Text style={{color:colors.muted,fontSize:12,marginTop:4}}>{p.area}</Text>
+              </View>
+              <Ionicons name="add-circle-outline" color={colors.brand} size={23}/>
+            </Pressable>)}
+            <Text style={{fontSize:12,color:"#5E5E5E",fontWeight:"400",padding:10,textAlign:"right"}}>Google Maps</Text>
+          </View>:null}
+          {areaMessage||searchError?<Text style={{fontSize:12,color:colors.muted,lineHeight:18}}>{areaMessage||searchError}</Text>:null}
+          {!searching&&!selecting&&!searchError&&!areaMessage&&matches.length===0?<Text style={{fontSize:12,color:colors.muted,lineHeight:18}}>{query.trim().length<3?"Start typing the venue name.":"No matching place. Try its full name and neighbourhood."}</Text>:null}
+        </View>:<View style={{gap:8,padding:14,borderRadius:14,backgroundColor:colors.brandPale}}>
+          <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
+            <Ionicons name="checkmark-circle" color={colors.success} size={21}/>
+            <Text style={{flex:1,fontWeight:"800",color:colors.ink}}>{venue.name}</Text>
+          </View>
+          <Text style={{fontSize:12,color:colors.muted}}>{venue.matchLabel}</Text>
+          <Text style={{fontSize:12,color:"#5E5E5E",fontWeight:"400"}}>Google Maps</Text>
+          {venue.attributions?.map((a,i)=><Text key={i} style={{fontSize:12,color:"#5E5E5E"}}>{a.provider}</Text>)}
+          <Action secondary label="Change place" disabled={busy} onPress={()=>{setVenue(null);setQuery("");setNeighbourhood("");setAreaMessage("");reset();}}/>
           <Text style={{fontSize:12,color:colors.muted}}>General area visible on Discover (not the venue name)</Text>
-          <TextInput accessibilityLabel="Public neighbourhood" value={neighbourhood} onChangeText={setNeighbourhood} maxLength={80} placeholder="e.g. Westlands" style={inputStyle}/>
-        </View>:null}
+          <TextInput accessibilityLabel="Public neighbourhood" editable={!busy} value={neighbourhood} onChangeText={setNeighbourhood} maxLength={80} placeholder="e.g. Kasarani" style={inputStyle}/>
+        </View>}
       </View>
       <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:11}}>
         How many guests can join?

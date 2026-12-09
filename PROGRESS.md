@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner requests real Google Places type-ahead inside Host, no external Maps search. Added disabled-by-default backend Places (New) autocomplete/details proxy, verified-adult routes, Kenya restriction, session tokens, bounded request budgets and mocked tests. Mobile picker and provider/privacy review pending. No API key, billing enablement or live Google request performed. Prior 0019 and scroll fixes remain subject to device QA.
+**Current milestone:** Owner requests real Google Places type-ahead inside Host, no external Maps search. Added disabled-by-default backend Places (New) autocomplete/details proxy, verified-adult routes, Kenya restriction, session tokens, bounded request budgets and mocked tests. Mobile debounced type-ahead picker implemented; provider/privacy and retention review pending. No API key, billing enablement or live Google request performed. Prior 0019 and scroll fixes remain subject to device QA.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -437,6 +437,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — native Google Places picker
+- Removed Search in Maps, Check selected pin on Maps, legacy venue geocoder and explicit search button. Added 350ms type-ahead, stale response guard, serialized API calls, selectable venue/address suggestions, selected place details and Google Maps text attribution. Device location remains only for nearby discovery. API disabled by default; key, billing, quotas, permitted storage/derived distance and map interoperability review remain open. No new native dependencies or database migration. Native/CI validation pending.
 
 ### 2026-12-09 — Google Places backend
 - Owner requested native type-ahead suggestions, replacing external Maps search. Added server-only API key, disabled default, authenticated/age-gated endpoints, Kenya-only queries, selected prediction validation, short-lived session tokens, request caps and synthetic tests. Live Google key/billing/terms review not configured. No provider calls made. Mobile wiring pending.
