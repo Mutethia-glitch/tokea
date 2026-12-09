@@ -430,6 +430,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## Changelog
 
+### 2026-12-09 — rollout and location privacy documentation
+- Updated native privacy notice, draft policy, data register and API/mobile rollout instructions for foreground-only approximate locations, optional host cell, body-only viewer query, expiry while API runs, cancellation and server-derived badge. New feature privacy/provider review, independent expiry uptime/anti-triangulation and real push delivery remain production blockers. CI and local migration/rebuild pending.
+
 ### 2026-12-09 — feature regression and approval push checks
 - Added native same-day time boundary and feature wiring assertions; verified Muratina source/licensing and direct thumbnail in browser. Approval inbox/push copy now links to Profile and states age-verified badge; synthetic regression asserts enabled-device queue only and exactly one final decision. Host may take down their own post even if eligibility later revoked; no other host privileges changed. Earlier implementation CI run 48312136386 passed; final CI and device testing pending.
 

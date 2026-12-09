@@ -20,6 +20,12 @@ For staff account management, administrator invitations are sent through Gmail S
 
 These are planned production flows; limited local SMS sandbox and staff Google authentication have been tested. Production processing and vendor contracts/transfer safeguards remain unapproved. The specific provider countries, retention and disclosures will be confirmed before launch.
 
+## Optional nearby discovery and meetup areas
+
+When you choose Use my location, Tokea requests foreground device location and reduces it to an approximate grid (about 220 metres near the equator) before sending it in a discovery request. The server ranks nearby posts and returns broad straight-line distance bands. Viewer points are not persisted in the database. There is no background tracking. You can browse without location and clear the active nearby view.
+
+Hosts may enter a public place name and optionally attach an approximate area using the device's current location at the intended public meetup or the OS place lookup (which may send the typed public place to the device's geocoding provider). An approximate area cell is stored for the meetup, not a live position. Members receive public place labels and distance bands rather than coordinates. Distances can reveal an approximate area and may be inaccurate; never post a private address. The API clears the cell after a meetup ends, or immediately on host takedown; outage can delay expiry cleanup. Session history and public labels remain under separate retention rules. This new flow requires review of provider, logging, retention and abuse/triangulation safeguards before production.
+
 ## Personal information we collect for age verification
 
 To verify that you are an adult, Tokea requests (a) a clear picture of a government-issued photo identity document with a visible date of birth and (b) a clear selfie of the person applying. An authorized human reviewer visually checks that the date of birth shows 18+ and that the face reasonably matches the document. We do not need to retain an ID number in a separate searchable profile field or produce a facial-recognition template. We may also retain a limited review record: your account ID, submission time, review status, reviewer identifier, decision date, and any decline reason.
