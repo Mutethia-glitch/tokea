@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner requested automatic foreground location, mapped public venue search, general-area-only discovery, host-controlled private meeting pin, meetup bio, Muratina image repair, adjacent badge and global scroll fix. Migration 0019/backend and native changes committed; Android focus-scroll/clipping guards across screens and non-destructive Discover refresh added (root cause and emulator validation pending). Muratina original JPEG viewed successfully in browser; local asset download unavailable in assistant runtime, added checksum-verified local preparation command. Search-based OS geocoder venue selection and optional external Maps reference; manual coordinate entry removed at owner request. Commercial Places autocomplete/direct Maps import remains unconfigured. New CI, local migration, API restart and device QA pending. No new native dependency; remote push and privacy/production gates remain open.
+**Current milestone:** Owner requests real Google Places type-ahead inside Host, no external Maps search. Added disabled-by-default backend Places (New) autocomplete/details proxy, verified-adult routes, Kenya restriction, session tokens, bounded request budgets and mocked tests. Mobile picker and provider/privacy review pending. No API key, billing enablement or live Google request performed. Prior 0019 and scroll fixes remain subject to device QA.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -437,6 +437,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — Google Places backend
+- Owner requested native type-ahead suggestions, replacing external Maps search. Added server-only API key, disabled default, authenticated/age-gated endpoints, Kenya-only queries, selected prediction validation, short-lived session tokens, request caps and synthetic tests. Live Google key/billing/terms review not configured. No provider calls made. Mobile wiring pending.
 
 ### 2026-12-09 — simplify venue picker
 - Owner rejected manual coordinate inputs. Removed both fields and manual pin handler, replaced fallback instructions with human-readable name/neighbourhood search, added Add place + to mapped results, and prevented edits during lookup. Exact selected venue still stored privately. No new native dependencies, migration or backend changes. Regression assertions added; CI and emulator validation pending. Device geocoder coverage remains a limitation.
