@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -8,7 +8,7 @@ import { colors, layout, space, fieldStyle } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { currentUserId } from "@/phone-login";
 import { meetingMapsUrl } from "@/meeting-maps";
-import { loadChat, shareMeetupLocation, sendMessage, type NativeMessage, type SharedMeetingPlace } from "@/sessions";
+import { loadChat, shareMeetupLocation, sendMessage, type NativeMessage, type SharedMeetingPlace, type ChatLocationStatus, type ChatPage } from "@/sessions";
 
 export default function SessionChat(){
   const {id}=useLocalSearchParams<{id:string}>();
@@ -19,18 +19,60 @@ export default function SessionChat(){
   const [busy,setBusy]=useState(true);
   const [sending,setSending]=useState(false);
   const [canShare,setCanShare]=useState(false);
-
+  const [isHost,setIsHost]=useState(false);
+  const [locationStatus,setLocationStatus]=useState<ChatLocationStatus>("guest");
+  const [sharedPlace,setSharedPlace]=useState<SharedMeetingPlace|null>(null);
+  const [venueName,setVenueName]=useState("");
+  const [olderBefore,setOlderBefore]=useState<string|null>(null);
+  const [loadingOlder,setLoadingOlder]=useState(false);
+  const olderLoaded=useRef(false);
+  const epoch=useRef(0);
+  const refreshSequence=useRef(0);
+  const focused=useRef(false);
+  const merge=(first:NativeMessage[],second:NativeMessage[])=>Array.from(new Map([...first,...second].map(m=>[m.id,m])).values()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
+  const applyLocation=useCallback((data:ChatPage)=>{
+    setCanShare(data.canShareLocation===true);setIsHost(data.isHost===true);
+    setLocationStatus(data.locationStatus??"guest");setSharedPlace(data.sharedLocation??null);
+  },[]);
+  const clearChat=useCallback(()=>{
+    setMessages([]);setCanShare(false);setIsHost(false);setSharedPlace(null);
+    setLocationStatus("guest");setOlderBefore(null);olderLoaded.current=false;
+  },[]);
   const refresh=useCallback(async()=>{
-    if(!id)return;
-    try{const data=await loadChat(id);setMessages(data.messages);setCanShare(data.canShareLocation===true);setError(null);}
-    catch(e){setMessages([]);setCanShare(false);setError(e instanceof Error?e.message:"Unable to open this chat.");}
-    finally{setBusy(false);}
-  },[id]);
+    if(!id||!focused.current)return;
+    const current=epoch.current,sequence=++refreshSequence.current;
+    try{
+      const data=await loadChat(id);
+      if(current!==epoch.current||sequence!==refreshSequence.current)return;
+      // Refresh existing message IDs with their current server projection.
+      // Older pages remain available; never keep an expired location payload.
+      setMessages(old=>olderLoaded.current?merge(old.map(m=>({...m,location:undefined})),data.messages):data.messages);
+      if(!olderLoaded.current)setOlderBefore(data.olderBefore??null);
+      applyLocation(data);setError(null);
+    }catch(e){
+      if(current===epoch.current&&sequence===refreshSequence.current){epoch.current++;setLoadingOlder(false);setBusy(false);clearChat();setError(e instanceof Error?e.message:"Unable to open this chat.");}
+    }finally{if(current===epoch.current&&sequence===refreshSequence.current)setBusy(false);}
+  },[id,applyLocation,clearChat]);
   useFocusEffect(useCallback(()=>{
-    setBusy(true);void currentUserId().then(setMyId);void refresh();
+    epoch.current++;focused.current=true;clearChat();setVenueName("");setLoadingOlder(false);setBusy(true);void currentUserId().then(setMyId);void refresh();
     const interval=setInterval(()=>void refresh(),10_000);
-    return()=>clearInterval(interval);
-  },[refresh]));
+    return()=>{focused.current=false;epoch.current++;clearInterval(interval);};
+  },[refresh,clearChat]));
+  async function loadOlder(){
+    if(!id||!olderBefore||loadingOlder||!focused.current)return;
+    const current=epoch.current;setLoadingOlder(true);
+    try{
+      const data=await loadChat(id,olderBefore);
+      if(current!==epoch.current)return;
+      olderLoaded.current=true;
+      // The pinned place is independent of message pages. Only the latest
+      // capability refresh should control access to it.
+      setMessages(old=>merge(data.messages.map(m=>({...m,location:undefined})),old));
+      setOlderBefore(data.olderBefore??null);
+    }catch(e){
+      if(current===epoch.current){epoch.current++;setLoadingOlder(false);setBusy(false);clearChat();setError(e instanceof Error?e.message:"Unable to load earlier messages.");}
+    }finally{if(current===epoch.current)setLoadingOlder(false);}
+  }
   async function submit(){
     if(!id||!input.trim())return;
     setSending(true);
@@ -42,12 +84,14 @@ export default function SessionChat(){
     void Linking.openURL(meetingMapsUrl(place)).catch(()=>Alert.alert("Unable to open Google Maps","Ask your host for directions in this chat."));
   }
   function confirmShare(){
-    if(!id||!canShare||sending)return;
+    if(!id||!isHost||!canShare||sending)return;
+    const name=locationStatus==="missing"?venueName.trim():undefined;
+    if(locationStatus==="missing"&&(!name||name.length<2)){Alert.alert("Enter meeting place","Enter the public venue name, such as Java House.");return;}
     Alert.alert("Send location?","Share the saved meeting place with this meetup's approved group. People you approve later can also see it while the meetup is active.",[
       {text:"Cancel",style:"cancel"},
       {text:"Send location",onPress:()=>void (async()=>{
         setSending(true);
-        try{await shareMeetupLocation(id);await refresh();}
+        try{await shareMeetupLocation(id,name);setVenueName("");await refresh();}
         catch(e){Alert.alert("Unable to send location",e instanceof Error?e.message:"Try again.");}
         finally{setSending(false);}
       })()}
@@ -79,8 +123,14 @@ export default function SessionChat(){
       </View>
       {busy?<ActivityIndicator color={colors.brand} style={{marginTop:17}}/>:null}
       {error?<View style={{marginTop:12}}><MessageBox text={error}/></View>:null}
+      {sharedPlace?<Pressable accessibilityRole="button" accessibilityLabel="Open shared meeting location" onPress={()=>openPin(sharedPlace)}
+        style={{marginTop:space.md,padding:space.md,borderRadius:layout.controlRadius,backgroundColor:colors.brandPale,flexDirection:"row",alignItems:"center",gap:space.sm}}>
+        <Ionicons name="location" color={colors.brand} size={23}/><View style={{flex:1,gap:space.xs}}><Text style={{color:colors.ink,fontWeight:"800"}}>{sharedPlace.name}</Text><Text style={{color:colors.muted,fontSize:12}}>{sharedPlace.areaLabel?sharedPlace.areaLabel+" · ":""}Open in Google Maps</Text></View><Ionicons name="open-outline" color={colors.brand} size={18}/>
+      </Pressable>:null}
       <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
         style={{flex:1}}
+        maintainVisibleContentPosition={{minIndexForVisible:0}}
+        ListHeaderComponent={olderBefore?<Pressable accessibilityRole="button" disabled={loadingOlder} onPress={()=>void loadOlder()} style={{minHeight:layout.tapHeight,alignItems:"center",justifyContent:"center"}}><Text style={{color:colors.brand,fontWeight:"700"}}>{loadingOlder?"Loading earlier messages…":"Load earlier messages"}</Text></Pressable>:null}
         contentContainerStyle={{paddingVertical:space.lg,gap:space.md,flexGrow:1}}
         ListEmptyComponent={!busy&&!error?<EmptyState icon="chatbubble-ellipses-outline"
           title="Say hello to your group"
@@ -110,10 +160,12 @@ export default function SessionChat(){
             </Text>
           </View>;
         }}/>
-      {canShare?<Pressable accessibilityRole="button" disabled={sending} onPress={confirmShare}
-        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,marginBottom:space.sm,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius}}>
-        <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>Send location</Text>
-      </Pressable>:null}
+      {isHost&&locationStatus!=="closed"?<View style={{gap:space.sm,marginBottom:space.sm}}>
+      {locationStatus==="missing"?<TextInput accessibilityLabel="Meeting place to share" value={venueName} onChangeText={setVenueName} editable={!sending} maxLength={120} placeholder="Enter meeting place, e.g. Java House" placeholderTextColor={colors.subtle} style={fieldStyle}/>:null}
+      <Pressable accessibilityRole="button" disabled={sending||locationStatus==="waiting"||(locationStatus==="missing"&&venueName.trim().length<2)} onPress={locationStatus==="shared"&&sharedPlace?()=>openPin(sharedPlace):confirmShare}
+        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius,opacity:locationStatus==="waiting"||sending?.6:1}}>
+        <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>{locationStatus==="shared"?"Location shared · Open Maps":"Send location"}</Text>
+      </Pressable>{locationStatus==="waiting"?<Text style={{color:colors.muted,fontSize:12,textAlign:"center"}}>Accept a guest to share your meeting place.</Text>:null}</View>:null}
       <View style={{flexDirection:"row",alignItems:"center",gap:9,
         paddingVertical:space.md,borderTopColor:colors.border,borderTopWidth:1}}>
         <TextInput accessibilityLabel="Message" value={input} onChangeText={setInput}

@@ -53,11 +53,13 @@ export function decideRequest(sessionId:string,requestId:string,decision:"accept
 export function cancelRequest(requestId:string) {
   return api<{cancelled:boolean}>(`/v1/requests/${encodeURIComponent(requestId)}/cancel`,"PATCH");
 }
-export async function loadChat(sessionId:string) {
-  return api<{messages:NativeMessage[];canShareLocation?:boolean}>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages`);
+export type ChatLocationStatus="guest"|"waiting"|"ready"|"missing"|"shared"|"closed";
+export type ChatPage={messages:NativeMessage[];olderBefore:string|null;isHost:boolean;locationStatus:ChatLocationStatus;sharedLocation:SharedMeetingPlace|null;canShareLocation:boolean};
+export async function loadChat(sessionId:string,before?:string) {
+  return api<ChatPage>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages${before?"?before="+encodeURIComponent(before):""}`);
 }
 export async function listMessages(sessionId:string) {return (await loadChat(sessionId)).messages;}
-export function shareMeetupLocation(sessionId:string){return api<{sent:boolean}>(`/v1/sessions/${encodeURIComponent(sessionId)}/share-location`,"POST");}
+export function shareMeetupLocation(sessionId:string,venueName?:string){return api<{sent:boolean}>(`/v1/sessions/${encodeURIComponent(sessionId)}/share-location`,"POST",venueName?{venueName}:{});}
 export async function sendMessage(sessionId:string,text:string) {
   return (await api<{message:NativeMessage}>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages`,"POST",{text})).message;
 }

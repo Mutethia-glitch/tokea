@@ -146,3 +146,6 @@ assert.ok(host.includes("const inputStyle=fieldStyle")&&host.includes("gap:layou
 assert.ok(!nativeCards.includes("marginRight:8"),"Chip groups own spacing");
 assert.ok(chat.includes("style={[fieldStyle")&&profile.includes("style={fieldStyle}"));
 console.log("Shared spacing, controls and card wrapping checks passed.");
+
+assert.ok(chat.includes('isHost&&locationStatus!=="closed"')&&chat.includes("Location shared · Open Maps")&&chat.includes("Meeting place to share"),"Host location action remains visible, including legacy posts and after share");
+assert.ok(chat.includes("Open shared meeting location")&&chat.includes("Load earlier messages")&&chat.includes("maintainVisibleContentPosition"),"Shared place is independent of message pagination; older pages remain accessible");
