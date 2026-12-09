@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "doctor": "expo-doctor",
     "generate:icons": "node scripts/generate-icons.mjs",
-    "test:copy": "bun scripts/check-display-copy.mjs"
+    "test:copy": "bun scripts/check-display-copy.mjs",
+    "prepare:muratina": "node scripts/prepare-muratina.mjs"
   },
   "dependencies": {
     "expo": "~58.0.25",

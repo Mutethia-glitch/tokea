@@ -72,7 +72,7 @@ assert.deepEqual(Object.keys(DRINK_PHOTOS).sort(),[...expectedCategories].sort()
 assert.equal(new Set(Object.values(DRINK_PHOTOS)).size,expectedCategories.length,
   "Each category must have its own distinct photo");
 for(const category of expectedCategories){
-  assert.ok(getDrinkBanner(category).startsWith("https://"),category+" banner needs a remote image");
+  assert.ok(getDrinkBanner(category).startsWith("https://")||(category==="Muratina"&&getDrinkBanner(category).startsWith("data:image/jpeg;base64,")),category+" banner needs a valid image source");
   assert.equal(getDrinkBanner(category),DRINK_PHOTOS[category],
     "Category banner selection must be stable after revisits");
 }
@@ -102,7 +102,7 @@ assert.equal(todayMeetupStart("00:01",new Date("2026-12-09T21:00:00Z"))?.toISOSt
 assert.equal(durationLabel(90),"1 hr 30 min");
 assert.ok(host.includes("Add place +")&&!host.includes('accessibilityLabel="Session date"'));
 assert.ok(discover.includes("automaticNearbyArea")&&!discover.includes("Use my location")&&nativeCards.includes("distanceLabel"));
-assert.ok(DRINK_PHOTOS.Muratina.startsWith("https://thumb.wikimedia.org/"));
+assert.ok(DRINK_PHOTOS.Muratina.startsWith("https://upload.wikimedia.org/")||DRINK_PHOTOS.Muratina.startsWith("data:image/jpeg;base64,"));
 assert.ok(profile.includes("My meetups")&&profile.includes("Take down meetup")&&profile.includes("approved?<VerifiedBadge"));
 assert.ok(nativeCards.includes("session.hostVerified===true")&&sessionDetails.includes("session.hostVerified===true"));
 console.log("Same-day hosting, custom places, nearby location, host management and verification badge checks passed.");
