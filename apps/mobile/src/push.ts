@@ -3,7 +3,7 @@ import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
 import { api, getAccessToken } from "./api";
-import { currentUserId } from "./phone-login";
+import { currentUserId, authGeneration } from "./phone-login";
 import { shouldAskNotificationPermission } from "./notification-policy";
 
 const CHANNEL = "tokea_updates";
@@ -56,8 +56,9 @@ export async function unregisterPhonePushForSignOut() {
  */
 async function syncPermissions() {
   if (Platform.OS !== "android" && Platform.OS !== "ios") return;
+  const epoch=authGeneration();
   const userId = await currentUserId();
-  if (!userId || !(await getAccessToken())) return;
+  if (!userId || !(await getAccessToken())||epoch!==authGeneration()) return;
 
   // Android 13+ needs the channel before requesting permission or a push token.
   if (Platform.OS === "android") {
@@ -89,11 +90,14 @@ async function syncPermissions() {
 
   const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
   const old = await savedRegistration();
-  if (old?.userId === userId && old.token === token) return;
+  if(epoch!==authGeneration()||await currentUserId()!==userId)return;
+  if(old?.userId===userId&&old.token!==token)await api(`/v1/devices/${old.deviceId}`,"DELETE").catch(()=>{});
+  if(epoch!==authGeneration())return;
   const result = await api<{ deviceId: string }>("/v1/devices", "POST", {
     token, platform: Platform.OS,
   });
   if (!result.deviceId) throw Error("Device push registration did not return an ID.");
+  if(epoch!==authGeneration())return;
   await SecureStore.setItemAsync(REGISTERED_KEY, JSON.stringify({
     userId, deviceId: result.deviceId, token,
   } satisfies RegisteredDevice));

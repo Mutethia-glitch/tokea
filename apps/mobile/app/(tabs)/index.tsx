@@ -11,6 +11,7 @@ import { fetchInbox, getAccessToken } from "@/api";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { syncPhoneNotificationPermissions } from "@/push";
 import { automaticNearbyArea } from "@/device-location";
+import { refreshAccessToken } from "@/phone-login";
 
 export default function DiscoverScreen(){
   const [category,setCategory]=useState<Category|undefined>(undefined);
@@ -48,9 +49,9 @@ export default function DiscoverScreen(){
 
   useFocusEffect(useCallback(()=>{
     let active=true;
-    void getAccessToken().then(t=>{
+    void getAccessToken().then(t=>t??refreshAccessToken()).then(t=>{
       if(!active)return;
-      if(!t){setSignedIn(false);router.replace("/welcome");return;}
+      if(!t){generation.current++;setSessions([]);setViewer(undefined);setVerification(null);setUnreadCount(0);setSignedIn(false);router.replace("/welcome");return;}
       setSignedIn(true);
       void syncPhoneNotificationPermissions();
       void refresh();
@@ -60,7 +61,7 @@ export default function DiscoverScreen(){
       void getVerificationStatus().then(s=>{if(active)setVerification(s);})
         .catch(()=>{if(active)setVerification(null);});
     }).catch(()=>{if(active){setSignedIn(false);router.replace("/welcome");}});
-    return ()=>{active=false;};
+    return ()=>{active=false;generation.current++;};
   },[refresh]));
 
   if(signedIn!==true)return <Screen><ActivityIndicator color={colors.brand} style={{marginTop:32}}/></Screen>;

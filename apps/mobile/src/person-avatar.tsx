@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { getAccessToken } from "./api";
+import { localApiUrl } from "./phone-login";
 import { colors } from "./theme";
 
 export function PersonAvatar({userId,name,hasPhoto=false,photoVersion,localUri,size=44}:{
@@ -8,9 +9,8 @@ export function PersonAvatar({userId,name,hasPhoto=false,photoVersion,localUri,s
 }){
   const [access,setAccess]=useState<string|null>(null);
   const [broken,setBroken]=useState(false);
-  useEffect(()=>{setBroken(false);if(hasPhoto)void getAccessToken().then(setAccess);},
-    [userId,hasPhoto,photoVersion]);
-  const base=process.env.EXPO_PUBLIC_API_URL;
+  useEffect(()=>{let active=true;setBroken(false);setAccess(null);if(hasPhoto)void getAccessToken().then(t=>{if(active)setAccess(t);}).catch(()=>{});return()=>{active=false;};},[userId,hasPhoto,photoVersion]);
+  let base:string|undefined;try{base=localApiUrl();}catch{}
   const url=base&&hasPhoto&&access&&!broken
     ?base+"/v1/users/"+encodeURIComponent(userId)+"/photo?v="+encodeURIComponent(photoVersion??"1")
     :null;

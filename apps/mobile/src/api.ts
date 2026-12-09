@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import {localApiUrl,refreshAccessToken,signOut} from "./phone-login";
+import {localApiUrl,refreshAccessToken,signOut,authGeneration,timedFetch} from "./phone-login";
 
 export type InboxItem = {
   id: string; kind: string; title: string; body: string; route: string;
@@ -21,30 +21,30 @@ export async function clearSessionToken() {
   await signOut();
 }
 
-export async function api<T>(path: string, method = "GET", body?: object): Promise<T> {
-  const base=localApiUrl();
+export async function authenticatedFetch(path:string,method="GET",body?:BodyInit,headers:Record<string,string>={}){
+  const epoch=authGeneration(),base=localApiUrl();
   let accessToken=await getAccessToken();
   if(!accessToken)accessToken=await refreshAccessToken();
-  if(!accessToken)throw Error("Sign in to Tokea to continue.");
-  const execute=(token:string)=>fetch(`${base}${path}`,{
-    method,headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
-    ...(body?{body:JSON.stringify(body)}:{}),
-  });
+  if(!accessToken||epoch!==authGeneration())throw Error("Sign in to Tokea to continue.");
+  const execute=(token:string)=>timedFetch(base+path,{method,headers:{...headers,Authorization:"Bearer "+token},...(body===undefined?{}:{body})});
   let response=await execute(accessToken);
+  if(epoch!==authGeneration())throw Error("Account changed. Please try again.");
   if(response.status===401){
-    const renewed=await refreshAccessToken();
-    if(renewed)response=await execute(renewed);
+    const renewed=await refreshAccessToken(accessToken);
+    if(renewed&&epoch===authGeneration())response=await execute(renewed);
   }
-  if (!response.ok) {
-    let message = "";
-    try {
-      const payload = await response.json() as { error?: unknown };
-      if (typeof payload.error === "string" && payload.error.length < 180) message = payload.error;
-    } catch { /* Server response was not JSON. */ }
-    throw Error(response.status === 401 ? "Please sign in again." :
-      message || `Tokea request failed (${response.status})`);
+  if(epoch!==authGeneration())throw Error("Account changed. Please try again.");
+  if(!response.ok){
+    const payload=await response.json().catch(()=>({})) as {error?:unknown};
+    throw Error(response.status===401?"Please sign in again.":typeof payload.error==="string"&&payload.error.length<180?payload.error:`Tokea request failed (${response.status})`);
   }
-  return response.json() as Promise<T>;
+  return response;
+}
+export async function api<T>(path:string,method="GET",body?:object):Promise<T>{
+  const epoch=authGeneration();
+  const result=await (await authenticatedFetch(path,method,body===undefined?undefined:JSON.stringify(body),{"Content-Type":"application/json"})).json() as T;
+  if(epoch!==authGeneration())throw Error("Account changed. Please try again.");
+  return result;
 }
 
 export async function fetchInbox() {

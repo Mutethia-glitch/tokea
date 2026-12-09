@@ -1,7 +1,7 @@
 import { Directory,File,Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
-import { getAccessToken } from "./api";
-import { currentUserId,localApiUrl } from "./phone-login";
+import { api,authenticatedFetch } from "./api";
+import { currentUserId } from "./phone-login";
 
 export type PublicProfile={id:string;displayName:string;phone:string|null;hasPhoto:boolean;
   photoVersion:string|null;ageVerified:boolean;};
@@ -46,36 +46,11 @@ export async function removeLocalProfilePhoto(){
   }
   await SecureStore.deleteItemAsync(keyFor(id));
 }
-export async function loadPublicProfile(){
-  const token=await getAccessToken();
-  if(!token)throw Error("Sign in to view your profile.");
-  const result=await fetch(localApiUrl()+"/v1/me",{headers:{Authorization:"Bearer "+token}});
-  if(!result.ok)throw Error("Your account details are unavailable.");
-  return result.json() as Promise<PublicProfile>;
-}
-export async function changeDisplayName(name:string){
-  const token=await getAccessToken();
-  const response=await fetch(localApiUrl()+"/v1/me",{
-    method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-    body:JSON.stringify({displayName:name.trim()}),
-  });
-  if(!response.ok)throw Error("Unable to update your name right now.");
-}
+export function loadPublicProfile(){return api<PublicProfile>("/v1/me");}
+export async function changeDisplayName(name:string){await api("/v1/me","PATCH",{displayName:name.trim()});}
 export async function syncProfilePhoto(uri:string){
-  const token=await getAccessToken();
-  if(!token)throw Error("Sign in first to share your photo.");
   const photo=new File(uri);
-  const response=await fetch(localApiUrl()+"/v1/me/photo",{
-    method:"POST",headers:{"Content-Type":"image/jpeg",Authorization:"Bearer "+token},
-    body:await photo.arrayBuffer(),
-  });
-  if(!response.ok)throw Error("Photo saved on this phone. Other people will see it when syncing is set up.");
+  await authenticatedFetch("/v1/me/photo","POST",await photo.arrayBuffer(),{"Content-Type":"image/jpeg"});
   return true;
 }
-export async function removeSyncedPhoto(){
-  const token=await getAccessToken();
-  if(!token)return;
-  await fetch(localApiUrl()+"/v1/me/photo",{
-    method:"DELETE",headers:{Authorization:"Bearer "+token},
-  });
-}
+export async function removeSyncedPhoto(){await api("/v1/me/photo","DELETE");}
