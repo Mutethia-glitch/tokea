@@ -5,10 +5,11 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { EmptyState, GateCard, Heading, Screen } from "@/ui";
 import { colors } from "@/theme";
 import { displayCopy } from "@/display-copy";
-import { Action, MessageBox, Pill } from "@/native-cards";
+import { Action, MessageBox, Pill, BannerCredit, VerifiedBadge } from "@/native-cards";
 import { getDrinkBanner } from "@/drink-photos";
-import { listRequests, loadSession, requestToJoin, type NativeRequest, type NativeSession } from "@/sessions";
+import { listRequests, loadSession, requestToJoin, takeDownMeetup, type NativeRequest, type NativeSession } from "@/sessions";
 import { getVerificationStatus } from "@/verification";
+import { meetupTimeLabel,durationLabel } from "@/meetup-time";
 
 export default function SessionDetailsScreen(){
   const {id}=useLocalSearchParams<{id:string}>();
@@ -48,6 +49,18 @@ export default function SessionDetailsScreen(){
     finally{setSending(false);}
   }
 
+  function confirmTakeDown(){
+    if(!session?.isHost||sending)return;
+    Alert.alert("Take down this meetup?","It will disappear from Discover. Pending and accepted guests will be notified. This cannot be undone.",[
+      {text:"Keep meetup",style:"cancel"},
+      {text:"Take down meetup",style:"destructive",onPress:()=>void (async()=>{
+        setSending(true);
+        try{await takeDownMeetup(session.id);router.replace("/(tabs)");}
+        catch(e){Alert.alert("Unable to take down",e instanceof Error?e.message:"Try again.");}
+        finally{setSending(false);}
+      })()}
+    ]);
+  }
   return <Screen><ScrollView showsVerticalScrollIndicator={false}
     contentContainerStyle={{paddingBottom:65}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
@@ -71,6 +84,7 @@ export default function SessionDetailsScreen(){
           </Text>
         </View>
       </ImageBackground>
+      <BannerCredit category={session.category}/>
       <Heading title={session.title}
         subtitle={displayCopy(session.category)+" · "+displayCopy(session.neighbourhood)}/>
       <View style={{backgroundColor:colors.card,borderRadius:22,
@@ -81,8 +95,7 @@ export default function SessionDetailsScreen(){
         {[
           {icon:"person-outline" as const,label:"Hosted by",value:displayCopy(session.hostName)},
           {icon:"calendar-outline" as const,label:"When",
-            value:new Date(session.startsAt).toLocaleString("en-KE",
-              {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})},
+            value:meetupTimeLabel(session.startsAt)+" · "+durationLabel(Math.round((Date.parse(session.endsAt)-Date.parse(session.startsAt))/60_000))},
           {icon:"people-outline" as const,label:"Availability",
             value:session.seatsLeft+" of "+session.guestCapacity+" guest seats open"},
           {icon:"location-outline" as const,label:"Area",value:displayCopy(session.neighbourhood)},
@@ -94,7 +107,7 @@ export default function SessionDetailsScreen(){
           </View>
           <View style={{flex:1}}>
             <Text style={{color:colors.subtle,fontSize:11,marginBottom:2}}>{row.label}</Text>
-            <Text style={{color:colors.ink,fontSize:13,fontWeight:"700"}}>{row.value}</Text>
+            <View style={{flexDirection:"row",alignItems:"center",gap:6}}><Text style={{color:colors.ink,fontSize:13,fontWeight:"700",flexShrink:1}}>{row.value}</Text>{row.label==="Hosted by"&&session.hostVerified===true?<VerifiedBadge/>:null}</View>
           </View>
         </View>)}
         <View style={{borderTopWidth:1,borderTopColor:colors.border,
@@ -147,6 +160,10 @@ export default function SessionDetailsScreen(){
         <Action label={sending?"Sending…":"Request to join"} disabled={sending||partySize>session.seatsLeft}
           onPress={()=>void join()}/>
       </View>}
+      {isHost?<Pressable accessibilityRole="button" disabled={sending} onPress={confirmTakeDown}
+        style={{marginTop:18,padding:16,borderWidth:1,borderColor:colors.border,borderRadius:14,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8}}>
+        <Ionicons name="trash-outline" color={colors.danger} size={19}/><Text style={{color:colors.danger,fontWeight:"800"}}>Take down meetup</Text>
+      </Pressable>:null}
     </>:null}
   </ScrollView></Screen>;
 }

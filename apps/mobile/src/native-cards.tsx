@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { ImageBackground, Pressable, Text, View } from "react-native";
+import { ImageBackground, Linking, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { getDrinkBanner } from "./drink-photos";
 import { PersonAvatar } from "./person-avatar";
 import { colors, layout } from "./theme";
 import { displayCopy } from "./display-copy";
-import type { NativeSession } from "./sessions";
+import type { NativeSession, Category } from "./sessions";
+import { meetupTimeLabel } from "./meetup-time";
 
 const bannerColors:Record<string,string>={
   Beer:"#FFF1D6",Wine:"#F7E9F0",Cocktails:"#F1E8FF",Muratina:"#F5EEDB",
@@ -43,9 +44,23 @@ export function Action({label,onPress,secondary=false,disabled=false}:{
   </Pressable>;
 }
 
+export function VerifiedBadge({size=19}:{size?:number}){
+  return <View accessible accessibilityLabel="Age verified" style={{width:size,height:size,alignItems:"center",justifyContent:"center"}}>
+    <Ionicons name="checkmark-circle" color="#1684E8" size={size}/>
+  </View>;
+}
+export function BannerCredit({category}:{category:Category}){
+  if(category!=="Muratina")return null;
+  return <View style={{flexDirection:"row",flexWrap:"wrap",gap:4,marginTop:5}}>
+    <Text accessibilityRole="link" onPress={()=>void Linking.openURL("https://commons.wikimedia.org/wiki/File:%22Mratina%22_drink_served_in_a_calabash.jpg").catch(()=>{})}
+      style={{fontSize:10,color:colors.muted}}>Photo: Re-sendings · cropped to fit ·</Text>
+    <Text accessibilityRole="link" onPress={()=>void Linking.openURL("https://creativecommons.org/licenses/by-sa/4.0/").catch(()=>{})}
+      style={{fontSize:10,color:colors.brand}}>CC BY-SA 4.0</Text>
+  </View>;
+}
+
 export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=>void}){
   const bg=bannerColors[session.category]??colors.brandSoft;
-  const date=new Date(session.startsAt);
   return <Pressable onPress={onPress} accessibilityRole="button"
     accessibilityLabel={displayCopy(session.hostName)+": "+displayCopy(session.title)+", "+session.category}
     style={({pressed})=>({backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
@@ -71,6 +86,7 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
         <Text style={{color:colors.muted,fontSize:12,flex:1}} numberOfLines={1}>
           Hosted by <Text style={{fontWeight:"700",color:colors.text}}>{displayCopy(session.hostName)}</Text>
         </Text>
+        {session.hostVerified===true?<VerifiedBadge size={18}/>:null}
         <Ionicons name="arrow-forward-circle-outline" color={colors.brand} size={24}/>
       </View>
       <View style={{height:1,backgroundColor:colors.border,marginVertical:13}}/>
@@ -81,9 +97,14 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
         </Text>
         <Ionicons name="time-outline" color={colors.brand} size={14}/>
         <Text style={{fontSize:12,color:colors.muted}}>
-          {date.toLocaleString("en-KE",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+          {meetupTimeLabel(session.startsAt)}
         </Text>
       </View>
+      {session.distanceLabel?<View style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:6,marginTop:10,paddingHorizontal:10,paddingVertical:6,borderRadius:12,backgroundColor:colors.brandPale}}>
+        <Ionicons name="navigate-outline" color={colors.brand} size={13}/>
+        <Text style={{fontSize:11,fontWeight:"700",color:colors.brand}}>{session.distanceLabel}</Text>
+      </View>:null}
+      <BannerCredit category={session.category}/>
     </View>
   </Pressable>;
 }

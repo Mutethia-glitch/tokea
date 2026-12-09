@@ -6,11 +6,13 @@ import { router, useFocusEffect } from "expo-router";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { Eyebrow, Heading, Paper, Screen, SectionHeading } from "@/ui";
 import { colors } from "@/theme";
-import { Action, MessageBox } from "@/native-cards";
+import { Action, MessageBox, VerifiedBadge } from "@/native-cards";
 import { currentUserId,signOut } from "@/phone-login";
 import { changeDisplayName,currentAvatarUri,loadPublicProfile,persistProfilePhoto,
   removeLocalProfilePhoto,removeSyncedPhoto,syncProfilePhoto,type PublicProfile } from "@/profile-photo";
 import { PersonAvatar } from "@/person-avatar";
+import { listMyMeetups,takeDownMeetup,type NativeSession } from "@/sessions";
+import { meetupTimeLabel } from "@/meetup-time";
 
 export default function ProfileScreen(){
   const [verification,setVerification]=useState<VerificationStatus|null>(null);
@@ -20,14 +22,20 @@ export default function ProfileScreen(){
   const [currentId,setCurrentId]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
+  const [meetups,setMeetups]=useState<NativeSession[]>([]);
+  const [meetupError,setMeetupError]=useState("");
+  const [takingDown,setTakingDown]=useState<string|null>(null);
+  const [editing,setEditing]=useState(false);
+  const refreshMeetups=useCallback(async()=>{try{setMeetups((await listMyMeetups()).sessions);setMeetupError("");}catch{setMeetupError("Unable to load your meetups. Reopen Profile to retry.");}},[]);
   useFocusEffect(useCallback(()=>{
     void currentUserId().then(setCurrentId);
+    void refreshMeetups();
     void currentAvatarUri().then(setAvatar);
     void getVerificationStatus().then(setVerification).catch(()=>setVerification(null));
     void loadPublicProfile().then(data=>{
       setProfile(data);setName(data.displayName);
     }).catch(()=>setProfile(null));
-  },[]));
+  },[refreshMeetups]));
   async function chooseAvatar(){
     const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
     if(!permission.granted){Alert.alert("Permission needed","Allow access to choose a profile photo.");return;}
@@ -54,6 +62,7 @@ export default function ProfileScreen(){
       await removeLocalProfilePhoto();
       setAvatar(null);
       await removeSyncedPhoto().catch(()=>{});
+      setProfile(await loadPublicProfile().catch(()=>null));
       setNotice("Profile photo removed from this phone.");
     }finally{setBusy(false);}
   }
@@ -61,9 +70,22 @@ export default function ProfileScreen(){
     setBusy(true);
     try{
       await changeDisplayName(name);
-      setNotice("Your name has been updated.");
+      setNotice("Your name has been updated.");setEditing(false);
+      setProfile(await loadPublicProfile());
     }catch(e){Alert.alert("Couldn't save name",e instanceof Error?e.message:"Try again.");}
     finally{setBusy(false);}
+  }
+  function confirmTakeDown(session:NativeSession){
+    if(takingDown)return;
+    Alert.alert("Take down this meetup?","This removes your post and notifies guests. It cannot be undone.",[
+      {text:"Keep meetup",style:"cancel"},
+      {text:"Take down",style:"destructive",onPress:()=>void (async()=>{
+        setTakingDown(session.id);
+        try{await takeDownMeetup(session.id);await refreshMeetups();}
+        catch(e){Alert.alert("Unable to take down",e instanceof Error?e.message:"Try again.");}
+        finally{setTakingDown(null);}
+      })()}
+    ]);
   }
   const approved=verification?.verified===true;
   const pending=verification?.status==="pending";
@@ -77,38 +99,53 @@ export default function ProfileScreen(){
       <Action label="Sign in with phone" onPress={()=>router.push("/sign-in")}/>
     </Paper>:<>
       <Paper>
-        <View style={{alignItems:"center",gap:6,marginBottom:20,paddingTop:7}}>
-          <View style={{borderWidth:4,borderColor:colors.brandSoft,borderRadius:70,
-            padding:5,marginBottom:5}}>
-            <PersonAvatar userId={currentId} name={name||"You"}
+        <View style={{flexDirection:"row",alignItems:"center",gap:16,paddingVertical:8,marginBottom:18}}>
+          <View style={{borderWidth:3,borderColor:colors.brandSoft,borderRadius:60,padding:4}}>
+            <PersonAvatar userId={currentId} name={profile?.displayName||"You"}
               hasPhoto={profile?.hasPhoto??false} photoVersion={profile?.photoVersion}
-              localUri={avatar} size={94}/>
+              localUri={avatar} size={78}/>
           </View>
-          <Text style={{color:colors.ink,fontSize:22,fontWeight:"800",letterSpacing:-.55}}>
-            {name||"Your name"}
-          </Text>
-          <Text style={{color:colors.muted,fontSize:12}}>Your public Tokea profile</Text>
+          <View style={{flex:1,gap:5}}>
+            <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+              <Text style={{color:colors.ink,fontSize:22,fontWeight:"800",letterSpacing:-.5,flexShrink:1}}>{profile?.displayName||"Your name"}</Text>
+              {approved?<VerifiedBadge size={22}/>:null}
+            </View>
+            <Text style={{color:colors.muted,fontSize:12}}>{approved?"Age verified":"Your public profile"}</Text>
+            <Pressable accessibilityRole="button" onPress={()=>setEditing(v=>!v)} style={{paddingVertical:8,alignSelf:"flex-start"}}>
+              <Text style={{color:colors.brand,fontSize:13,fontWeight:"800"}}>{editing?"Close editor":"Edit profile"}</Text>
+            </Pressable>
+          </View>
         </View>
-        <Action secondary label={busy?"Saving photo…":"Change profile photo"}
-          disabled={busy} onPress={()=>void chooseAvatar()}/>
-        {avatar?<View style={{marginTop:9}}>
-          <Action secondary label="Remove photo" disabled={busy} onPress={()=>void removePhoto()}/>
+        {editing?<View style={{gap:12}}>
+          <Text style={{color:colors.ink,fontSize:13,fontWeight:"800"}}>Display name</Text>
+          <TextInput value={name} onChangeText={setName} maxLength={60} accessibilityLabel="Display name"
+            placeholder="How should people call you?" placeholderTextColor={colors.subtle}
+            style={{minHeight:50,paddingHorizontal:15,borderWidth:1,borderColor:colors.borderStrong,borderRadius:14,color:colors.ink,backgroundColor:colors.card}}/>
+          <Action label="Save changes" disabled={busy||name.trim().length<2} onPress={()=>void saveName()}/>
+          <Action secondary label={busy?"Saving photo…":"Change profile photo"} disabled={busy} onPress={()=>void chooseAvatar()}/>
+          {avatar||profile?.hasPhoto?<Action secondary label="Remove photo" disabled={busy} onPress={()=>void removePhoto()}/>:null}
+          <Text style={{color:colors.subtle,fontSize:11,lineHeight:18}}>Your public profile photo is separate from private verification images.</Text>
         </View>:null}
-        <Text style={{color:colors.subtle,fontSize:11,lineHeight:18,marginTop:11}}>
-          Your public profile photo is separate from your private age-verification images.
-        </Text>
-        <View style={{height:1,backgroundColor:colors.border,marginVertical:22}}/>
-        <Text style={{color:colors.ink,fontSize:13,fontWeight:"800",marginBottom:9}}>
-          Display name
-        </Text>
-        <TextInput value={name} onChangeText={setName} maxLength={60}
-          accessibilityLabel="Display name" placeholder="How should people call you?"
-          placeholderTextColor={colors.subtle}
-          style={{minHeight:50,paddingHorizontal:15,borderWidth:1,borderColor:colors.borderStrong,
-            borderRadius:14,color:colors.ink,backgroundColor:colors.card,marginBottom:12}}/>
-        <Action label="Save changes" disabled={busy||name.trim().length<2}
-          onPress={()=>void saveName()}/>
-        {notice?<View style={{marginTop:13}}><MessageBox text={notice}/></View>:null}
+        {notice?<View style={{marginTop:12}}><MessageBox text={notice}/></View>:null}
+      </Paper>
+
+      <SectionHeading title="My meetups" caption="Manage your active posts"/>
+      <Paper>
+        {meetupError?<MessageBox text={meetupError}/>:null}
+        {!meetupError&&meetups.length===0?<Text style={{fontSize:13,color:colors.muted,lineHeight:21}}>You have no active meetups.</Text>:null}
+        {meetups.map(s=><View key={s.id} style={{paddingVertical:14,borderBottomWidth:1,borderBottomColor:colors.border,gap:8}}>
+          <Pressable accessibilityRole="button" onPress={()=>router.push({pathname:"/session/[id]",params:{id:s.id}})} style={{flexDirection:"row",alignItems:"center",gap:10}}>
+            <View style={{flex:1,gap:4}}>
+              <Text style={{color:colors.ink,fontSize:15,fontWeight:"800"}}>{s.title}</Text>
+              <Text style={{fontSize:12,color:colors.muted}}>{s.neighbourhood} · {meetupTimeLabel(s.startsAt)}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.brand}/>
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={takingDown!==null} onPress={()=>confirmTakeDown(s)} style={{flexDirection:"row",alignItems:"center",gap:7,minHeight:40}}>
+            <Ionicons name="trash-outline" color={colors.danger} size={18}/><Text style={{fontSize:13,color:colors.danger,fontWeight:"700"}}>{takingDown===s.id?"Taking down…":"Take down meetup"}</Text>
+          </Pressable>
+        </View>)}
+        {approved?<View style={{marginTop:14}}><Action label="Host a drink" onPress={()=>router.push("/host")}/></View>:null}
       </Paper>
 
       <SectionHeading title="Verification & safety" caption="Keep meetups safe for everyone"/>
@@ -118,8 +155,8 @@ export default function ProfileScreen(){
         <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
           <View style={{width:46,height:46,borderRadius:14,alignItems:"center",justifyContent:"center",
             backgroundColor:colors.card}}>
-            <Ionicons name={approved?"shield-checkmark":"shield-outline"}
-              size={24} color={approved?colors.success:colors.brand}/>
+            <Ionicons name={approved?"checkmark-circle":"shield-outline"}
+              size={24} color={approved?"#1684E8":colors.brand}/>
           </View>
           <View style={{flex:1}}>
             <Text style={{fontWeight:"800",color:colors.ink,fontSize:16}}>
