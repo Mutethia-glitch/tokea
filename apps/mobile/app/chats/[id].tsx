@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -22,7 +22,7 @@ export default function SessionChat(){
   const [isHost,setIsHost]=useState(false);
   const [chatOpen,setChatOpen]=useState(false);
   const [hasGuests,setHasGuests]=useState(false);
-  const composer=useRef<TextInput>(null);
+  const composer=useRef<ComponentRef<typeof TextInput>>(null);
   const autoFocused=useRef(false);
   const [locationStatus,setLocationStatus]=useState<ChatLocationStatus>("guest");
   const [sharedPlace,setSharedPlace]=useState<SharedMeetingPlace|null>(null);
