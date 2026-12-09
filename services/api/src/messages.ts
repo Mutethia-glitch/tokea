@@ -6,7 +6,7 @@ import { uuidPattern } from "./sessions.js";
 import { enqueueNotice } from "./notice.js";
 
 export const messageSchema=z.object({text:z.string().trim().min(1).max(500)}).strict();
-export const shareLocationSchema=z.object({venueName:z.string().trim().min(2).max(120).optional()}).strict();
+export const shareLocationSchema=z.object({venueName:z.string().trim().min(2).max(120).optional(),latitude:z.number().min(-5).max(5.5).optional(),longitude:z.number().min(33.5).max(42.5).optional()}).strict().refine(v=>(v.latitude===undefined)===(v.longitude===undefined)&&(v.latitude===undefined||v.venueName!==undefined),{message:"Choose a complete meeting pin."});
 type MessageRow={id:string;session_id:string;author_user_id:string;author_name:string;message_text:string;created_at:Date;venue_name?:string|null;venue_area?:string|null;latitude?:number|null;longitude?:number|null};
 
 async function canAccess(db:PoolClient,actorId:string,sessionId:string,write:boolean) {
@@ -122,7 +122,7 @@ export async function getChatLocationState(actorId:string,sessionId:string){
       ...(row.latitude!==null&&row.longitude!==null?{latitude:row.latitude,longitude:row.longitude}:{})
     }:null;
     const locationStatus=!isHost?"guest":!row.active?"closed":sharedLocation?"shared":row.venue_name?"ready":"missing";
-    return {isHost,locationStatus,chatOpen:row.active,hasGuests:row.has_guests,sharedLocation,sharedMessageId:sharedLocation?row.shared_message_id:null,canShareLocation:locationStatus==="ready"||locationStatus==="missing"};
+    return {isHost,locationStatus,chatOpen:row.active,hasGuests:row.has_guests,sharedLocation,sharedMessageId:sharedLocation?row.shared_message_id:null,canShareLocation:isHost&&row.active};
   }finally{db.release();}
 }
 
@@ -130,23 +130,24 @@ export async function canShareMeetupLocation(actorId:string,sessionId:string){
   return (await getChatLocationState(actorId,sessionId)).canShareLocation;
 }
 
-export async function shareMeetupLocation(actorId:string,sessionId:string,venueName?:string){
+export async function shareMeetupLocation(actorId:string,sessionId:string,venueName?:string,latitude?:number,longitude?:number){
+  const input=shareLocationSchema.parse({venueName,latitude,longitude});
   const db=await pool.connect();
   try{
     await db.query("BEGIN");
     const host=await canAccess(db,actorId,sessionId,true);
     if(host!==actorId)throw new ApiError(403,"Only the host can send the meeting location.");
-    const place=(await db.query<{shared_message_id:string|null}>("SELECT shared_message_id FROM session_meetup_places WHERE session_id=$1 FOR UPDATE",[sessionId])).rows[0];
-    if(place?.shared_message_id){await db.query("COMMIT");return {sent:true};}
+    const place=(await db.query<{shared_message_id:string|null;venue_name:string;latitude:number|null;longitude:number|null}>("SELECT shared_message_id,venue_name,latitude,longitude FROM session_meetup_places WHERE session_id=$1 FOR UPDATE",[sessionId])).rows[0];
+    if(place?.shared_message_id&&(!input.venueName||(place.venue_name===input.venueName&&place.latitude===(input.latitude??null)&&place.longitude===(input.longitude??null)))){await db.query("COMMIT");return {sent:true};}
     const guests=await db.query<{id:string}>(`SELECT a.id FROM join_requests r JOIN users a ON a.id=r.applicant_user_id
       WHERE r.session_id=$1 AND r.status='accepted' AND a.is_active AND a.age_verified_at IS NOT NULL
       AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id=$2 AND b.blocked_user_id=a.id) OR (b.blocker_user_id=a.id AND b.blocked_user_id=$2))`,[sessionId,actorId]);
     // Hosts may prepare a location in their private chat before guests join.
     // Pending requests never receive the location or notification.
-    if(!place){
-      const name=z.string().trim().min(2).max(120).safeParse(venueName);
-      if(!name.success)throw new ApiError(409,"Enter the public meeting place first.");
-      await db.query("INSERT INTO session_meetup_places(session_id,venue_name) VALUES($1,$2)",[sessionId,name.data]);
+    if(!place&&!input.venueName)throw new ApiError(409,"Enter the public meeting place first.");
+    if(input.venueName){
+      await db.query(`INSERT INTO session_meetup_places(session_id,venue_name,latitude,longitude) VALUES($1,$2,$3,$4)
+        ON CONFLICT(session_id) DO UPDATE SET venue_name=EXCLUDED.venue_name,latitude=EXCLUDED.latitude,longitude=EXCLUDED.longitude`,[sessionId,input.venueName,input.latitude??null,input.longitude??null]);
     }
     const created=await db.query<{id:string}>(`INSERT INTO session_messages(session_id,author_user_id,message_text)
       VALUES($1,$2,'Meeting location shared') RETURNING id`,[sessionId,actorId]);

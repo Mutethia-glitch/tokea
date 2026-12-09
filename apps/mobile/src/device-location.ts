@@ -37,3 +37,18 @@ export async function approximateNamedArea(label:string):Promise<AreaPoint|undef
     return {latitude:Math.round(matches[0]!.latitude*100)/100,longitude:Math.round(matches[0]!.longitude*100)/100};
   }catch{return undefined;}finally{if(timer)clearTimeout(timer);}
 }
+
+// Explicit foreground-only sharing. No background tracking or persisted device history.
+export async function currentMeetingPosition():Promise<AreaPoint>{
+  const permission=await Location.requestForegroundPermissionsAsync();
+  if(!permission.granted)throw new Error("Allow location access to send your current position.");
+  if(!await Location.hasServicesEnabledAsync())throw new Error("Turn on device location and try again.");
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{
+    const pos=await Promise.race([Location.getCurrentPositionAsync({accuracy:Location.Accuracy.High}),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error("Could not get a GPS fix. Try again outdoors.")),15000);})]);
+    const {latitude,longitude,accuracy}=pos.coords;
+    if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude< -5||latitude>5.5||longitude<33.5||longitude>42.5)throw new Error("Choose a meeting location in Kenya.");
+    if(accuracy===null||accuracy>100)throw new Error("Your GPS position is not accurate enough. Try again or choose a place.");
+    return {latitude,longitude};
+  }finally{if(timer)clearTimeout(timer);}
+}

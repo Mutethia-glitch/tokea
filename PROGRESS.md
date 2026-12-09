@@ -32,6 +32,9 @@
 
 ## Immediate next steps
 
+- [x] Single Add place input with allowlisted public area; host location chooser supports explicit one-time GPS, saved venue, or full Google Maps link/name pasted after external selection; replace latest pinned location without exposing old coordinates. No background tracking, paid Maps API, new native dependency or migration.
+- [ ] CI and emulator QA pending; Google Maps short links are not imported automatically. Verify foreground permission, denial, full link selection, replacement, guest access and expiry.
+
 - [x] Harden native chat refresh versus sends, retain history during transient failures, fence stale mutation responses, expose retry, disable unavailable location actions, and add HTTP host-before-approval/reopen/idempotent-location regression assertions. No native dependencies or migrations changed.
 - [ ] CI and owner emulator validation pending; original device failure root cause not confirmed. Full repository audit remains open.
 
@@ -1107,3 +1110,7 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ### 2026-12-09 — chat refresh and location action hardening
 - Native chat mutation/refresh fencing and transient failure handling; explicit retry and location capability feedback. HTTP regression covers host history and idempotent location before guest approval. CI pending; no deployment or device test.
+
+
+### 2026-12-09 — single-place hosting and location chooser
+- Added single venue entry, broad public area derivation, explicit foreground GPS pin and external Google Maps full-link/name entry, latest-location replacement and source/integration regression coverage. No continuous tracking or native changes. CI/device verification pending.

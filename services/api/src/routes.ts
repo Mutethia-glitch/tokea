@@ -228,7 +228,7 @@ export async function route(req:IncomingMessage,res:ServerResponse){
     if(method==="POST"&&locationPath){
       const hasBody=Number(req.headers["content-length"]??0)>0||!!req.headers["transfer-encoding"];
       const input=shareLocationSchema.parse(hasBody?await parseBody(req):{});
-      return respond(res,200,await shareMeetupLocation(user.id,locationPath[1]!,input.venueName));
+      return respond(res,200,await shareMeetupLocation(user.id,locationPath[1]!,input.venueName,input.latitude,input.longitude));
     }
     if(method==="POST"&&chatPath){
       const input=messageSchema.parse(await parseBody(req));

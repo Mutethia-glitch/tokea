@@ -61,7 +61,7 @@ export async function loadChat(sessionId:string,before?:string) {
   return api<ChatPage>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages${before?"?before="+encodeURIComponent(before):""}`);
 }
 export async function listMessages(sessionId:string) {return (await loadChat(sessionId)).messages;}
-export function shareMeetupLocation(sessionId:string,venueName?:string){return api<{sent:boolean}>(`/v1/sessions/${encodeURIComponent(sessionId)}/share-location`,"POST",venueName?{venueName}:{});}
+export function shareMeetupLocation(sessionId:string,place?:SharedMeetingPlace){return api<{sent:boolean}>(`/v1/sessions/${encodeURIComponent(sessionId)}/share-location`,"POST",place?{venueName:place.name,...(place.latitude!==undefined&&place.longitude!==undefined?{latitude:place.latitude,longitude:place.longitude}:{})}:{});}
 export async function sendMessage(sessionId:string,text:string) {
   return (await api<{message:NativeMessage}>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages`,"POST",{text})).message;
 }

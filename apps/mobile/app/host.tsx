@@ -8,6 +8,7 @@ import { Eyebrow, Heading, Paper, Screen } from "@/ui";
 import { colors, layout, space, fieldStyle } from "@/theme";
 import { getDrinkBanner } from "@/drink-photos";
 import { kenyaTime, todayMeetupStart, durationLabel } from "@/meetup-time";
+import { publicAreaForPlace } from "@/meeting-maps";
 import { approximateNamedArea } from "@/device-location";
 import { Action, Pill } from "@/native-cards";
 import { CATEGORIES, publishSession, type Category } from "@/sessions";
@@ -38,7 +39,6 @@ export default function HostScreen(){
   const [title,setTitle]=useState("");
   const [category,setCategory]=useState<Category>("Coffee");
   const [bio,setBio]=useState("");
-  const [neighbourhood,setNeighbourhood]=useState("");
   const [venue,setVenue]=useState("");
   const [guestCapacity,setGuestCapacity]=useState(3);
   const [time,setTime]=useState(()=>kenyaTime(new Date()));
@@ -47,15 +47,16 @@ export default function HostScreen(){
   const [allDrinks,setAllDrinks]=useState(false);
 
   async function publish(){
-    if(!allowed||busy||venue.trim().length<2||neighbourhood.trim().length<2)return;
+    if(!allowed||busy||venue.trim().length<2)return;
     const start=todayMeetupStart(time);
     if(!start){Alert.alert("Choose a time today","Choose the current or a later time today in Kenya (EAT).");return;}
     const end=new Date(start.getTime()+duration*60_000);
     setBusy(true);
     try{
-      const area=await approximateNamedArea(neighbourhood.trim());
+      const neighbourhood=publicAreaForPlace(venue);
+      const area=neighbourhood==="Kenya"?undefined:await approximateNamedArea(neighbourhood);
       const created=await publishSession({
-        title:title.trim(),bio:bio.trim(),category,neighbourhood:neighbourhood.trim(),guestCapacity,
+        title:title.trim(),bio:bio.trim(),category,neighbourhood,guestCapacity,
         startsAt:start.toISOString(),endsAt:end.toISOString(),
         ...(area?{area}:{}),venue:{name:venue.trim()},
       });
@@ -143,15 +144,12 @@ export default function HostScreen(){
 
     <Paper>
       {step("02","Where & with whom?")}
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginBottom:layout.fieldGap}}>Meeting place</Text>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginBottom:layout.fieldGap}}>Add place</Text>
       <TextInput accessibilityLabel="Meeting place" style={inputStyle} value={venue} onChangeText={setVenue}
-        editable={!busy} maxLength={120} placeholder="e.g. Java House" placeholderTextColor={colors.subtle}/>
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginTop:space.lg,marginBottom:layout.fieldGap}}>General area</Text>
-      <TextInput accessibilityLabel="Public neighbourhood" style={inputStyle} value={neighbourhood} onChangeText={setNeighbourhood}
-        editable={!busy} maxLength={80} placeholder="e.g. Westlands, Nairobi" placeholderTextColor={colors.subtle}/>
+        editable={!busy} maxLength={120} placeholder="e.g. Java House, Westlands" placeholderTextColor={colors.subtle}/>
       <View style={{flexDirection:"row",gap:space.sm,marginVertical:space.lg,padding:space.md,borderRadius:layout.controlRadius,backgroundColor:colors.brandPale,alignItems:"flex-start"}}>
         <Ionicons name="lock-closed-outline" size={16} color={colors.brand}/>
-        <Text style={{flex:1,color:colors.muted,fontSize:12,lineHeight:19}}>Only the general area appears on your post. Send the venue to approved guests in chat, where they can open Google Maps. Keep the venue name out of your public title and bio.</Text>
+        <Text style={{flex:1,color:colors.muted,fontSize:12,lineHeight:19}}>Include the neighbourhood after a comma, for example Java House, Westlands. Only a recognized broad area appears publicly. Share the exact meeting place with approved guests in chat.</Text>
       </View>
       <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginBottom:layout.fieldGap}}>
         How many guests can join?
@@ -183,7 +181,7 @@ export default function HostScreen(){
         Meet in a safe public venue. Meeting places are shared privately with confirmed guests. For adults 18+ only.
       </Text>
     </View>
-    <Action label={busy?"Publishing…":"Publish meetup"} disabled={busy||venue.trim().length<2||neighbourhood.trim().length<2||title.trim().length<4}
+    <Action label={busy?"Publishing…":"Publish meetup"} disabled={busy||venue.trim().length<2||title.trim().length<4}
       onPress={()=>void publish()}/>
   </ScrollView></Screen>;
 }

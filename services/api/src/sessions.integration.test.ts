@@ -117,6 +117,12 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     expect((await getChatLocationState(guest,named.id)).sharedLocation?.name).toBe("Synthetic Java House");
     expect(older.find(m=>"location" in m)?.location).toEqual({name:"Synthetic Java House",areaLabel:"Westlands"});
     expect(createSessionSchema.safeParse({title:"Incomplete pin",category:"Coffee",neighbourhood:"Westlands",guestCapacity:2,startsAt:start,endsAt:new Date(Date.now()+3_600_000).toISOString(),venue:{name:"Synthetic venue",latitude:-1.2}}).success).toBe(false);
+    await shareMeetupLocation(host,named.id,"Current location",-1.25,36.8);
+    await shareMeetupLocation(host,named.id,"Current location",-1.25,36.8);
+    expect((await getChatLocationState(guest,named.id)).sharedLocation).toMatchObject({name:"Current location",latitude:-1.25,longitude:36.8});
+    expect((await getChatLocationState(host,named.id)).canShareLocation).toBe(true);
+    expect((await getMessages(guest,named.id)).filter(m=>"location" in m)).toHaveLength(1);
+    await expect(shareMeetupLocation(guest,named.id,"Unauthorized",-1.25,36.8)).rejects.toMatchObject({status:403});
     await takeDownMeetup(host,named.id);
     expect((await pool.query("SELECT 1 FROM session_meetup_places WHERE session_id=$1",[named.id])).rowCount).toBe(0);
   });

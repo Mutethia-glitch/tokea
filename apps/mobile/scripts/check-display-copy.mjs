@@ -125,8 +125,15 @@ for(const path of ["(tabs)/index.tsx","(tabs)/profile.tsx","(tabs)/requests.tsx"
 console.log("Private meeting pin, bio, nearby and app-wide scroll guard checks passed.");
 
 assert.ok(!/manualLat|manualLon|addMapPin|accessibilityLabel="(?:Latitude|Longitude)"|enter coordinates|copy its latitude/.test(host),"Host venue picker must never require manual coordinates");
-assert.ok(host.includes('accessibilityLabel="Meeting place"')&&host.includes('accessibilityLabel="Public neighbourhood"')&&!host.includes("usePlaceSuggestions")&&!host.includes("Search in Maps"),"Host enters venue and area without provider search");
-const {meetingMapsUrl}=await import("../src/meeting-maps.ts");
+assert.ok(host.includes('accessibilityLabel="Meeting place"')&&!host.includes('accessibilityLabel="Public neighbourhood"')&&!host.includes("usePlaceSuggestions")&&!host.includes("Search in Maps"),"Host enters venue and area without provider search");
+const {meetingMapsUrl,publicAreaForPlace,parseSelectedPlace}=await import("../src/meeting-maps.ts");
+assert.equal(publicAreaForPlace("Java House, Westlands"),"Westlands");
+assert.equal(publicAreaForPlace("Private home, exact address"),"Kenya");
+assert.deepEqual(parseSelectedPlace("Java House, Westlands"),{name:"Java House, Westlands"});
+assert.deepEqual(parseSelectedPlace("https://www.google.com/maps/search/?api=1&query=-1.2%2C36.8"),{name:"Selected meeting location",latitude:-1.2,longitude:36.8});
+assert.equal(parseSelectedPlace("https://evil.example/maps/place/Java"),null);
+assert.equal(parseSelectedPlace("https://maps.app.goo.gl/short"),null);
+assert.equal(parseSelectedPlace("https://www.google.com/maps/search/?api=1&query=51%2C0"),null);
 assert.equal(meetingMapsUrl({name:"Java House",areaLabel:"Westlands"}),"https://www.google.com/maps/search/?api=1&query=Java%20House%2C%20Westlands%2C%20Kenya");
 assert.equal(meetingMapsUrl({name:"Old pin",latitude:-1.2,longitude:36.8}),"https://www.google.com/maps/search/?api=1&query=-1.2%2C36.8");
 assert.equal(new URL(meetingMapsUrl({name:"Cafe & Friends #1",areaLabel:"CBD"})).searchParams.get("query"),"Cafe & Friends #1, CBD, Kenya");
@@ -147,7 +154,7 @@ assert.ok(!nativeCards.includes("marginRight:8"),"Chip groups own spacing");
 assert.ok(chat.includes("style={[fieldStyle")&&profile.includes("style={fieldStyle}"));
 console.log("Shared spacing, controls and card wrapping checks passed.");
 
-assert.ok(chat.includes('isHost&&locationStatus!=="closed"')&&chat.includes("Location shared · Open Maps")&&chat.includes("Meeting place to share"),"Host location action remains visible, including legacy posts and after share");
+assert.ok(chat.includes('isHost&&locationStatus!=="closed"')&&chat.includes("Send current location")&&chat.includes("Choose on Google Maps")&&chat.includes("Meeting place to share"),"Host location action remains visible, including legacy posts and after share");
 assert.ok(chat.includes("Open shared meeting location")&&chat.includes("Load earlier messages")&&chat.includes("maintainVisibleContentPosition"),"Shared place is independent of message pagination; older pages remain accessible");
 
 const {LOCAL_MURATINA_SOURCE}=await import("../src/muratina-local.ts");
