@@ -145,7 +145,7 @@ export default function ProfileScreen(){
             <Ionicons name="trash-outline" color={colors.danger} size={18}/><Text style={{fontSize:13,color:colors.danger,fontWeight:"700"}}>{takingDown===s.id?"Taking down…":"Take down meetup"}</Text>
           </Pressable>
         </View>)}
-        {approved?<View style={{marginTop:14}}><Action label="Host a drink" onPress={()=>router.push("/host")}/></View>:null}
+        {approved?<View style={{marginTop:14}}><Action label="Host meetup" onPress={()=>router.push("/host")}/></View>:null}
       </Paper>
 
       <SectionHeading title="Verification & safety" caption="Keep meetups safe for everyone"/>

@@ -178,3 +178,11 @@ assert.ok(discover.includes("Image.prefetch(url)")&&discover.includes("warmVisib
 assert.ok(DRINK_PHOTOS.Beer.includes("Tusker_Lager.jpg")&&DRINK_PHOTOS.Whiskey.includes("photo-1759673953885-ed55f5d382de")&&DRINK_PHOTOS.Vodka.includes("photo-1550985543-f47f38aeee65"));
 assert.ok(DRINK_PHOTOS.Wine.includes("w=720&q=68"));
 console.log("Welcome, authenticated avatars, current-only location and bounded banner warming source checks passed.");
+
+// Patch 2: a default is always present; uploads are optional, owner-only editing is gated.
+const customBanner=await readFile(new URL("../src/meetup-banner.ts",import.meta.url),"utf8");
+assert.ok(host.includes("chooseMeetupBanner()")&&host.includes("bannerBase64:banner.base64")&&host.includes("Use default banner")&&host.includes("banner?.uri??getDrinkBanner(category)"));
+assert.ok(nativeCards.includes("useMeetupBanner(session,getDrinkBanner(session.category))")&&sessionDetails.includes("useMeetupBanner(session,session?getDrinkBanner(session.category)")&&sessionDetails.includes("isHost&&verified")&&sessionDetails.includes("updateMeetupBanner(session.id"));
+assert.ok(customBanner.includes("base64:true")&&customBanner.includes("exif:false")&&customBanner.includes("running<3")&&customBanner.includes("authGeneration()")&&customBanner.includes("fallback"));
+assert.ok(profile.includes('label="Host meetup"')&&nativeCards.includes('width:"100%",includeFontPadding:true'));
+console.log("Custom banners, authenticated fallback and Profile button source checks passed.");

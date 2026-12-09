@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ImageBackground, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { getDrinkBanner } from "./drink-photos";
+import { useMeetupBanner } from "./meetup-banner";
 import { PersonAvatar } from "./person-avatar";
 import { colors, layout, space } from "./theme";
 import { displayCopy } from "./display-copy";
@@ -40,7 +41,7 @@ export function Action({label,onPress,secondary=false,disabled=false}:{
       opacity:disabled?.45:pressed?.85:1,
     })}>
     <Text style={{color:secondary?colors.ink:"#FFFFFF",fontWeight:"700",
-      letterSpacing:-.1,fontSize:14,lineHeight:20,textAlign:"center",flexShrink:1}}>{label}</Text>
+      fontSize:14,textAlign:"center",flexShrink:1,width:"100%",includeFontPadding:true}}>{label}</Text>
   </Pressable>;
 }
 
@@ -51,11 +52,12 @@ export function VerifiedBadge({size=19}:{size?:number}){
 }
 export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=>void}){
   const bg=bannerColors[session.category]??colors.brandSoft;
+  const banner=useMeetupBanner(session,getDrinkBanner(session.category));
   return <Pressable onPress={onPress} accessibilityRole="button"
     accessibilityLabel={displayCopy(session.hostName)+": "+displayCopy(session.title)+", "+session.category}
     style={({pressed})=>({backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
       borderRadius:layout.cardRadius,overflow:"hidden",marginBottom:layout.cardGap,opacity:pressed?.93:1})}>
-    <ImageBackground source={{uri:getDrinkBanner(session.category)}}
+    <ImageBackground source={{uri:banner.uri}} onError={banner.onError}
       imageStyle={{resizeMode:"cover"}} style={{backgroundColor:bg,height:164,justifyContent:"space-between"}}>
       <View style={{alignSelf:"flex-start",margin:14,backgroundColor:"rgba(24,19,40,.78)",
         borderRadius:50,paddingVertical:7,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:6}}>

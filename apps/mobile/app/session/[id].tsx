@@ -7,7 +7,8 @@ import { colors, layout, space, fieldStyle } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { Action, MessageBox, Pill, VerifiedBadge } from "@/native-cards";
 import { getDrinkBanner } from "@/drink-photos";
-import { listRequests, loadSession, requestToJoin, takeDownMeetup, type NativeRequest, type NativeSession } from "@/sessions";
+import { chooseMeetupBanner, useMeetupBanner } from "@/meetup-banner";
+import { listRequests, loadSession, requestToJoin, takeDownMeetup, updateMeetupBanner, type NativeRequest, type NativeSession } from "@/sessions";
 import { getVerificationStatus } from "@/verification";
 import { meetupTimeLabel,durationLabel } from "@/meetup-time";
 
@@ -22,6 +23,7 @@ export default function SessionDetailsScreen(){
   const [sending,setSending]=useState(false);
   const [partySize,setPartySize]=useState(1);
   const [intro,setIntro]=useState("");
+  const banner=useMeetupBanner(session,session?getDrinkBanner(session.category):"");
   const load=useCallback(async()=>{
     if(!id)return;
     setBusy(true);setError(null);
@@ -49,6 +51,17 @@ export default function SessionDetailsScreen(){
     finally{setSending(false);}
   }
 
+  async function editBanner(remove=false){
+    if(!session?.isHost||!verified||sending)return;
+    setSending(true);
+    try{
+      const selected=remove?null:await chooseMeetupBanner();
+      if(!remove&&!selected)return;
+      const result=await updateMeetupBanner(session.id,selected?.base64??null);
+      setSession(old=>old?.id===session.id?{...old,bannerVersion:result.bannerVersion}:old);
+    }catch(e){Alert.alert("Unable to change banner",e instanceof Error?e.message:"Try again.");}
+    finally{setSending(false);}
+  }
   function confirmTakeDown(){
     if(!session?.isHost||sending)return;
     Alert.alert("Take down this meetup?","It will disappear from Discover. Pending and accepted guests will be notified. This cannot be undone.",[
@@ -72,7 +85,7 @@ export default function SessionDetailsScreen(){
     {busy?<ActivityIndicator color={colors.brand} style={{marginTop:20}}/>:null}
     {error?<MessageBox text={error}/>:null}
     {session?<>
-      <ImageBackground source={{uri:getDrinkBanner(session.category)}}
+      <ImageBackground source={{uri:banner.uri}} onError={banner.onError}
         imageStyle={{resizeMode:"cover"}}
         style={{height:186,backgroundColor:colors.brandSoft,
           justifyContent:"flex-end",overflow:"hidden",borderRadius:layout.cardRadius,marginBottom:space.md}}>
@@ -84,6 +97,11 @@ export default function SessionDetailsScreen(){
           </Text>
         </View>
       </ImageBackground>
+      {isHost&&verified?<View style={{gap:space.sm,marginBottom:space.lg}}>
+        <Action secondary label={session.bannerVersion?"Replace banner":"Use my own banner"} disabled={sending} onPress={()=>void editBanner()}/>
+        {session.bannerVersion?<Action secondary label="Use default banner" disabled={sending} onPress={()=>void editBanner(true)}/>:null}
+        <Text style={{fontSize:11,lineHeight:18,color:colors.muted}}>Only share photos you have permission to use. Keep private information out of your banner.</Text>
+      </View>:null}
       <Heading title={session.title}
         subtitle={displayCopy(session.category)+" · "+displayCopy(session.neighbourhood)}/>
       {session.bio?.trim()?<Text style={{color:colors.muted,fontSize:14,lineHeight:22,marginBottom:18}}>{displayCopy(session.bio)}</Text>:null}

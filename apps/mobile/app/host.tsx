@@ -12,6 +12,7 @@ import { publicAreaForPlace } from "@/meeting-maps";
 import { approximateNamedArea } from "@/device-location";
 import { Action, Pill } from "@/native-cards";
 import { CATEGORIES, publishSession, type Category } from "@/sessions";
+import { chooseMeetupBanner, type BannerDraft } from "@/meetup-banner";
 
 const inputStyle=fieldStyle;
 const featuredDrinks:Category[]=["Coffee","Beer","Wine","Cocktails","Muratina","Tea"];
@@ -45,9 +46,17 @@ export default function HostScreen(){
   const [duration,setDuration]=useState(60);
   const [busy,setBusy]=useState(false);
   const [allDrinks,setAllDrinks]=useState(false);
+  const [banner,setBanner]=useState<BannerDraft|null>(null);
+  const [picking,setPicking]=useState(false);
+  async function pickBanner(){
+    if(picking||busy)return;setPicking(true);
+    try{const next=await chooseMeetupBanner();if(next)setBanner(next);}
+    catch(e){Alert.alert("Couldn\'t choose banner",e instanceof Error?e.message:"Try another photo.");}
+    finally{setPicking(false);}
+  }
 
   async function publish(){
-    if(!allowed||busy||venue.trim().length<2)return;
+    if(!allowed||busy||venue.trim().length<2||picking)return;
     const start=todayMeetupStart(time);
     if(!start){Alert.alert("Choose a time today","Choose the current or a later time today in Kenya (EAT).");return;}
     const end=new Date(start.getTime()+duration*60_000);
@@ -59,6 +68,7 @@ export default function HostScreen(){
         title:title.trim(),bio:bio.trim(),category,neighbourhood,guestCapacity,
         startsAt:start.toISOString(),endsAt:end.toISOString(),
         ...(area?{area}:{}),venue:{name:venue.trim()},
+        ...(banner?{bannerBase64:banner.base64}:{}),
       });
       router.replace({pathname:"/session/[id]",params:{id:created.id}});
     }catch(e){Alert.alert("Couldn't create session",
@@ -120,11 +130,11 @@ export default function HostScreen(){
           alignItems:"center",marginBottom:9}}>
           <Text style={{color:colors.brand,fontSize:10,fontWeight:"800",
             letterSpacing:1.3}}>YOUR MEETUP BANNER</Text>
-          <Text style={{color:colors.muted,fontSize:11}}>Auto-selected</Text>
+          <Text style={{color:colors.muted,fontSize:11}}>{banner?"Custom photo":"Auto-selected"}</Text>
         </View>
-        <ImageBackground key={category}
+        <ImageBackground key={banner?.uri??category}
           accessibilityLabel={category+" meetup banner preview"}
-          source={{uri:getDrinkBanner(category)}}
+          source={{uri:banner?.uri??getDrinkBanner(category)}}
           resizeMode="cover"
           imageStyle={{borderRadius:17}}
           style={{height:170,borderRadius:17,overflow:"hidden",
@@ -137,8 +147,13 @@ export default function HostScreen(){
           </View>
         </ImageBackground>
         <Text style={{fontSize:11,color:colors.muted,marginTop:9,lineHeight:18}}>
-          This photo changes with your drink category and appears on your post in Discover.
+          {banner?"Your photo appears to signed-in members on this meetup.":"The default photo changes with your drink category."}
         </Text>
+        <View style={{gap:space.sm,marginTop:space.md}}>
+          <Action secondary label={picking?"Choosing…":banner?"Replace banner":"Use my own banner"} disabled={busy||picking} onPress={()=>void pickBanner()}/>
+          {banner?<Action secondary label="Use default banner" disabled={busy||picking} onPress={()=>setBanner(null)}/>:null}
+          <Text style={{fontSize:11,lineHeight:18,color:colors.muted}}>Only upload photos you have permission to share. Do not include IDs, phone numbers, private addresses or explicit content.</Text>
+        </View>
       </View>
     </Paper>
 
@@ -181,7 +196,7 @@ export default function HostScreen(){
         Meet in a safe public venue. Meeting places are shared privately with confirmed guests. For adults 18+ only.
       </Text>
     </View>
-    <Action label={busy?"Publishing…":"Publish meetup"} disabled={busy||venue.trim().length<2||title.trim().length<4}
+    <Action label={busy?"Publishing…":"Publish meetup"} disabled={busy||picking||venue.trim().length<2||title.trim().length<4}
       onPress={()=>void publish()}/>
   </ScrollView></Screen>;
 }

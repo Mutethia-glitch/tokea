@@ -3,6 +3,7 @@ import { pool } from "./db.js";
 import { ApiError } from "./auth.js";
 import { DRINK_CATEGORIES } from "./catalogue.js";
 import { enqueueNotice } from "./notice.js";
+import { bannerInput, prepareBanner } from "./meetup-banners.js";
 
 export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function kenyaDay(ms:number){return new Date(ms+3*3_600_000).toISOString().slice(0,10);}
@@ -33,6 +34,7 @@ export const createSessionSchema = z.object({
   neighbourhood: placeName,
   area: kenyaPoint.optional(),
   bio: z.string().trim().max(240).optional(),
+  bannerBase64: bannerInput.optional(),
   venue: z.object({name:z.string().trim().min(2).max(120),latitude:z.number().min(-5).max(5.5).optional(),longitude:z.number().min(33.5).max(42.5).optional()}).strict().refine(v=>(v.latitude===undefined)===(v.longitude===undefined),{message:"A venue pin requires both coordinates."}).optional(),
   guestCapacity: z.number().int().min(1).max(15),
   startsAt: z.iso.datetime({ offset: true }),
@@ -49,10 +51,11 @@ type DiscoverFilters=z.infer<typeof discoverSchema>&{viewer?:AreaPoint};
 type SessionRow = {
   id:string; host_user_id:string; host_name:string; host_has_photo:boolean; host_photo_updated_at:Date|null; title:string; category:string;
   neighbourhood:string; bio:string; guest_capacity:number; status:"open"|"paused"|"ended";
-  starts_at:Date; ends_at:Date; accepted_seats:string; distance_km?:number|null; host_verified:boolean;
+  starts_at:Date; ends_at:Date; accepted_seats:string; distance_km?:number|null; host_verified:boolean; banner_version:string|null;
 };
 const select = `SELECT s.id,s.host_user_id,u.display_name AS host_name,s.title,
   s.category,s.neighbourhood,s.bio,s.guest_capacity,s.status,s.starts_at,s.ends_at,
+  (SELECT b.version FROM session_banners b WHERE b.session_id=s.id) AS banner_version,
   (u.age_verified_at IS NOT NULL) AS host_verified,
   (u.avatar_file_key IS NOT NULL) AS host_has_photo,u.avatar_updated_at AS host_photo_updated_at,
   COALESCE((SELECT SUM(party_size) FROM join_requests r
@@ -62,7 +65,7 @@ const dto=(s:SessionRow,actorId:string)=>({
   isHost:s.host_user_id===actorId,
   id:s.id,hostId:s.host_user_id,hostName:s.host_name,
   hostHasPhoto:s.host_has_photo,hostPhotoVersion:s.host_photo_updated_at,title:s.title,
-  category:s.category,neighbourhood:s.neighbourhood,bio:s.bio,
+  category:s.category,neighbourhood:s.neighbourhood,bio:s.bio,bannerVersion:s.banner_version,
   guestCapacity:s.guest_capacity,seatsLeft:Math.max(0,s.guest_capacity-Number(s.accepted_seats)),
   status:s.status,startsAt:s.starts_at,endsAt:s.ends_at,hostVerified:s.host_verified,distanceLabel:distanceLabel(s.distance_km??null),
 });
@@ -101,6 +104,7 @@ export async function getSession(actorId:string,id:string) {
 
 export async function createSession(actorId:string,input:z.infer<typeof createSessionSchema>) {
   // A trusted identity provider and verified-adult DB check precede all protected routes.
+  const banner=input.bannerBase64?await prepareBanner(input.bannerBase64):null;
   const db=await pool.connect();
   try{
     await db.query("BEGIN");
@@ -112,6 +116,7 @@ export async function createSession(actorId:string,input:z.infer<typeof createSe
       [actorId,input.title,input.category,input.neighbourhood,input.bio??"",input.guestCapacity,input.startsAt,input.endsAt,
         input.area?areaCell(input.area.latitude):null,input.area?areaCell(input.area.longitude):null]);
     const id=inserted.rows[0]!.id;
+    if(banner)await db.query("INSERT INTO session_banners(session_id,jpeg) VALUES($1,$2)",[id,banner]);
     if(input.venue)await db.query("INSERT INTO session_meetup_places(session_id,venue_name,latitude,longitude) VALUES($1,$2,$3,$4)",
       [id,input.venue.name,input.venue.latitude??null,input.venue.longitude??null]);
     await db.query("COMMIT");return {id};
@@ -119,6 +124,7 @@ export async function createSession(actorId:string,input:z.infer<typeof createSe
 }
 
 export async function purgeEndedMeetupAreas(){
+  await pool.query("DELETE FROM session_banners b USING sessions s WHERE b.session_id=s.id AND (s.ends_at<=NOW() OR s.status=\'ended\')");
   await pool.query("UPDATE sessions SET area_lat_cell=NULL,area_lon_cell=NULL WHERE (ends_at<=NOW() OR status='ended') AND area_lat_cell IS NOT NULL");
   await pool.query("DELETE FROM session_meetup_places p USING sessions s WHERE p.session_id=s.id AND (s.ends_at<=NOW() OR s.status='ended')");
 }
@@ -137,6 +143,7 @@ export async function takeDownMeetup(actorId:string,id:string){
     if(row.status!=="ended"){
       await db.query("UPDATE sessions SET status='ended',area_lat_cell=NULL,area_lon_cell=NULL WHERE id=$1",[id]);
       await db.query("DELETE FROM session_meetup_places WHERE session_id=$1",[id]);
+      await db.query("DELETE FROM session_banners WHERE session_id=$1",[id]);
       const affected=await db.query<{applicant_user_id:string}>("UPDATE join_requests SET status='cancelled',decided_at=NOW() WHERE session_id=$1 AND status IN ('pending','accepted') RETURNING applicant_user_id",[id]);
       for(const member of new Set(affected.rows.map(r=>r.applicant_user_id))){
         await enqueueNotice(db,member,"session_cancelled","Meetup cancelled","The host has taken down a meetup you requested or joined.","/requests");

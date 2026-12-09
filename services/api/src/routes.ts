@@ -13,6 +13,7 @@ import { getInbox, markInboxRead, markAllInboxRead } from "./inbox.js";
 import { registerDevice, unregisterDevice } from "./devices.js";
 import { createSession, createSessionSchema, discoverSchema, nearbySchema, discoverSessions, getSession, myMeetups, takeDownMeetup } from "./sessions.js";
 import { cancelRequest, listRequests, requestSchema, requestToJoin } from "./requests.js";
+import { BANNER_JSON_LIMIT, readMeetupBanner, changeMeetupBanner, updateBannerSchema } from "./meetup-banners.js";
 import { getMessages, messageSchema, sendMessage, getChatLocationState, shareMeetupLocation, shareLocationSchema, listConversations } from "./messages.js";
 import { decideVerification, decisionSchema as reviewSchema, getVerificationStatus, listReviewQueue,
   listReviewAudit, submitVerification, uploadDocument, viewReviewPhoto } from "./verification.js";
@@ -35,10 +36,10 @@ async function readBody(req:IncomingMessage,limit:number){
   }
   return Buffer.concat(chunks);
 }
-async function parseBody(req:IncomingMessage){
+async function parseBody(req:IncomingMessage,limit=16_384){
   if(req.headers["content-type"]?.split(";")[0]!=="application/json")
     throw new ApiError(415,"JSON request body required.");
-  try{return JSON.parse((await readBody(req,16_384)).toString("utf8"));}
+  try{return JSON.parse((await readBody(req,limit)).toString("utf8"));}
   catch(e){if(e instanceof ApiError)throw e;throw new ApiError(400,"Invalid JSON.");}
 }
 async function adminAsset(res:ServerResponse,asset:string){
@@ -183,6 +184,12 @@ export async function route(req:IncomingMessage,res:ServerResponse){
     const sessionPath=new RegExp("^/v1/sessions/"+uuid+"$").exec(path);
     if(method==="GET"&&sessionPath)
       return respond(res,200,{session:await getSession(user.id,sessionPath[1]!)});
+    const bannerPath=new RegExp("^/v1/sessions/"+uuid+"/banner$").exec(path);
+    if(method==="GET"&&bannerPath){
+      const version=z.uuid().parse(url.searchParams.get("v"));
+      const jpeg=await readMeetupBanner(user.id,bannerPath[1]!,version);
+      return respond(res,200,{image:jpeg.toString("base64")});
+    }
     if(method==="GET"&&path==="/v1/notifications")
       return respond(res,200,{notifications:await getInbox(user.id)});
     if(method==="PATCH"&&path==="/v1/notifications/read-all")
@@ -204,8 +211,12 @@ export async function route(req:IncomingMessage,res:ServerResponse){
     // Hosting, joining, deciding and messaging remain server-side age gated.
     requireVerifiedAdult(user);
     if(method==="POST"&&path==="/v1/sessions"){
-      const input=createSessionSchema.parse(await parseBody(req));
+      const input=createSessionSchema.parse(await parseBody(req,BANNER_JSON_LIMIT));
       return respond(res,201,await createSession(user.id,input));
+    }
+    if(method==="PUT"&&bannerPath){
+      const input=updateBannerSchema.parse(await parseBody(req,BANNER_JSON_LIMIT));
+      return respond(res,200,await changeMeetupBanner(user.id,bannerPath[1]!,input.bannerBase64));
     }
     if(method==="GET"&&path==="/v1/chats")return respond(res,200,{chats:await listConversations(user.id)});
     if(method==="GET"&&path==="/v1/requests")

@@ -16,7 +16,7 @@ export type SharedMeetingPlace={name:string;areaLabel?:string;latitude?:number;l
 export type NativeSession={
   id:string;hostId:string;hostName:string;hostHasPhoto:boolean;hostPhotoVersion:string|null;isHost:boolean;title:string;category:Category;
   neighbourhood:string;guestCapacity:number;seatsLeft:number;status:"open"|"paused"|"ended";
-  bio?:string;startsAt:string;endsAt:string;distanceLabel?:string|null;hostVerified?:boolean;
+  bio?:string;bannerVersion?:string|null;startsAt:string;endsAt:string;distanceLabel?:string|null;hostVerified?:boolean;
 };
 export type NativeRequest={
   id:string;sessionId:string;title:string;category:Category;neighbourhood:string;
@@ -38,7 +38,7 @@ export async function loadSession(id:string) {
 }
 export function publishSession(input:{
   title:string;category:Category;neighbourhood:string;
-  guestCapacity:number;startsAt:string;endsAt:string;area?:AreaPoint;bio?:string;venue?:SharedMeetingPlace;
+  guestCapacity:number;startsAt:string;endsAt:string;area?:AreaPoint;bio?:string;venue?:SharedMeetingPlace;bannerBase64?:string;
 }) {return api<{id:string}>("/v1/sessions","POST",input);}
 export function listRequests() {
   return api<{incoming:NativeRequest[];sent:NativeRequest[]}>("/v1/requests");
@@ -65,3 +65,5 @@ export function shareMeetupLocation(sessionId:string,place?:SharedMeetingPlace){
 export async function sendMessage(sessionId:string,text:string) {
   return (await api<{message:NativeMessage}>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages`,"POST",{text})).message;
 }
+
+export function updateMeetupBanner(id:string,bannerBase64:string|null){return api<{bannerVersion:string|null}>(`/v1/sessions/${encodeURIComponent(id)}/banner`,"PUT",{bannerBase64});}

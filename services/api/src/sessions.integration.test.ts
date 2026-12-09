@@ -7,6 +7,8 @@ import { decideJoinRequest } from "./decisions.js";
 import { getMessages, sendMessage, canShareMeetupLocation, shareMeetupLocation, getChatLocationState, listConversations } from "./messages.js";
 import { getInbox } from "./inbox.js";
 import { registerDevice } from "./devices.js";
+import sharp from "sharp";
+import { prepareBanner, readMeetupBanner, changeMeetupBanner, MAX_BANNER_BASE64 } from "./meetup-banners.js";
 
 const hasDB=Boolean(process.env.DATABASE_URL);
 const host=randomUUID(),guest=randomUUID(),stranger=randomUUID(),other=randomUUID();
@@ -32,6 +34,39 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     expect(JSON.stringify(found)).not.toMatch(/latitude|longitude|gps|coordinates/i);
     expect((await getSession(guest,sessionId)).category).toBe("Muratina");
     expect((await discoverSessions(guest,{category:"Vodka"})).some(s=>s.id===sessionId)).toBe(false);
+  });
+  it("stores only a bounded clean banner, protects reads/writes and removes expired images",async()=>{
+    const original=await sharp({create:{width:1200,height:800,channels:3,background:"#B597CD"}}).jpeg().withMetadata({orientation:1}).toBuffer();
+    const encoded=original.toString("base64");
+    const input={title:"Synthetic banner meetup",category:"Coffee" as const,neighbourhood:"Westlands",guestCapacity:2,startsAt:new Date().toISOString(),endsAt:new Date(Date.now()+3_600_000).toISOString()};
+    const created=await createSession(host,createSessionSchema.parse({...input,bannerBase64:encoded}));
+    const view=await getSession(stranger,created.id);
+    expect(view.bannerVersion).toBeTruthy();
+    expect(JSON.stringify(view)).not.toContain(encoded);
+    const jpeg=await readMeetupBanner(stranger,created.id,view.bannerVersion!);
+    expect(jpeg.length).toBeLessThanOrEqual(184320);
+    const meta=await sharp(jpeg).metadata();
+    expect([meta.width,meta.height,meta.format]).toEqual([720,360,"jpeg"]);
+    expect(meta.exif).toBeUndefined();
+    await expect(changeMeetupBanner(stranger,created.id,null)).rejects.toMatchObject({status:403});
+    await pool.query("INSERT INTO user_blocks(blocker_user_id,blocked_user_id) VALUES($1,$2)",[other,host]);
+    try{await expect(readMeetupBanner(other,created.id,view.bannerVersion!)).rejects.toMatchObject({status:404});}
+    finally{await pool.query("DELETE FROM user_blocks WHERE blocker_user_id=$1 AND blocked_user_id=$2",[other,host]);}
+    const replaced=await changeMeetupBanner(host,created.id,encoded);
+    expect(replaced.bannerVersion).not.toBe(view.bannerVersion);
+    await expect(readMeetupBanner(stranger,created.id,view.bannerVersion!)).rejects.toMatchObject({status:404});
+    await changeMeetupBanner(host,created.id,null);
+    expect((await getSession(host,created.id)).bannerVersion).toBeNull();
+    await changeMeetupBanner(host,created.id,encoded);
+    await takeDownMeetup(host,created.id);
+    expect((await pool.query("SELECT 1 FROM session_banners WHERE session_id=$1",[created.id])).rowCount).toBe(0);
+    const expiring=await createSession(host,createSessionSchema.parse({...input,bannerBase64:encoded}));
+    await pool.query("UPDATE sessions SET starts_at=NOW()-INTERVAL '2 hours',ends_at=NOW()-INTERVAL '1 hour' WHERE id=$1",[expiring.id]);
+    await purgeEndedMeetupAreas();
+    expect((await pool.query("SELECT 1 FROM session_banners WHERE session_id=$1",[expiring.id])).rowCount).toBe(0);
+    await expect(prepareBanner("not an image")).rejects.toMatchObject({status:400});
+    await expect(prepareBanner(Buffer.alloc(1024).toString("base64"))).rejects.toMatchObject({status:400});
+    expect(createSessionSchema.safeParse({...input,bannerBase64:"A".repeat(MAX_BANNER_BASE64+1)}).success).toBe(false);
   });
   it("ranks custom meetup areas privately and permits only the host to take down a post",async()=>{
     const startsAt=new Date().toISOString(),endsAt=new Date(Date.now()+3_600_000).toISOString();
