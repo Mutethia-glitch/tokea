@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, ImageBackground, Pressable, ScrollView, Text,
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { EmptyState, GateCard, Heading, Screen } from "@/ui";
-import { colors } from "@/theme";
+import { colors, layout, space, fieldStyle } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { Action, MessageBox, Pill, BannerCredit, VerifiedBadge } from "@/native-cards";
 import { getDrinkBanner } from "@/drink-photos";
@@ -62,7 +62,7 @@ export default function SessionDetailsScreen(){
     ]);
   }
   return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-    contentContainerStyle={{paddingBottom:65}}>
+    contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
       style={{width:47,height:47,borderRadius:15,backgroundColor:colors.card,
         borderWidth:1,borderColor:colors.border,alignItems:"center",justifyContent:"center",
@@ -75,7 +75,7 @@ export default function SessionDetailsScreen(){
       <ImageBackground source={{uri:getDrinkBanner(session.category)}}
         imageStyle={{resizeMode:"cover"}}
         style={{height:186,backgroundColor:colors.brandSoft,
-          justifyContent:"flex-end",overflow:"hidden",borderRadius:24,marginBottom:22}}>
+          justifyContent:"flex-end",overflow:"hidden",borderRadius:layout.cardRadius,marginBottom:space.md}}>
         <View style={{padding:19,backgroundColor:"rgba(31,22,52,.58)"}}>
           <Text style={{color:"#F4EAFF",fontSize:11,fontWeight:"800",
             letterSpacing:1.3,marginBottom:4}}>{displayCopy(session.category).toUpperCase()}</Text>
@@ -88,8 +88,8 @@ export default function SessionDetailsScreen(){
       <Heading title={session.title}
         subtitle={displayCopy(session.category)+" · "+displayCopy(session.neighbourhood)}/>
       {session.bio?.trim()?<Text style={{color:colors.muted,fontSize:14,lineHeight:22,marginBottom:18}}>{displayCopy(session.bio)}</Text>:null}
-      <View style={{backgroundColor:colors.card,borderRadius:22,
-        borderWidth:1,borderColor:colors.border,padding:21,marginBottom:20}}>
+      <View style={{backgroundColor:colors.card,borderRadius:layout.cardRadius,
+        borderWidth:1,borderColor:colors.border,padding:layout.cardPadding,marginBottom:20}}>
         <Text style={{color:colors.ink,fontSize:16,fontWeight:"800",marginBottom:18}}>
           The details
         </Text>
@@ -101,7 +101,7 @@ export default function SessionDetailsScreen(){
             value:session.seatsLeft+" of "+session.guestCapacity+" guest seats open"},
           {icon:"location-outline" as const,label:"Area",value:displayCopy(session.neighbourhood)},
         ].map(row=><View key={row.label} style={{flexDirection:"row",
-          alignItems:"center",gap:12,marginBottom:14}}>
+          alignItems:"center",gap:space.md,marginBottom:space.md}}>
           <View style={{height:39,width:39,borderRadius:13,backgroundColor:colors.brandSoft,
             alignItems:"center",justifyContent:"center"}}>
             <Ionicons name={row.icon} color={colors.brand} size={19}/>
@@ -137,15 +137,15 @@ export default function SessionDetailsScreen(){
       session.seatsLeft===0?<EmptyState title="This meetup is full"
         description="There are no open guest seats for this session. Check Discover for another great plan."
         icon="people-outline" action="Back to Discover" onPress={()=>router.navigate("/(tabs)")}/>:
-      <View style={{backgroundColor:colors.card,borderRadius:22,borderColor:colors.border,
-        borderWidth:1,padding:21}}>
+      <View style={{backgroundColor:colors.card,borderRadius:layout.cardRadius,borderColor:colors.border,
+        borderWidth:1,padding:layout.cardPadding}}>
         <Text style={{fontWeight:"800",fontSize:18,color:colors.ink,marginBottom:16}}>
           Ask to join
         </Text>
         <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:10}}>
           How many people are coming?
         </Text>
-        <View style={{flexDirection:"row",flexWrap:"wrap",rowGap:8,marginBottom:23}}>
+        <View style={{flexDirection:"row",flexWrap:"wrap",gap:layout.chipGap,marginBottom:space.xl}}>
           {[1,2,3,4].filter(n=>n<=session.seatsLeft).map(n=>
             <Pill key={n} selected={partySize===n}
               onPress={()=>setPartySize(n)}>{String(n)}</Pill>)}
@@ -155,9 +155,7 @@ export default function SessionDetailsScreen(){
         </Text>
         <TextInput accessibilityLabel="Introduction" value={intro} onChangeText={setIntro}
           maxLength={300} multiline placeholder="Hi! I'd love to join your meetup."
-          placeholderTextColor={colors.subtle} style={{minHeight:107,borderWidth:1,
-            borderColor:colors.borderStrong,borderRadius:14,color:colors.ink,
-            padding:14,backgroundColor:colors.card,marginBottom:19,textAlignVertical:"top"}}/>
+          placeholderTextColor={colors.subtle} style={[fieldStyle,{minHeight:108,marginBottom:space.lg,textAlignVertical:"top"}]}/>
         <Action label={sending?"Sending…":"Request to join"} disabled={sending||partySize>session.seatsLeft}
           onPress={()=>void join()}/>
       </View>}

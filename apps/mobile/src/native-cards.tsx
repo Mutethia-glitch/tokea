@@ -3,7 +3,7 @@ import { ImageBackground, Linking, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { getDrinkBanner } from "./drink-photos";
 import { PersonAvatar } from "./person-avatar";
-import { colors, layout } from "./theme";
+import { colors, layout, space } from "./theme";
 import { displayCopy } from "./display-copy";
 import type { NativeSession, Category } from "./sessions";
 import { meetupTimeLabel } from "./meetup-time";
@@ -20,8 +20,8 @@ export function Pill({selected,children,onPress}:{selected:boolean;children:Reac
     accessibilityState={{selected}} style={({pressed})=>({
       borderWidth:1,borderColor:selected?colors.brand:colors.border,
       backgroundColor:selected?colors.brand:colors.card,
-      paddingHorizontal:18,minHeight:43,borderRadius:24,alignItems:"center",
-      justifyContent:"center",marginRight:8,opacity:pressed?.82:1,
+      paddingHorizontal:space.lg,paddingVertical:space.sm,minHeight:layout.tapHeight,borderRadius:24,alignItems:"center",
+      justifyContent:"center",flexShrink:0,opacity:pressed?.82:1,
     })}>
     <Text style={{fontSize:13,color:selected?"#FFFFFF":colors.muted,
       fontWeight:selected?"700":"600"}}>{children}</Text>
@@ -35,12 +35,12 @@ export function Action({label,onPress,secondary=false,disabled=false}:{
     accessibilityState={{disabled}}
     style={({pressed})=>({
       backgroundColor:secondary?colors.card:colors.brand,
-      borderWidth:secondary?1:0,borderColor:colors.borderStrong,borderRadius:14,
-      minHeight:50,paddingHorizontal:19,alignItems:"center",justifyContent:"center",
+      borderWidth:secondary?1:0,borderColor:colors.borderStrong,borderRadius:layout.controlRadius,
+      minHeight:layout.controlHeight,paddingHorizontal:space.lg,paddingVertical:space.md,alignItems:"center",justifyContent:"center",
       opacity:disabled?.45:pressed?.85:1,
     })}>
     <Text style={{color:secondary?colors.ink:"#FFFFFF",fontWeight:"700",
-      letterSpacing:-.1,fontSize:14}}>{label}</Text>
+      letterSpacing:-.1,fontSize:14,lineHeight:20,textAlign:"center",flexShrink:1}}>{label}</Text>
   </Pressable>;
 }
 
@@ -64,9 +64,9 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
   return <Pressable onPress={onPress} accessibilityRole="button"
     accessibilityLabel={displayCopy(session.hostName)+": "+displayCopy(session.title)+", "+session.category}
     style={({pressed})=>({backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
-      borderRadius:24,overflow:"hidden",marginBottom:layout.cardGap,opacity:pressed?.93:1})}>
+      borderRadius:layout.cardRadius,overflow:"hidden",marginBottom:layout.cardGap,opacity:pressed?.93:1})}>
     <ImageBackground source={{uri:getDrinkBanner(session.category)}}
-      imageStyle={{resizeMode:"cover"}} style={{backgroundColor:bg,height:151,justifyContent:"space-between"}}>
+      imageStyle={{resizeMode:"cover"}} style={{backgroundColor:bg,height:164,justifyContent:"space-between"}}>
       <View style={{alignSelf:"flex-start",margin:14,backgroundColor:"rgba(24,19,40,.78)",
         borderRadius:50,paddingVertical:7,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:6}}>
         <Ionicons name="wine-outline" color="#FFF" size={13}/>
@@ -77,11 +77,11 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
         <Text style={{fontSize:11,color:colors.ink,fontWeight:"700"}}>{session.seatsLeft} seats left</Text>
       </View>
     </ImageBackground>
-    <View style={{padding:18}}>
-      <Text style={{color:colors.ink,fontSize:17,lineHeight:24,fontWeight:"800",
+    <View style={{padding:layout.cardPadding}}>
+      <Text style={{color:colors.ink,fontSize:18,lineHeight:25,fontWeight:"800",
         letterSpacing:-.25}} numberOfLines={2}>{displayCopy(session.title)}</Text>
-      {session.bio?.trim()?<Text numberOfLines={3} style={{fontSize:13,color:colors.muted,lineHeight:20,marginTop:8}}>{displayCopy(session.bio)}</Text>:null}
-      <View style={{flexDirection:"row",alignItems:"center",gap:9,marginTop:14}}>
+      {session.bio?.trim()?<Text numberOfLines={3} style={{fontSize:14,color:colors.muted,lineHeight:21,marginTop:space.sm}}>{displayCopy(session.bio)}</Text>:null}
+      <View style={{flexDirection:"row",alignItems:"center",gap:space.md,marginTop:space.lg}}>
         <PersonAvatar userId={session.hostId} name={session.hostName} hasPhoto={session.hostHasPhoto}
           photoVersion={session.hostPhotoVersion} size={36}/>
         <View style={{flex:1,flexDirection:"row",alignItems:"center",gap:4}}>
@@ -90,18 +90,18 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
         </View>
         <Ionicons name="arrow-forward-circle-outline" color={colors.brand} size={24}/>
       </View>
-      <View style={{height:1,backgroundColor:colors.border,marginVertical:13}}/>
-      <View style={{flexDirection:"row",alignItems:"center",gap:5}}>
-        <Ionicons name="location-outline" color={colors.brand} size={14}/>
-        <Text style={{fontSize:12,color:colors.muted,flex:1}} numberOfLines={1}>
-          {displayCopy(session.neighbourhood)}
-        </Text>
-        <Ionicons name="time-outline" color={colors.brand} size={14}/>
-        <Text style={{fontSize:12,color:colors.muted}}>
-          {meetupTimeLabel(session.startsAt)}
-        </Text>
+      <View style={{height:1,backgroundColor:colors.border,marginVertical:space.md}}/>
+      <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",columnGap:space.lg,rowGap:space.sm}}>
+        <View style={{flexDirection:"row",alignItems:"center",gap:space.xs,maxWidth:"100%",flexShrink:1}}>
+          <Ionicons name="location-outline" color={colors.brand} size={16}/>
+          <Text style={{fontSize:13,color:colors.muted,flexShrink:1}}>{displayCopy(session.neighbourhood)}</Text>
+        </View>
+        <View style={{flexDirection:"row",alignItems:"center",gap:space.xs,maxWidth:"100%",flexShrink:1}}>
+          <Ionicons name="time-outline" color={colors.brand} size={16}/>
+          <Text style={{fontSize:13,color:colors.muted,flexShrink:1}}>{meetupTimeLabel(session.startsAt)}</Text>
+        </View>
       </View>
-      {session.distanceLabel?<View style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:6,marginTop:10,paddingHorizontal:10,paddingVertical:6,borderRadius:12,backgroundColor:colors.brandPale}}>
+      {session.distanceLabel?<View style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:6,marginTop:space.md,paddingHorizontal:space.md,paddingVertical:space.sm,borderRadius:12,backgroundColor:colors.brandPale}}>
         <Ionicons name="navigate-outline" color={colors.brand} size={13}/>
         <Text style={{fontSize:11,fontWeight:"700",color:colors.brand}}>{session.distanceLabel}</Text>
       </View>:null}
@@ -111,7 +111,7 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
 }
 
 export function MessageBox({text}:{text:string}){
-  return <View style={{padding:17,backgroundColor:colors.brandPale,borderRadius:17,
+  return <View style={{padding:layout.cardPadding,backgroundColor:colors.brandPale,borderRadius:layout.controlRadius,
     marginBottom:16,borderWidth:1,borderColor:"#E9DFFC",flexDirection:"row",gap:10,alignItems:"flex-start"}}>
     <Ionicons name="information-circle-outline" size={19} color={colors.brand}/>
     <Text style={{fontSize:13,color:colors.text,lineHeight:21,flex:1}}>{displayCopy(text)}</Text>

@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner chose free host-entered public venue name + general area, shared on approval via Google Maps URL in private chat, with directions in chat. Removed active Google Places integration, credential setup and autocomplete; added migration 0020 for name-only private records and preserved legacy pins. Optional device geocoding of public area only, no distance if unavailable. No Google billing/API calls; CI/local migration and emulator validation pending. Prior scroll/Muratina/push and production privacy gates remain open.
+**Current milestone:** Owner requested more professional native spacing and padding. Shared 4/8/12/16/20/24/32 spacing scale, 16-point page/card padding, 20-point card radius, 52-point controls and 44-point chips added; Host/Discover/detail and shared card layouts aligned, card metadata wraps. Remaining screen-specific spacing pass and CI/device QA pending. No API or migration changes for styling. Prior 0020/local validation and privacy gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -443,6 +443,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — shared native spacing system
+- Added shared spacing tokens and field style, aligned core cards/Host/Discover/detail, standardized controls and chip gaps, allowed metadata wrapping. CI/device QA pending; remaining screen-specific spacing follow-up. No backend or authorization changes.
 
 ### 2026-12-09 — free host-entered venue sharing
 - Owner selected manual public venue name and general area with private Google Maps search link after approval and directions in existing chat. Removed paid Places routes/module and mobile autocomplete; no credentials/billing. Migration 0020 permits name-only venue record (coordinates both null or both present), retains legacy pins. Public area geocoding best-effort, no distance if unavailable. Private venue remains gated until host explicitly sends and expires on end/takedown. Added synthetic regression and URL tests; CI and emulator pending. Name-based link can have multiple results, not a verified pin.

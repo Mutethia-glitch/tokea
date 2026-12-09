@@ -5,15 +5,14 @@ import { router, useFocusEffect } from "expo-router";
 import { getVerificationStatus } from "@/verification";
 import { getAccessToken } from "@/api";
 import { Eyebrow, Heading, Paper, Screen } from "@/ui";
-import { colors } from "@/theme";
+import { colors, layout, space, fieldStyle } from "@/theme";
 import { getDrinkBanner } from "@/drink-photos";
 import { kenyaTime, todayMeetupStart, durationLabel } from "@/meetup-time";
 import { approximateNamedArea } from "@/device-location";
 import { Action, Pill, BannerCredit } from "@/native-cards";
 import { CATEGORIES, publishSession, type Category } from "@/sessions";
 
-const inputStyle={minHeight:51,borderWidth:1,borderColor:colors.borderStrong,borderRadius:14,
-  backgroundColor:colors.card,paddingHorizontal:15,paddingVertical:10,color:colors.ink,fontSize:15} as const;
+const inputStyle=fieldStyle;
 const featuredDrinks:Category[]=["Coffee","Beer","Wine","Cocktails","Muratina","Tea"];
 
 export default function HostScreen(){
@@ -67,7 +66,7 @@ export default function HostScreen(){
   }
   const drinks=allDrinks?CATEGORIES:featuredDrinks;
   const step=(number:string,text:string)=><View style={{flexDirection:"row",
-    alignItems:"center",gap:10,marginBottom:17}}>
+    alignItems:"center",gap:space.md,marginBottom:space.lg}}>
     <View style={{height:31,width:31,borderRadius:10,backgroundColor:colors.brandSoft,
       alignItems:"center",justifyContent:"center"}}>
       <Text style={{fontSize:11,color:colors.brand,fontWeight:"800"}}>{number}</Text>
@@ -83,11 +82,11 @@ export default function HostScreen(){
     </View>
   </Screen>;
   return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-    contentContainerStyle={{paddingBottom:65}}>
+    contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
       style={{width:47,height:47,borderRadius:15,backgroundColor:colors.card,
         borderWidth:1,borderColor:colors.border,alignItems:"center",justifyContent:"center",
-        marginBottom:25}}>
+        marginBottom:space.lg}}>
       <Ionicons name="arrow-back" color={colors.ink} size={21}/>
     </Pressable>
     <Eyebrow>START SOMETHING GOOD</Eyebrow>
@@ -95,17 +94,17 @@ export default function HostScreen(){
 
     <Paper>
       {step("01","What's the plan?")}
-      <Text style={{color:colors.ink,fontWeight:"700",marginBottom:9,fontSize:13}}>Give your meetup a name</Text>
+      <Text style={{color:colors.ink,fontWeight:"700",marginBottom:layout.fieldGap,fontSize:14}}>Give your meetup a name</Text>
       <TextInput accessibilityLabel="Session title" value={title} maxLength={140}
         onChangeText={setTitle} placeholder="After-work coffee and a good chat"
         placeholderTextColor={colors.subtle} style={[inputStyle,{marginBottom:20}]}/>
-      <Text style={{color:colors.ink,fontWeight:"700",marginBottom:8,fontSize:13}}>About this meetup (optional)</Text>
+      <Text style={{color:colors.ink,fontWeight:"700",marginBottom:layout.fieldGap,fontSize:14}}>About this meetup (optional)</Text>
       <TextInput accessibilityLabel="Meetup bio" value={bio} onChangeText={setBio} multiline maxLength={240}
         placeholder="Down to hang out with new buddies…" placeholderTextColor={colors.subtle}
-        style={[inputStyle,{minHeight:85,textAlignVertical:"top"}]}/>
+        style={[inputStyle,{minHeight:96,textAlignVertical:"top"}]}/>
       <Text style={{fontSize:11,color:colors.subtle,marginTop:5,marginBottom:18,textAlign:"right"}}>{bio.length}/240</Text>
       <Text style={{color:colors.ink,fontWeight:"700",marginBottom:12,fontSize:13}}>Choose your drink</Text>
-      <View style={{flexDirection:"row",flexWrap:"wrap",rowGap:9,marginBottom:9}}>
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:layout.chipGap,marginBottom:9}}>
         {drinks.map(c=><Pill key={c} selected={category===c} onPress={()=>setCategory(c)}>{c}</Pill>)}
       </View>
       <Pressable accessibilityRole="button" onPress={()=>setAllDrinks(v=>!v)}
@@ -145,21 +144,21 @@ export default function HostScreen(){
 
     <Paper>
       {step("02","Where & with whom?")}
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:8}}>Meeting place</Text>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginBottom:layout.fieldGap}}>Meeting place</Text>
       <TextInput accessibilityLabel="Meeting place" style={inputStyle} value={venue} onChangeText={setVenue}
         editable={!busy} maxLength={120} placeholder="e.g. Java House" placeholderTextColor={colors.subtle}/>
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginTop:16,marginBottom:8}}>General area</Text>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginTop:space.lg,marginBottom:layout.fieldGap}}>General area</Text>
       <TextInput accessibilityLabel="Public neighbourhood" style={inputStyle} value={neighbourhood} onChangeText={setNeighbourhood}
         editable={!busy} maxLength={80} placeholder="e.g. Westlands, Nairobi" placeholderTextColor={colors.subtle}/>
-      <View style={{flexDirection:"row",gap:8,marginVertical:15,alignItems:"flex-start"}}>
+      <View style={{flexDirection:"row",gap:space.sm,marginVertical:space.lg,padding:space.md,borderRadius:layout.controlRadius,backgroundColor:colors.brandPale,alignItems:"flex-start"}}>
         <Ionicons name="lock-closed-outline" size={16} color={colors.brand}/>
         <Text style={{flex:1,color:colors.muted,fontSize:12,lineHeight:19}}>Only the general area appears on your post. Send the venue to approved guests in chat, where they can open Google Maps. Keep the venue name out of your public title and bio.</Text>
       </View>
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:11}}>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginBottom:layout.fieldGap}}>
         How many guests can join?
       </Text>
       <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{paddingBottom:5}}>
+        contentContainerStyle={{gap:layout.chipGap,paddingBottom:space.xs}}>
         {[1,2,3,4,6,10].map(n=><Pill key={n}
           selected={guestCapacity===n} onPress={()=>setGuestCapacity(n)}>{String(n)}</Pill>)}
       </ScrollView>
@@ -167,17 +166,17 @@ export default function HostScreen(){
 
     <Paper>
       {step("03","Pick a time")}
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:10}}>Meeting time today (EAT · 24-hour)</Text>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginBottom:layout.fieldGap}}>Meeting time today (EAT · 24-hour)</Text>
       <TextInput accessibilityLabel="Meeting time today" style={[inputStyle,{marginBottom:20}]} value={time}
         placeholder="19:00" onChangeText={setTime} autoCapitalize="none" maxLength={5}/>
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:11}}>How long is the meetup?</Text>
-      <View style={{flexDirection:"row",flexWrap:"wrap",rowGap:9}}>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:14,marginBottom:layout.fieldGap}}>How long is the meetup?</Text>
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:layout.chipGap}}>
         {[30,60,90,120,180,240].map(minutes=><Pill key={minutes} selected={duration===minutes}
           onPress={()=>setDuration(minutes)}>{durationLabel(minutes)}</Pill>)}
       </View>
     </Paper>
 
-    <View style={{padding:17,borderRadius:18,backgroundColor:colors.brandPale,
+    <View style={{padding:layout.cardPadding,borderRadius:layout.cardRadius,backgroundColor:colors.brandPale,
       borderColor:"#E5D9F9",borderWidth:1,marginBottom:18,
       flexDirection:"row",gap:11,alignItems:"flex-start"}}>
       <Ionicons name="shield-checkmark-outline" size={22} color={colors.brand}/>

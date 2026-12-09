@@ -3,7 +3,7 @@ import { ActivityIndicator, AppState, Pressable, ScrollView, Text, View } from "
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { EmptyState, Eyebrow, Screen, SectionHeading } from "@/ui";
-import { colors } from "@/theme";
+import { colors, layout, space } from "@/theme";
 import { TokeaLogo } from "@/branding";
 import { Pill, SessionCard, MessageBox } from "@/native-cards";
 import { CATEGORIES, listSessions, type Category, type NativeSession, type AreaPoint } from "@/sessions";
@@ -66,9 +66,9 @@ export default function DiscoverScreen(){
   if(signedIn!==true)return <Screen><ActivityIndicator color={colors.brand} style={{marginTop:32}}/></Screen>;
 
   return <Screen>
-    <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:55}}>
+    <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
       <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",
-        paddingTop:2,marginBottom:28}}>
+        paddingTop:space.xs,marginBottom:layout.sectionGap}}>
         <TokeaLogo size={28}/>
         <Pressable testID="tokea-notifications-button"
           onPress={()=>router.navigate("/notifications")}
@@ -88,14 +88,14 @@ export default function DiscoverScreen(){
       <Eyebrow>YOUR CITY, YOUR PEOPLE</Eyebrow>
       <Text style={{fontSize:34,fontWeight:"800",letterSpacing:-1.35,
         color:colors.ink,lineHeight:39,marginBottom:10}}>Who's out nearby?</Text>
-      <Text style={{fontSize:14,color:colors.muted,lineHeight:22,marginBottom:23}}>
+      <Text style={{fontSize:14,color:colors.muted,lineHeight:22,marginBottom:layout.sectionGap}}>
         Find good company and make plans to meet somewhere public.
       </Text>
 
       {verification&&!verification.verified?<Pressable
         accessibilityRole="button" onPress={()=>router.push("/(tabs)/profile")}
         style={{backgroundColor:colors.brandPale,borderRadius:19,borderWidth:1,
-          borderColor:"#E7DDFB",padding:16,flexDirection:"row",gap:12,marginBottom:25,
+          borderColor:"#E7DDFB",padding:layout.cardPadding,flexDirection:"row",gap:space.md,marginBottom:layout.sectionGap,
           alignItems:"center"}}>
         <View style={{height:41,width:41,alignItems:"center",justifyContent:"center",
           borderRadius:13,backgroundColor:colors.card}}>
@@ -111,11 +111,12 @@ export default function DiscoverScreen(){
       </Pressable>:null}
 
       <SectionHeading title="Explore meetups" caption={viewer?"Closest located meetups first":"Choose what you're in the mood for"}/>
-      <View style={{gap:6,marginBottom:14}}>
-        <Text style={{fontSize:11,color:colors.muted,lineHeight:17}}>{locationMessage||"Finding nearby meetups…"}</Text>
+      <View style={{flexDirection:"row",alignItems:"center",gap:space.xs,marginBottom:space.md}}>
+        <Ionicons name="location-outline" size={15} color={colors.brand}/>
+        <Text style={{fontSize:12,color:colors.muted,lineHeight:18,flex:1}}>{locationMessage||"Finding nearby meetups…"}</Text>
       </View>
       <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{paddingRight:12,paddingBottom:3,marginBottom:20}}>
+        style={{marginBottom:space.lg}} contentContainerStyle={{gap:layout.chipGap,paddingRight:space.xs,paddingBottom:space.xs}}>
         <Pill selected={!category} onPress={()=>setCategory(undefined)}>All drinks</Pill>
         {CATEGORIES.map(c=><Pill key={c} selected={category===c} onPress={()=>setCategory(c)}>{c}</Pill>)}
       </ScrollView>
@@ -138,7 +139,7 @@ export default function DiscoverScreen(){
         paddingHorizontal:3}}>
         <Ionicons name="lock-closed-outline" color={colors.subtle} size={14}/>
         <Text style={{color:colors.subtle,fontSize:11,lineHeight:18,flex:1}}>
-          We show general areas and approximate distances. Exact meeting pins are shared privately by hosts. 18+.
+          We show general areas and approximate distances. Meeting places are shared privately by hosts. 18+.
         </Text>
       </View>
     </ScrollView>
