@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner-requested native spacing polish committed across shared components, Host, Discover, detail, Profile, Requests, Chats, Notifications, verification, privacy, onboarding and tab bar. Shared spacing/control tokens and regression assertions; no API or migration change. Emulator and CI validation pending. Muratina replacement blocked: attachment received is previous host badge screenshot, not drink photograph. Prior 0020 local QA, scroll and production gates remain open.
+**Current milestone:** Owner reports host Send location missing and requests previous group texts/location for late approved guests plus supplied Muratina photo. Backend now exposes host location status (waiting/ready/missing/shared/closed), permits legacy host to enter venue on send after acceptance, retains shared location outside newest 50 messages and adds older-page cursor. Existing privacy gates retained. Mobile wiring/photo patch and CI/device QA pending; no new migration beyond 0020.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Add backend host location state, legacy venue-on-send and cursor history; regression tests for late approved guests and >50 messages.
+- [ ] Wire native persistent location action, pinned link/history and supplied photo; CI/device QA pending.
 
 - [x] Standardize spacing, card padding, input and button sizes, chip gaps and metadata wrapping across native screens.
 - [ ] Verify CI and emulator on small screen/large text, keyboard and bottom navigation; receive correct Muratina photo before bundling replacement.

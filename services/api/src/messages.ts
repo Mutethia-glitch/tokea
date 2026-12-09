@@ -6,6 +6,7 @@ import { uuidPattern } from "./sessions.js";
 import { enqueueNotice } from "./notice.js";
 
 export const messageSchema=z.object({text:z.string().trim().min(1).max(500)}).strict();
+export const shareLocationSchema=z.object({venueName:z.string().trim().min(2).max(120).optional()}).strict();
 type MessageRow={id:string;session_id:string;author_user_id:string;author_name:string;message_text:string;created_at:Date;venue_name?:string|null;venue_area?:string|null;latitude?:number|null;longitude?:number|null};
 
 async function canAccess(db:PoolClient,actorId:string,sessionId:string,write:boolean) {
@@ -32,7 +33,8 @@ const asDto=(m:MessageRow)=>({id:m.id,sessionId:m.session_id,authorId:m.author_u
   authorName:m.author_name,text:m.message_text,createdAt:m.created_at,
   ...(m.venue_name!=null?{location:m.latitude!=null&&m.longitude!=null?{name:m.venue_name,latitude:m.latitude,longitude:m.longitude}:{name:m.venue_name,areaLabel:m.venue_area??""}}:{})});
 
-export async function getMessages(actorId:string,sessionId:string) {
+export async function getMessages(actorId:string,sessionId:string,before?:string) {
+  if(before&&!uuidPattern.test(before))throw new ApiError(400,"Invalid message cursor.");
   const db=await pool.connect();
   try {
     await canAccess(db,actorId,sessionId,false);
@@ -47,8 +49,10 @@ export async function getMessages(actorId:string,sessionId:string) {
           WHERE r.session_id=s.id AND r.applicant_user_id=$2 AND r.status='accepted' AND a.is_active AND a.age_verified_at IS NOT NULL))
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE
           (b.blocker_user_id=$2 AND b.blocked_user_id=s.host_user_id) OR (b.blocker_user_id=s.host_user_id AND b.blocked_user_id=$2))
-      WHERE m.session_id=$1 ORDER BY m.created_at DESC,m.id DESC LIMIT 50
-    ) latest ORDER BY created_at ASC,id ASC`,[sessionId,actorId]);
+      WHERE m.session_id=$1 AND ($3::uuid IS NULL OR (m.created_at,m.id)<(
+        SELECT cursor.created_at,cursor.id FROM session_messages cursor WHERE cursor.id=$3 AND cursor.session_id=$1))
+      ORDER BY m.created_at DESC,m.id DESC LIMIT 50
+    ) latest ORDER BY created_at ASC,id ASC`,[sessionId,actorId,before??null]);
     return result.rows.map(asDto);
   } finally {db.release();}
 }
@@ -84,31 +88,57 @@ export async function sendMessage(actorId:string,sessionId:string,text:string) {
   } catch(error) {await db.query("ROLLBACK");throw error;} finally {db.release();}
 }
 
-export async function canShareMeetupLocation(actorId:string,sessionId:string){
-  const r=await pool.query<{allowed:boolean}>(`SELECT EXISTS(
-    SELECT 1 FROM sessions s JOIN session_meetup_places p ON p.session_id=s.id
-    WHERE s.id=$1 AND s.host_user_id=$2 AND s.status='open' AND s.ends_at>NOW()
-      AND p.shared_message_id IS NULL
-      AND EXISTS(SELECT 1 FROM join_requests r JOIN users a ON a.id=r.applicant_user_id
+// Chat capability is separate from message pagination, so a shared place never
+// disappears when more than fifty messages follow it. Only authorized chat
+// members receive a shared place; unsent venue details never leave the server.
+export async function getChatLocationState(actorId:string,sessionId:string){
+  const db=await pool.connect();
+  try{
+    const host=await canAccess(db,actorId,sessionId,false);
+    const result=await db.query<{active:boolean;venue_name:string|null;latitude:number|null;longitude:number|null;neighbourhood:string;shared_message_id:string|null;has_guests:boolean}>(`SELECT
+      (s.status='open' AND s.ends_at>NOW()) AS active,p.venue_name,p.latitude,p.longitude,s.neighbourhood,p.shared_message_id,
+      EXISTS(SELECT 1 FROM join_requests r JOIN users a ON a.id=r.applicant_user_id
         WHERE r.session_id=s.id AND r.status='accepted' AND a.is_active AND a.age_verified_at IS NOT NULL
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE
-          (b.blocker_user_id=$2 AND b.blocked_user_id=r.applicant_user_id) OR
-          (b.blocker_user_id=r.applicant_user_id AND b.blocked_user_id=$2)))) AS allowed`,[sessionId,actorId]);
-  return r.rows[0]?.allowed===true;
+          (b.blocker_user_id=s.host_user_id AND b.blocked_user_id=r.applicant_user_id) OR
+          (b.blocker_user_id=r.applicant_user_id AND b.blocked_user_id=s.host_user_id))) AS has_guests
+      FROM sessions s LEFT JOIN session_meetup_places p ON p.session_id=s.id
+      WHERE s.id=$1 AND EXISTS(SELECT 1 FROM users a WHERE a.id=$2 AND a.is_active AND a.age_verified_at IS NOT NULL)
+      AND (s.host_user_id=$2 OR EXISTS(SELECT 1 FROM join_requests r WHERE r.session_id=s.id AND r.applicant_user_id=$2 AND r.status='accepted'))
+      AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id=$2 AND b.blocked_user_id=s.host_user_id) OR (b.blocker_user_id=s.host_user_id AND b.blocked_user_id=$2))`,[sessionId,actorId]);
+    const row=result.rows[0];
+    if(!row)throw new ApiError(403,"This chat is unavailable.");
+    const isHost=host===actorId;
+    const sharedLocation=row.active&&row.shared_message_id&&row.venue_name?{
+      name:row.venue_name,areaLabel:row.neighbourhood,
+      ...(row.latitude!==null&&row.longitude!==null?{latitude:row.latitude,longitude:row.longitude}:{})
+    }:null;
+    const locationStatus=!isHost?"guest":!row.active?"closed":sharedLocation?"shared":!row.has_guests?"waiting":row.venue_name?"ready":"missing";
+    return {isHost,locationStatus,sharedLocation,canShareLocation:locationStatus==="ready"||locationStatus==="missing"};
+  }finally{db.release();}
 }
-export async function shareMeetupLocation(actorId:string,sessionId:string){
+
+export async function canShareMeetupLocation(actorId:string,sessionId:string){
+  return (await getChatLocationState(actorId,sessionId)).canShareLocation;
+}
+
+export async function shareMeetupLocation(actorId:string,sessionId:string,venueName?:string){
   const db=await pool.connect();
   try{
     await db.query("BEGIN");
     const host=await canAccess(db,actorId,sessionId,true);
     if(host!==actorId)throw new ApiError(403,"Only the host can send the meeting location.");
     const place=(await db.query<{shared_message_id:string|null}>("SELECT shared_message_id FROM session_meetup_places WHERE session_id=$1 FOR UPDATE",[sessionId])).rows[0];
-    if(!place)throw new ApiError(409,"No meeting place is saved.");
-    if(place.shared_message_id){await db.query("COMMIT");return {sent:true};}
+    if(place?.shared_message_id){await db.query("COMMIT");return {sent:true};}
     const guests=await db.query<{id:string}>(`SELECT a.id FROM join_requests r JOIN users a ON a.id=r.applicant_user_id
       WHERE r.session_id=$1 AND r.status='accepted' AND a.is_active AND a.age_verified_at IS NOT NULL
       AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id=$2 AND b.blocked_user_id=a.id) OR (b.blocker_user_id=a.id AND b.blocked_user_id=$2))`,[sessionId,actorId]);
     if(!guests.rowCount)throw new ApiError(409,"Accept a guest before sharing the meeting location.");
+    if(!place){
+      const name=z.string().trim().min(2).max(120).safeParse(venueName);
+      if(!name.success)throw new ApiError(409,"Enter the public meeting place first.");
+      await db.query("INSERT INTO session_meetup_places(session_id,venue_name) VALUES($1,$2)",[sessionId,name.data]);
+    }
     const created=await db.query<{id:string}>(`INSERT INTO session_messages(session_id,author_user_id,message_text)
       VALUES($1,$2,'Meeting location shared') RETURNING id`,[sessionId,actorId]);
     await db.query("UPDATE session_meetup_places SET shared_message_id=$2 WHERE session_id=$1",[sessionId,created.rows[0]!.id]);

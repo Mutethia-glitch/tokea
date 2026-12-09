@@ -13,7 +13,7 @@ import { getInbox, markInboxRead, markAllInboxRead } from "./inbox.js";
 import { registerDevice, unregisterDevice } from "./devices.js";
 import { createSession, createSessionSchema, discoverSchema, nearbySchema, discoverSessions, getSession, myMeetups, takeDownMeetup } from "./sessions.js";
 import { cancelRequest, listRequests, requestSchema, requestToJoin } from "./requests.js";
-import { getMessages, messageSchema, sendMessage, canShareMeetupLocation, shareMeetupLocation } from "./messages.js";
+import { getMessages, messageSchema, sendMessage, getChatLocationState, shareMeetupLocation, shareLocationSchema } from "./messages.js";
 import { decideVerification, decisionSchema as reviewSchema, getVerificationStatus, listReviewQueue,
   listReviewAudit, submitVerification, uploadDocument, viewReviewPhoto } from "./verification.js";
 import { acceptAdminInvite, acceptSchema, invitationSchema, sendAdminInvite } from "./admin-invites.js";
@@ -219,11 +219,16 @@ export async function route(req:IncomingMessage,res:ServerResponse){
       return respond(res,200,await cancelRequest(user.id,cancelPath[1]!));
     const chatPath=new RegExp("^/v1/sessions/"+uuid+"/messages$").exec(path);
     if(method==="GET"&&chatPath){
-      const messages=await getMessages(user.id,chatPath[1]!);
-      return respond(res,200,{messages,canShareLocation:await canShareMeetupLocation(user.id,chatPath[1]!)});
+      const messages=await getMessages(user.id,chatPath[1]!,url.searchParams.get("before")??undefined);
+      const state=await getChatLocationState(user.id,chatPath[1]!);
+      return respond(res,200,{messages,olderBefore:messages.length===50?messages[0]!.id:null,...state});
     }
     const locationPath=new RegExp("^/v1/sessions/"+uuid+"/share-location$").exec(path);
-    if(method==="POST"&&locationPath)return respond(res,200,await shareMeetupLocation(user.id,locationPath[1]!));
+    if(method==="POST"&&locationPath){
+      const hasBody=Number(req.headers["content-length"]??0)>0||!!req.headers["transfer-encoding"];
+      const input=shareLocationSchema.parse(hasBody?await parseBody(req):{});
+      return respond(res,200,await shareMeetupLocation(user.id,locationPath[1]!,input.venueName));
+    }
     if(method==="POST"&&chatPath){
       const input=messageSchema.parse(await parseBody(req));
       return respond(res,201,{message:await sendMessage(user.id,chatPath[1]!,input.text)});

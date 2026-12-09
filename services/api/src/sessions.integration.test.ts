@@ -4,7 +4,7 @@ import { pool } from "./db.js";
 import { createSession, createSessionSchema, discoverSessions, getSession, purgeEndedMeetupAreas, distanceLabel, validMeetupTime, takeDownMeetup, myMeetups } from "./sessions.js";
 import { cancelRequest, listRequests, requestToJoin } from "./requests.js";
 import { decideJoinRequest } from "./decisions.js";
-import { getMessages, sendMessage, canShareMeetupLocation, shareMeetupLocation } from "./messages.js";
+import { getMessages, sendMessage, canShareMeetupLocation, shareMeetupLocation, getChatLocationState } from "./messages.js";
 import { getInbox } from "./inbox.js";
 import { registerDevice } from "./devices.js";
 
@@ -91,8 +91,24 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     await expect(getMessages(other,named.id)).rejects.toMatchObject({status:403});
     await decideJoinRequest(host,named.id,req.requestId,"accepted");
     expect(await getMessages(other,named.id)).toEqual([]);
+    expect((await getChatLocationState(host,named.id)).locationStatus).toBe("ready");
+    await sendMessage(host,named.id,"Welcome to the group");
     await shareMeetupLocation(host,named.id);
-    expect((await getMessages(other,named.id))[0]?.location).toEqual({name:"Synthetic Java House",areaLabel:"Westlands"});
+    expect((await getChatLocationState(host,named.id)).locationStatus).toBe("shared");
+    const late=await requestToJoin(guest,named.id,{partySize:1,intro:"Late arrival"});
+    await expect(getChatLocationState(guest,named.id)).rejects.toMatchObject({status:403});
+    await decideJoinRequest(host,named.id,late.requestId,"accepted");
+    expect((await getMessages(guest,named.id)).map(m=>m.text)).toEqual(["Welcome to the group","Meeting location shared"]);
+    expect((await getChatLocationState(guest,named.id)).sharedLocation).toEqual({name:"Synthetic Java House",areaLabel:"Westlands"});
+    // A busy group must keep its meeting location available outside the newest page.
+    await pool.query("INSERT INTO session_messages(session_id,author_user_id,message_text,created_at) SELECT $1,$2,'Synthetic history '||n,NOW()+n*INTERVAL '1 millisecond' FROM generate_series(1,55) n",[named.id,host]);
+    const recent=await getMessages(guest,named.id);
+    expect(recent).toHaveLength(50);
+    const older=await getMessages(guest,named.id,recent[0]!.id);
+    expect(older).toHaveLength(7);
+    expect(older[0]?.text).toBe("Welcome to the group");
+    expect((await getChatLocationState(guest,named.id)).sharedLocation?.name).toBe("Synthetic Java House");
+    expect(older.find(m=>"location" in m)?.location).toEqual({name:"Synthetic Java House",areaLabel:"Westlands"});
     expect(createSessionSchema.safeParse({title:"Incomplete pin",category:"Coffee",neighbourhood:"Westlands",guestCapacity:2,startsAt:start,endsAt:new Date(Date.now()+3_600_000).toISOString(),venue:{name:"Synthetic venue",latitude:-1.2}}).success).toBe(false);
     await takeDownMeetup(host,named.id);
     expect((await pool.query("SELECT 1 FROM session_meetup_places WHERE session_id=$1",[named.id])).rowCount).toBe(0);
@@ -114,6 +130,10 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
   });
   it("allows accepted participants to chat; hides message contents from notification bodies",async()=>{
     await decideJoinRequest(host,sessionId,requestId,"accepted");
+    expect((await getChatLocationState(host,sessionId)).locationStatus).toBe("missing");
+    await expect(shareMeetupLocation(guest,sessionId,"Not host")).rejects.toMatchObject({status:403});
+    await shareMeetupLocation(host,sessionId,"Synthetic old meetup venue");
+    expect((await getChatLocationState(guest,sessionId)).sharedLocation?.name).toBe("Synthetic old meetup venue");
     const sent=await sendMessage(guest,sessionId,"Meeting at a public venue.");
     expect(sent.text).toBe("Meeting at a public venue.");
     const messages=await getMessages(host,sessionId);
