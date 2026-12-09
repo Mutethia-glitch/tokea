@@ -122,7 +122,7 @@ export default function ProfileScreen(){
             placeholder="How should people call you?" placeholderTextColor={colors.subtle}
             style={fieldStyle}/>
           <Action compact label="Save changes" disabled={busy||name.trim().length<2} onPress={()=>void saveName()}/>
-          <Action compact secondary label={busy?"Saving photo…":"Change profile photo"} disabled={busy} onPress={()=>void chooseAvatar()}/>
+          <Action compact secondary icon="image-outline" label={busy?"Saving photo…":"Change profile photo"} disabled={busy} onPress={()=>void chooseAvatar()}/>
           {avatar||profile?.hasPhoto?<Action compact secondary label="Remove photo" disabled={busy} onPress={()=>void removePhoto()}/>:null}
           <Text style={{color:colors.subtle,fontSize:11,lineHeight:18}}>Your public profile photo is separate from private verification images.</Text>
         </View>:null}
@@ -145,7 +145,7 @@ export default function ProfileScreen(){
             <Ionicons name="trash-outline" color={colors.danger} size={18}/><Text style={{fontSize:13,color:colors.danger,fontWeight:"700"}}>{takingDown===s.id?"Taking down…":"Take down meetup"}</Text>
           </Pressable>
         </View>)}
-        {approved?<View style={{marginTop:14}}><Action compact label="Host meetup" onPress={()=>router.push("/host")}/></View>:null}
+        {approved?<View style={{marginTop:14}}><Action compact label="Host meetup" icon="add" shadow onPress={()=>router.push("/host")}/></View>:null}
       </Paper>
 
       <SectionHeading title="Verification & safety" caption="Keep meetups safe for everyone"/>
@@ -175,7 +175,7 @@ export default function ProfileScreen(){
               "Your previous submission wasn't approved. You can try again with clearer photos.":
               "A quick manual check of your ID and selfie unlocks hosting and joining."}
         </Text>
-        <Action compact label={approved?"Verification status":
+        <Action compact icon="shield-checkmark-outline" label={approved?"Verification status":
           pending?"Review progress":"Verify my age"} onPress={()=>router.push("/verification")}/>
       </View>
 

@@ -148,7 +148,7 @@ assert.equal(fieldStyle.borderRadius,layout.controlRadius);
 assert.equal(fieldStyle.minHeight,layout.controlHeight);
 const sharedUI=await readFile(new URL("../src/ui.tsx",import.meta.url),"utf8");
 assert.ok(sharedUI.includes("padding:layout.cardPadding")&&sharedUI.includes("paddingHorizontal:layout.contentPadding"));
-assert.ok(nativeCards.includes('textAlign:"center",flexShrink:1')&&nativeCards.includes('flexWrap:"wrap",alignItems:"center",columnGap:space.lg'));
+assert.ok(nativeCards.includes("PremiumButton")&&nativeCards.includes('flexWrap:"wrap",alignItems:"center",columnGap:space.lg'));
 assert.ok(host.includes("const inputStyle=fieldStyle")&&host.includes("gap:layout.chipGap"));
 assert.ok(!nativeCards.includes("marginRight:8"),"Chip groups own spacing");
 assert.ok(chat.includes("style={[fieldStyle")&&profile.includes("style={fieldStyle}"));
@@ -169,7 +169,7 @@ assert.ok(chat.includes("composer.current?.focus()")&&chat.includes("showSoftInp
 assert.ok(chat.indexOf('isHost&&locationStatus!=="closed"')<chat.indexOf("<FlatList"),"Location action stays above keyboard/composer");
 
 // UX polish: keep the welcome local-first and location sharing single-purpose.
-assert.ok(welcome.includes('accessibilityLabel="Get started"')&&welcome.includes('accessibilityLabel="I already have an account"')&&welcome.includes('router.push("/sign-in")')&&!welcome.includes("https://"));
+assert.ok(welcome.includes('label="Get started"')&&welcome.includes('accessibilityLabel="Sign in"')&&welcome.includes('router.push("/sign-in")')&&welcome.includes("WELCOME_HERO"));
 assert.ok(nativeCards.includes("hostHasPhoto")&&nativeCards.includes("hostPhotoVersion")&&nativeCards.includes("size={48}"));
 const avatarSource=await readFile(new URL("../src/person-avatar.tsx",import.meta.url),"utf8");
 assert.ok(avatarSource.includes("authenticatedFetch(")&&avatarSource.includes("authGeneration()")&&avatarSource.includes("response.arrayBuffer()")&&avatarSource.includes("jpegDataUri(bytes)"));
@@ -184,8 +184,17 @@ const customBanner=await readFile(new URL("../src/meetup-banner.ts",import.meta.
 assert.ok(host.includes("chooseMeetupBanner()")&&host.includes("bannerBase64:banner.base64")&&host.includes("Use default banner")&&host.includes("banner?.uri??getDrinkBanner(category)"));
 assert.ok(nativeCards.includes("useMeetupBanner(session,getDrinkBanner(session.category))")&&sessionDetails.includes("useMeetupBanner(session,session?getDrinkBanner(session.category)")&&sessionDetails.includes("isHost&&verified")&&sessionDetails.includes("updateMeetupBanner(session.id"));
 assert.ok(customBanner.includes("base64:true")&&customBanner.includes("exif:false")&&customBanner.includes("running<3")&&customBanner.includes("authGeneration()")&&customBanner.includes("fallback"));
-assert.ok(profile.includes('label="Host meetup"')&&nativeCards.includes('width:compact?undefined:"100%",includeFontPadding:true'));
+assert.ok(profile.includes('label="Host meetup"')&&nativeCards.includes("PremiumButton"));
 console.log("Custom banners, authenticated fallback and Profile button source checks passed.");
 
-assert.ok(nativeCards.includes("compact=false")&&nativeCards.includes("minHeight:compact?layout.tapHeight:layout.controlHeight")&&nativeCards.includes('alignSelf:"center" as const,maxWidth:"100%" as const'),"Compact actions must retain a tappable minimum and fit available width");
-assert.ok(profile.includes('<Action compact label="Host meetup"')&&profile.includes('<Action compact label={approved?"Verification status"')&&profile.includes('alignSelf:"center",maxWidth:"100%",minWidth:120'),"Profile buttons should fit their content rather than stretch across cards");
+const premium=await readFile(new URL("../src/premium-button.tsx",import.meta.url),"utf8");
+assert.ok(premium.includes("compact=false")&&premium.includes("minHeight:compact?layout.tapHeight:large?56:48")&&premium.includes('alignSelf:compact?"center":"stretch",maxWidth:"100%"'),"Compact actions must retain a tappable minimum and fit available width");
+assert.ok(profile.includes('<Action compact label="Host meetup"')&&profile.includes('label={approved?"Verification status"')&&profile.includes('alignSelf:"center",maxWidth:"100%",minWidth:120'),"Profile buttons should fit their content rather than stretch across cards");
+
+const design=await readFile(new URL("../src/lovable-design.ts",import.meta.url),"utf8");
+const joinScreen=await readFile(new URL("../app/join/[id].tsx",import.meta.url),"utf8");
+assert.ok(welcome.includes("Find your people. Share a drink.")&&welcome.includes("SOCIAL DISCOVERY, REIMAGINED")&&welcome.includes("Public venues · Mutual requests · Accepted chats")&&design.includes("photo-1529156069898-49953e39b3ac")&&design.includes("InstrumentSerif-Regular.ttf"));
+assert.ok(sessionDetails.includes('pathname:"/join/[id]"')&&!sessionDetails.includes("await requestToJoin("));
+assert.ok(joinScreen.includes("await requestToJoin(session.id,partySize,note.trim())")&&joinScreen.includes("getVerificationStatus()")&&joinScreen.includes("loadPublicProfile()")&&joinScreen.includes("PersonAvatar")&&joinScreen.includes("NOTE_LIMIT=240")&&joinScreen.includes("Now it’s over to")&&joinScreen.includes('tab:"sent"')&&!joinScreen.includes("sample request")&&joinScreen.includes("scrollsChildToFocus={false}"));
+assert.ok(requestsTab.includes('initialTab==="sent"'));
+console.log("Lovable welcome and real request-to-join screen contracts passed.");

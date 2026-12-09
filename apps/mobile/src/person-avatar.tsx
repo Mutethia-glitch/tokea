@@ -14,8 +14,8 @@ function jpegDataUri(bytes:Uint8Array){
   }
   return "data:image/jpeg;base64,"+encoded;
 }
-export function PersonAvatar({userId,name,hasPhoto=false,photoVersion,localUri,size=44}:{
- userId:string;name:string;hasPhoto?:boolean;photoVersion?:string|null;localUri?:string|null;size?:number;
+export function PersonAvatar({userId,name,hasPhoto=false,photoVersion,localUri,size=44,cornerRadius}:{
+ userId:string;name:string;hasPhoto?:boolean;photoVersion?:string|null;localUri?:string|null;size?:number;cornerRadius?:number;
 }){
   const generation=authGeneration();
   const key=JSON.stringify([generation,userId,photoVersion,hasPhoto,localUri]);
@@ -37,7 +37,7 @@ export function PersonAvatar({userId,name,hasPhoto=false,photoVersion,localUri,s
   },[key,userId,hasPhoto,photoVersion,localUri,generation]);
   const uri=broken===key?null:localUri??(loaded?.key===key?loaded.uri:null);
   const initials=name.trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()??"").join("")||"T";
-  return <View style={{width:size,height:size,borderRadius:size/2,overflow:"hidden",
+  return <View style={{width:size,height:size,borderRadius:cornerRadius??size/2,overflow:"hidden",
     borderWidth:1,borderColor:colors.border,backgroundColor:colors.brandSoft,
     alignItems:"center",justifyContent:"center"}}>
     {uri?<Image key={key} source={{uri}} resizeMode="cover" onError={()=>setBroken(key)}

@@ -1,67 +1,61 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect } from "react";
+import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router } from "expo-router";
-import { useEffect } from "react";
 import { getAccessToken } from "@/api";
-import { TokeaLogo, displaySerif } from "@/branding";
-import { Screen } from "@/ui";
-import { colors, layout, space } from "@/theme";
+import { lovableColors as c, WELCOME_HERO, useLovableFonts } from "@/lovable-design";
+import { PremiumButton } from "@/premium-button";
 
-/** Local-first welcome. Both entry points use the same real phone OTP flow. */
+/** Native translation of the approved Lovable welcome; both CTAs use real OTP. */
 export default function WelcomeScreen(){
+  const fonts=useLovableFonts();
+  const {height,width}=useWindowDimensions();
   useEffect(()=>{
     let active=true;
     void getAccessToken().then(t=>{if(active&&t)router.replace("/(tabs)");}).catch(()=>{});
+    void Image.prefetch(WELCOME_HERO).catch(()=>{});
     return()=>{active=false;};
   },[]);
   const signIn=()=>router.push("/sign-in");
-  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-    contentContainerStyle={{flexGrow:1,paddingBottom:layout.scrollBottom,gap:space.lg}}>
-    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingVertical:space.sm}}>
-      <TokeaLogo size={32}/>
-      <Text style={{color:colors.brand,fontSize:11,fontWeight:"800",letterSpacing:1}}>MADE FOR KENYA</Text>
-    </View>
-    <View style={{backgroundColor:colors.night,borderRadius:28,overflow:"hidden",padding:space.section,gap:space.lg}}>
-      <View pointerEvents="none" style={{position:"absolute",width:250,height:250,borderRadius:125,right:-95,top:-85,backgroundColor:colors.night2}}/>
-      <View pointerEvents="none" style={{position:"absolute",width:220,height:220,borderRadius:110,right:-70,bottom:-130,borderWidth:28,borderColor:"rgba(255,255,255,.08)"}}/>
-      <View style={{flexDirection:"row",alignItems:"center",gap:space.sm}}>
-        <Ionicons name="location-outline" size={16} color="#DDD0FC"/>
-        <Text style={{color:"#E8DAFF",fontSize:11,fontWeight:"800",letterSpacing:1.2}}>YOUR CITY. YOUR PEOPLE.</Text>
+  const heroHeight=Math.max(285,Math.round(height*.42));
+  return <SafeAreaView edges={["top","bottom"]} style={{flex:1,backgroundColor:c.card}}>
+    <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+      contentContainerStyle={{flexGrow:1,alignItems:"center"}}>
+      <View style={{width:"100%",maxWidth:490,backgroundColor:c.card}}>
+        <View style={{height:heroHeight,borderBottomLeftRadius:32,borderBottomRightRadius:32,overflow:"hidden",backgroundColor:c.ink}}>
+          <Image source={{uri:WELCOME_HERO,cache:"force-cache"}} resizeMode="cover" accessibilityLabel="Friends sharing a relaxed moment together outdoors"
+            style={{position:"absolute",top:0,left:0,right:0,bottom:0,width:"100%",height:"100%",opacity:.8}}/>
+          <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,height:heroHeight*.24,backgroundColor:"rgba(41,26,67,.15)"}}/>
+          {Array.from({length:16},(_,i)=><View key={i} pointerEvents="none" style={{position:"absolute",left:0,right:0,bottom:i*heroHeight*.55/16,height:heroHeight*.55/16+1,backgroundColor:`rgba(41,26,67,${.75*(1-i/16)**1.7})`}}/>)}
+          <View accessible accessibilityLabel="Tokea" style={{position:"absolute",left:24,top:24,borderRadius:24,backgroundColor:"rgba(255,255,255,.96)",paddingHorizontal:16,paddingVertical:10,flexDirection:"row",alignItems:"center",gap:10}}>
+            <Image source={require("../assets/brand-mark.png")} resizeMode="contain" style={{width:36,height:32}}/>
+            <Text style={{fontFamily:fonts.display,fontSize:32,letterSpacing:-1.1,color:c.primary,includeFontPadding:false}}>tokea</Text>
+          </View>
+          <View style={{position:"absolute",left:24,bottom:20,flexDirection:"row",alignItems:"center",gap:6}}>
+            <Ionicons name="location-outline" size={16} color="#FFFFFF"/>
+            <Text style={{fontFamily:fonts.body,color:"#FFFFFF",fontSize:13,fontWeight:"800"}}>Nairobi, Kenya</Text>
+          </View>
+        </View>
+        <View style={{paddingHorizontal:24,paddingTop:28,paddingBottom:32}}>
+          <Text style={{fontFamily:fonts.body,fontSize:11,letterSpacing:1.9,fontWeight:"800",color:c.primary}}>SOCIAL DISCOVERY, REIMAGINED</Text>
+          <Text accessibilityRole="header" style={{fontFamily:fonts.display,fontSize:Math.min(46,Math.max(38,width*.115)),letterSpacing:-1.45,color:c.ink,marginTop:12,includeFontPadding:false}}>Find your people. Share a drink.</Text>
+          <Text style={{fontFamily:fonts.body,fontSize:14,lineHeight:24,color:c.muted,marginTop:16}}>Casual plans, genuine company and public places. This is about connection—not dating or alcohol sales.</Text>
+          <View style={{marginTop:24,minHeight:46,borderRadius:24,borderWidth:1,borderColor:c.border,backgroundColor:c.lilac,justifyContent:"center",paddingHorizontal:16,paddingVertical:12}}>
+            <Text style={{fontFamily:fonts.body,color:c.ink,fontSize:13,fontWeight:"800",textAlign:"center",letterSpacing:.25}}>For adults 18+ only</Text>
+          </View>
+          <View style={{marginTop:20}}>
+            <PremiumButton label="Get started" large shadow rightIcon="arrow-forward" onPress={signIn}/>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Sign in" onPress={signIn} style={{minHeight:44,justifyContent:"center",marginTop:8}}>
+            <Text style={{fontFamily:fonts.body,textAlign:"center",fontSize:13,color:c.muted}}>Already exploring? <Text style={{color:c.primary,fontWeight:"800",textDecorationLine:"underline"}}>Sign in</Text></Text>
+          </Pressable>
+          <View style={{flexDirection:"row",justifyContent:"center",alignItems:"center",gap:7,marginTop:8}}>
+            <Ionicons name="shield-checkmark-outline" size={15} color={c.primary}/>
+            <Text style={{fontFamily:fonts.body,fontSize:11,color:c.muted,flexShrink:1,textAlign:"center"}}>Public venues · Mutual requests · Accepted chats</Text>
+          </View>
+        </View>
       </View>
-      <Text accessibilityRole="header" style={{fontFamily:displaySerif,fontSize:42,lineHeight:48,letterSpacing:-1.2,color:"#FFFFFF"}}>Good company starts <Text style={{color:"#CAB1FF"}}>here.</Text></Text>
-      <Text style={{fontSize:15,lineHeight:23,color:"#E5D7FF"}}>From a coffee catch-up to an evening out, find people who are up for meeting nearby.</Text>
-      <View style={{flexDirection:"row",gap:space.sm}} accessible accessibilityLabel="Coffee, conversation and public meetups">
-        {([{icon:"cafe-outline",label:"Coffee"},{icon:"chatbubbles-outline",label:"Connect"},{icon:"people-outline",label:"Meet"}] as const).map(item=>
-          <View key={item.label} style={{flex:1,minHeight:80,alignItems:"center",justifyContent:"center",gap:space.sm,backgroundColor:"rgba(255,255,255,.11)",borderRadius:16}}>
-            <Ionicons name={item.icon} color="#E8DAFF" size={27}/>
-            <Text style={{color:"#FFFFFF",fontSize:11,fontWeight:"700"}}>{item.label}</Text>
-          </View>)}
-      </View>
-    </View>
-    <View style={{gap:space.sm}}>
-      <Text accessibilityRole="header" style={{fontSize:22,fontWeight:"800",color:colors.ink,letterSpacing:-.4}}>Make real plans, nearby.</Text>
-      <Text style={{fontSize:14,lineHeight:22,color:colors.muted}}>Discover meetups, request to join and chat with your group before meeting in a public place.</Text>
-    </View>
-    <View style={{backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,borderRadius:layout.cardRadius,padding:layout.cardPadding,flexDirection:"row",alignItems:"center",gap:space.md}}>
-      <View style={{width:42,height:42,borderRadius:14,backgroundColor:colors.brandSoft,alignItems:"center",justifyContent:"center"}}>
-        <Ionicons name="shield-checkmark-outline" size={24} color={colors.brand}/>
-      </View>
-      <View style={{flex:1,gap:space.xs}}>
-        <Text style={{fontSize:14,fontWeight:"800",color:colors.ink}}>For adults 18+ only</Text>
-        <Text style={{fontSize:12,lineHeight:18,color:colors.muted}}>Age verification before hosting or joining.</Text>
-      </View>
-    </View>
-    <View style={{gap:space.sm}}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Get started" onPress={signIn}
-        style={({pressed})=>({backgroundColor:colors.brand,minHeight:56,borderRadius:layout.controlRadius,padding:space.lg,flexDirection:"row",alignItems:"center",justifyContent:"space-between",opacity:pressed?.86:1})}>
-        <Text style={{fontSize:16,fontWeight:"800",color:"#FFFFFF"}}>Get started</Text>
-        <Ionicons name="arrow-forward" size={22} color="#FFFFFF"/>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="I already have an account" onPress={signIn}
-        style={{minHeight:layout.tapHeight,alignItems:"center",justifyContent:"center"}}>
-        <Text style={{fontSize:14,fontWeight:"700",color:colors.brand}}>I already have an account</Text>
-      </Pressable>
-      <Text style={{textAlign:"center",color:colors.muted,fontSize:11}}>No pressure. No sales. Just good company.</Text>
-    </View>
-  </ScrollView></Screen>;
+    </ScrollView>
+  </SafeAreaView>;
 }

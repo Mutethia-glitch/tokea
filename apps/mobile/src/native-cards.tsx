@@ -3,6 +3,7 @@ import { ImageBackground, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { getDrinkBanner } from "./drink-photos";
 import { useMeetupBanner } from "./meetup-banner";
+import { PremiumButton, type ButtonIcon } from "./premium-button";
 import { PersonAvatar } from "./person-avatar";
 import { colors, layout, space } from "./theme";
 import { displayCopy } from "./display-copy";
@@ -29,21 +30,10 @@ export function Pill({selected,children,onPress}:{selected:boolean;children:Reac
   </Pressable>;
 }
 
-export function Action({label,onPress,secondary=false,disabled=false,compact=false}:{
-  label:string;onPress:()=>void;secondary?:boolean;disabled?:boolean;compact?:boolean;
+export function Action({label,onPress,secondary=false,disabled=false,compact=false,icon,rightIcon,shadow=false,large=false}:{
+  label:string;onPress:()=>void;secondary?:boolean;disabled?:boolean;compact?:boolean;icon?:ButtonIcon;rightIcon?:ButtonIcon;shadow?:boolean;large?:boolean;
 }){
-  return <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
-    accessibilityState={{disabled}}
-    style={({pressed})=>({
-      backgroundColor:secondary?colors.card:colors.brand,
-      borderWidth:secondary?1:0,borderColor:colors.borderStrong,borderRadius:layout.controlRadius,
-      minHeight:compact?layout.tapHeight:layout.controlHeight,paddingHorizontal:compact?space.xl:space.lg,paddingVertical:compact?space.sm:space.md,alignItems:"center",justifyContent:"center",
-      ...(compact?{alignSelf:"center" as const,maxWidth:"100%" as const,minWidth:120}:{}),
-      opacity:disabled?.45:pressed?.85:1,
-    })}>
-    <Text style={{color:secondary?colors.ink:"#FFFFFF",fontWeight:"700",
-      fontSize:14,textAlign:"center",flexShrink:1,width:compact?undefined:"100%",includeFontPadding:true}}>{label}</Text>
-  </Pressable>;
+  return <PremiumButton {...{label,onPress,secondary,disabled,compact,icon,rightIcon,shadow,large}}/>;
 }
 
 export function VerifiedBadge({size=19}:{size?:number}){

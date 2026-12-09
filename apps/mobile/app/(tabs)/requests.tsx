@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { EmptyState, GateCard, Heading, Paper, Screen, SectionHeading } from "@/ui";
 import { colors, layout, space } from "@/theme";
 import { displayCopy } from "@/display-copy";
@@ -10,7 +10,9 @@ import { cancelRequest, decideRequest, listRequests, type NativeRequest } from "
 import { getVerificationStatus } from "@/verification";
 
 export default function RequestsScreen(){
-  const [tab,setTab]=useState<"incoming"|"sent">("incoming");
+  const {tab:initialTab}=useLocalSearchParams<{tab?:string}>();
+  const [tab,setTab]=useState<"incoming"|"sent">(initialTab==="sent"?"sent":"incoming");
+  useFocusEffect(useCallback(()=>{if(initialTab==="sent")setTab("sent");},[initialTab]));
   const [incoming,setIncoming]=useState<NativeRequest[]>([]);
   const [sent,setSent]=useState<NativeRequest[]>([]);
   const [busy,setBusy]=useState(true);

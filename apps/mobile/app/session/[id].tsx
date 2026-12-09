@@ -1,14 +1,14 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, ImageBackground, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, ImageBackground, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { EmptyState, GateCard, Heading, Screen } from "@/ui";
-import { colors, layout, space, fieldStyle } from "@/theme";
+import { colors, layout, space } from "@/theme";
 import { displayCopy } from "@/display-copy";
-import { Action, MessageBox, Pill, VerifiedBadge } from "@/native-cards";
+import { Action, MessageBox, VerifiedBadge } from "@/native-cards";
 import { getDrinkBanner } from "@/drink-photos";
 import { chooseMeetupBanner, useMeetupBanner } from "@/meetup-banner";
-import { listRequests, loadSession, requestToJoin, takeDownMeetup, updateMeetupBanner, type NativeRequest, type NativeSession } from "@/sessions";
+import { listRequests, loadSession, takeDownMeetup, updateMeetupBanner, type NativeRequest, type NativeSession } from "@/sessions";
 import { getVerificationStatus } from "@/verification";
 import { meetupTimeLabel,durationLabel } from "@/meetup-time";
 
@@ -21,8 +21,6 @@ export default function SessionDetailsScreen(){
   const [error,setError]=useState<string|null>(null);
   const [busy,setBusy]=useState(true);
   const [sending,setSending]=useState(false);
-  const [partySize,setPartySize]=useState(1);
-  const [intro,setIntro]=useState("");
   const banner=useMeetupBanner(session,session?getDrinkBanner(session.category):"");
   const load=useCallback(async()=>{
     if(!id)return;
@@ -40,17 +38,6 @@ export default function SessionDetailsScreen(){
     finally{setBusy(false);}
   },[id]);
   useFocusEffect(useCallback(()=>{void load();},[load]));
-  async function join(){
-    if(!id)return;
-    setSending(true);
-    try{
-      await requestToJoin(id,partySize,intro.trim());
-      Alert.alert("Request sent","The host will receive your request. You'll be notified when they decide.");
-      await load();
-    }catch(e){Alert.alert("Unable to request",e instanceof Error?e.message:"Try again.");}
-    finally{setSending(false);}
-  }
-
   async function editBanner(remove=false){
     if(!session?.isHost||!verified||sending)return;
     setSending(true);
@@ -154,28 +141,8 @@ export default function SessionDetailsScreen(){
       session.seatsLeft===0?<EmptyState title="This meetup is full"
         description="There are no open guest seats for this session. Check Discover for another great plan."
         icon="people-outline" action="Back to Discover" onPress={()=>router.navigate("/(tabs)")}/>:
-      <View style={{backgroundColor:colors.card,borderRadius:layout.cardRadius,borderColor:colors.border,
-        borderWidth:1,padding:layout.cardPadding}}>
-        <Text style={{fontWeight:"800",fontSize:18,color:colors.ink,marginBottom:16}}>
-          Ask to join
-        </Text>
-        <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:10}}>
-          How many people are coming?
-        </Text>
-        <View style={{flexDirection:"row",flexWrap:"wrap",gap:layout.chipGap,marginBottom:space.xl}}>
-          {[1,2,3,4].filter(n=>n<=session.seatsLeft).map(n=>
-            <Pill key={n} selected={partySize===n}
-              onPress={()=>setPartySize(n)}>{String(n)}</Pill>)}
-        </View>
-        <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:10}}>
-          Say hello (optional)
-        </Text>
-        <TextInput accessibilityLabel="Introduction" value={intro} onChangeText={setIntro}
-          maxLength={300} multiline placeholder="Hi! I'd love to join your meetup."
-          placeholderTextColor={colors.subtle} style={[fieldStyle,{minHeight:108,marginBottom:space.lg,textAlignVertical:"top"}]}/>
-        <Action label={sending?"Sending…":"Request to join"} disabled={sending||partySize>session.seatsLeft}
-          onPress={()=>void join()}/>
-      </View>}
+      <Action label="Request to join" icon="send-outline" large shadow disabled={busy||!!error}
+        onPress={()=>router.push({pathname:"/join/[id]",params:{id:session.id}})}/>}
       {isHost?<Pressable accessibilityRole="button" disabled={sending} onPress={confirmTakeDown}
         style={{marginTop:18,padding:16,borderWidth:1,borderColor:colors.border,borderRadius:14,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8}}>
         <Ionicons name="trash-outline" color={colors.danger} size={19}/><Text style={{color:colors.danger,fontWeight:"800"}}>Take down meetup</Text>
