@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Requested hosting, nearby discovery and profile changes implemented on native/API branch (0018 optional meetup area cells; custom places; same-day EAT time/duration; distance bands; direct credited Muratina photo; host takedown; blue age-verified badge). Approval notification copy links to Profile and regression asserts exactly one delivery job for enabled device, none for disabled device. One earlier implementation CI run 48312136386 passed; other run 48312149692 was in progress when inspected. Final regression/doc updates, local migration, Expo native rebuild and emulator QA pending. Remote phone delivery requires configured Expo project, FCM/APNs and HTTPS push worker, not verified. Location-flow privacy review and production gates remain open.
+**Current milestone:** Owner confirmed migration 0018_meetup_area_cells.sql applied locally. Requested custom places, today-only EAT time/duration, approximate nearby sorting/distance, Muratina photo URL, host takedown, profile redesign and blue verified badge implemented. Both final feature/documentation CI workflows passed (48312614190/48312599563). Local API typecheck/build/runtime, Android location-module rebuild and device QA still pending. Approval push queue tested; actual remote delivery credentials and HTTPS still pending. Location privacy review and production gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Owner reported migration 0018 applied locally. Both final feature/documentation CI workflows passed (48312614190/48312599563).
+- [ ] Complete local API typecheck/build/health checks, rebuild Android with new Expo Location module and verify requested UI/behaviour on emulator.
 
 - [x] Owner reported Android bundle completed, app opens and age-verification buttons work (2026-12-09). Native upload/submit not yet reported. Inspect local package/lockfile diff to reconcile any development client install.
 - [ ] Use clearly fictional images for mobile upload and decline test, then verify file/reference/deletion queue cleanup and unverified account gating. Never approve real accounts based on fictional photos; synthetic approval/eligibility tested separately in isolated fixtures.
@@ -429,6 +432,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — local meetup area migration applied
+- Owner reported `Applied 0018_meetup_area_cells.sql`. Both final feature/documentation CI workflows passed (48312614190/48312599563). Local API build/runtime and new Android build/device QA remain pending. No push delivery or production approval inferred.
 
 ### 2026-12-09 — rollout and location privacy documentation
 - Updated native privacy notice, draft policy, data register and API/mobile rollout instructions for foreground-only approximate locations, optional host cell, body-only viewer query, expiry while API runs, cancellation and server-derived badge. New feature privacy/provider review, independent expiry uptime/anti-triangulation and real push delivery remain production blockers. CI and local migration/rebuild pending.
