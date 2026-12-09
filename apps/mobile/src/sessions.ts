@@ -54,7 +54,7 @@ export function cancelRequest(requestId:string) {
   return api<{cancelled:boolean}>(`/v1/requests/${encodeURIComponent(requestId)}/cancel`,"PATCH");
 }
 export type ChatLocationStatus="guest"|"waiting"|"ready"|"missing"|"shared"|"closed";
-export type ChatPage={messages:NativeMessage[];olderBefore:string|null;isHost:boolean;locationStatus:ChatLocationStatus;sharedLocation:SharedMeetingPlace|null;canShareLocation:boolean};
+export type ChatPage={messages:NativeMessage[];olderBefore:string|null;isHost:boolean;locationStatus:ChatLocationStatus;sharedLocation:SharedMeetingPlace|null;sharedMessageId:string|null;canShareLocation:boolean};
 export async function loadChat(sessionId:string,before?:string) {
   return api<ChatPage>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages${before?"?before="+encodeURIComponent(before):""}`);
 }

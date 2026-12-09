@@ -114,7 +114,7 @@ export async function getChatLocationState(actorId:string,sessionId:string){
       ...(row.latitude!==null&&row.longitude!==null?{latitude:row.latitude,longitude:row.longitude}:{})
     }:null;
     const locationStatus=!isHost?"guest":!row.active?"closed":sharedLocation?"shared":!row.has_guests?"waiting":row.venue_name?"ready":"missing";
-    return {isHost,locationStatus,sharedLocation,canShareLocation:locationStatus==="ready"||locationStatus==="missing"};
+    return {isHost,locationStatus,sharedLocation,sharedMessageId:sharedLocation?row.shared_message_id:null,canShareLocation:locationStatus==="ready"||locationStatus==="missing"};
   }finally{db.release();}
 }
 

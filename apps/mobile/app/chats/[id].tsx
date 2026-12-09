@@ -22,6 +22,7 @@ export default function SessionChat(){
   const [isHost,setIsHost]=useState(false);
   const [locationStatus,setLocationStatus]=useState<ChatLocationStatus>("guest");
   const [sharedPlace,setSharedPlace]=useState<SharedMeetingPlace|null>(null);
+  const [sharedMessageId,setSharedMessageId]=useState<string|null>(null);
   const [venueName,setVenueName]=useState("");
   const [olderBefore,setOlderBefore]=useState<string|null>(null);
   const [loadingOlder,setLoadingOlder]=useState(false);
@@ -32,10 +33,10 @@ export default function SessionChat(){
   const merge=(first:NativeMessage[],second:NativeMessage[])=>Array.from(new Map([...first,...second].map(m=>[m.id,m])).values()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
   const applyLocation=useCallback((data:ChatPage)=>{
     setCanShare(data.canShareLocation===true);setIsHost(data.isHost===true);
-    setLocationStatus(data.locationStatus??"guest");setSharedPlace(data.sharedLocation??null);
+    setLocationStatus(data.locationStatus??"guest");setSharedPlace(data.sharedLocation??null);setSharedMessageId(data.sharedMessageId??null);
   },[]);
   const clearChat=useCallback(()=>{
-    setMessages([]);setCanShare(false);setIsHost(false);setSharedPlace(null);
+    setMessages([]);setCanShare(false);setIsHost(false);setSharedPlace(null);setSharedMessageId(null);
     setLocationStatus("guest");setOlderBefore(null);olderLoaded.current=false;
   },[]);
   const refresh=useCallback(async()=>{
@@ -137,6 +138,7 @@ export default function SessionChat(){
           description="This is your space to make plans. Keep the conversation respectful and meet in public."/>:undefined}
         renderItem={({item})=>{
           const mine=!!myId&&item.authorId===myId;
+          const location=item.id===sharedMessageId?sharedPlace:null; // latest authorized projection, even on an older page
           return <View style={{alignSelf:mine?"flex-end":"flex-start",
             maxWidth:"88%",paddingHorizontal:space.lg,paddingVertical:space.md,borderRadius:18,
             borderBottomRightRadius:mine?5:19,borderBottomLeftRadius:mine?19:5,
@@ -145,11 +147,11 @@ export default function SessionChat(){
             {!mine?<Text style={{color:colors.brand,fontWeight:"800",fontSize:11}}>
               {displayCopy(item.authorName)}
             </Text>:null}
-            {item.location?<Pressable accessibilityRole="button" accessibilityLabel="Open meeting location" onPress={()=>openPin(item.location!)}
+            {location?<Pressable accessibilityRole="button" accessibilityLabel="Open meeting location" onPress={()=>openPin(location)}
               style={{width:200,maxWidth:"100%",gap:space.sm,paddingVertical:space.xs}}>
               <View style={{flexDirection:"row",gap:7,alignItems:"center"}}><Ionicons name="location" size={22} color={mine?"#FFFFFF":colors.brand}/><Text style={{fontWeight:"800",color:mine?"#FFFFFF":colors.ink}}>Meeting location</Text></View>
-              <Text style={{color:mine?"#FFFFFF":colors.ink,fontSize:15,lineHeight:22,fontWeight:"700"}}>{item.location.name}</Text>
-              {item.location.areaLabel?<Text style={{color:mine?"#E5D7FF":colors.muted,fontSize:12}}>{item.location.areaLabel}</Text>:null}
+              <Text style={{color:mine?"#FFFFFF":colors.ink,fontSize:15,lineHeight:22,fontWeight:"700"}}>{location.name}</Text>
+              {location.areaLabel?<Text style={{color:mine?"#E5D7FF":colors.muted,fontSize:12}}>{location.areaLabel}</Text>:null}
               <Text style={{color:mine?"#E5D7FF":colors.brand,fontWeight:"700",fontSize:12}}>Open in Google Maps ›</Text>
             </Pressable>:<Text style={{color:mine?"#FFFFFF":colors.ink,marginTop:mine?0:6,
               fontSize:14,lineHeight:21}}>{displayCopy(item.text)}</Text>}

@@ -115,7 +115,7 @@ assert.ok(host.includes("getVerificationStatus()")&&host.includes('router.replac
 console.log("Five-tab navigation, Discover hosting banner removal and Host age gate checks passed.");
 
 const chat=await readFile(new URL("../app/chats/[id].tsx",import.meta.url),"utf8");
-assert.ok(chat.includes("canShare")&&chat.includes("Send location")&&chat.includes("item.location")&&chat.includes("meetingMapsUrl"));
+assert.ok(chat.includes("canShare")&&chat.includes("Send location")&&chat.includes("item.id===sharedMessageId?sharedPlace:null")&&chat.includes("meetingMapsUrl"));
 assert.ok(host.includes("Meetup bio")&&host.includes('accessibilityLabel="Meeting place"')&&!host.includes("Locate selected place"));
 assert.ok(nativeCards.includes("session.bio")&&nativeCards.includes('flex:1,flexDirection:"row",alignItems:"center",gap:4'));
 for(const path of ["(tabs)/index.tsx","(tabs)/profile.tsx","(tabs)/requests.tsx","(tabs)/chats.tsx","host.tsx","verification.tsx","privacy.tsx","session/[id].tsx","sign-in.tsx","welcome.tsx","notifications.tsx","chats/[id].tsx"]){
