@@ -13,7 +13,7 @@ import { getInbox, markInboxRead, markAllInboxRead } from "./inbox.js";
 import { registerDevice, unregisterDevice } from "./devices.js";
 import { createSession, createSessionSchema, discoverSchema, nearbySchema, discoverSessions, getSession, myMeetups, takeDownMeetup } from "./sessions.js";
 import { cancelRequest, listRequests, requestSchema, requestToJoin } from "./requests.js";
-import { getMessages, messageSchema, sendMessage } from "./messages.js";
+import { getMessages, messageSchema, sendMessage, canShareMeetupLocation, shareMeetupLocation } from "./messages.js";
 import { decideVerification, decisionSchema as reviewSchema, getVerificationStatus, listReviewQueue,
   listReviewAudit, submitVerification, uploadDocument, viewReviewPhoto } from "./verification.js";
 import { acceptAdminInvite, acceptSchema, invitationSchema, sendAdminInvite } from "./admin-invites.js";
@@ -218,8 +218,12 @@ export async function route(req:IncomingMessage,res:ServerResponse){
     if(method==="PATCH"&&cancelPath)
       return respond(res,200,await cancelRequest(user.id,cancelPath[1]!));
     const chatPath=new RegExp("^/v1/sessions/"+uuid+"/messages$").exec(path);
-    if(method==="GET"&&chatPath)
-      return respond(res,200,{messages:await getMessages(user.id,chatPath[1]!)});
+    if(method==="GET"&&chatPath){
+      const messages=await getMessages(user.id,chatPath[1]!);
+      return respond(res,200,{messages,canShareLocation:await canShareMeetupLocation(user.id,chatPath[1]!)});
+    }
+    const locationPath=new RegExp("^/v1/sessions/"+uuid+"/share-location$").exec(path);
+    if(method==="POST"&&locationPath)return respond(res,200,await shareMeetupLocation(user.id,locationPath[1]!));
     if(method==="POST"&&chatPath){
       const input=messageSchema.parse(await parseBody(req));
       return respond(res,201,{message:await sendMessage(user.id,chatPath[1]!,input.text)});

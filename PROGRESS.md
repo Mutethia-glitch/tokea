@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner confirmed migration 0018 applied locally; both final prior feature/documentation CI workflows passed. Owner additionally requested bottom-nav Host (+) between Requests and Chats and removal of Discover hosting promotion. Native navigation action, fail-closed age gate on direct hosting route, Discover cleanup and regression assertions implemented. New CI, local API build/health, Android location-module rebuild and device QA pending. Approval push queue tested, actual remote delivery credentials/HTTPS pending; location privacy and production gates open.
+**Current milestone:** Owner requests automatic foreground location, mapped public venue search, general-area-only discovery, host-controlled private meeting pin in approved chat, short meetup bio, reliable Muratina photo, badge beside name and stable Discover scrolling. Backend phase implemented (migration 0019, optional bio, separate private venue record, host-only idempotent send, accepted chat access, coarse mapped-area distances, deletion on takedown/end). Mobile implementation, asset retrieval and CI/local QA pending. Prior migration 0018 locally applied; production/push/privacy gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -435,6 +435,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — private venue and meetup bio backend
+- Added migration 0019, optional 240-character bio, separate private venue pin, server-controlled chat location projection and host-only explicit send after accepted verified guest exists. Venue remains out of discovery DTO/notifications; pin removed on takedown or end cleanup, chat keeps neutral text. Public mapped distance uses coarser area cell; no raw viewer point persistence. Regression coverage added; CI and mobile changes pending.
 
 ### 2026-12-09 — central Host navigation action
 - Owner requested plus sign with Host label between Requests and Chats; removed Discover promotional host banner and hosting suggestion in empty state. Added nonpersistent action tab with fresh authentication/age check and duplicate-tap guard. Direct host route now independently checks approval before showing form; API remains authoritative. Native regression checks added. New CI/device rendering pending; no additional native dependencies or database changes.

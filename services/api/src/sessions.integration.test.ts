@@ -4,7 +4,7 @@ import { pool } from "./db.js";
 import { createSession, createSessionSchema, discoverSessions, getSession, purgeEndedMeetupAreas, distanceLabel, validMeetupTime, takeDownMeetup, myMeetups } from "./sessions.js";
 import { cancelRequest, listRequests, requestToJoin } from "./requests.js";
 import { decideJoinRequest } from "./decisions.js";
-import { getMessages, sendMessage } from "./messages.js";
+import { getMessages, sendMessage, canShareMeetupLocation, shareMeetupLocation } from "./messages.js";
 import { getInbox } from "./inbox.js";
 import { registerDevice } from "./devices.js";
 
@@ -55,6 +55,32 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     await pool.query("UPDATE sessions SET starts_at=NOW()-INTERVAL '2 hours',ends_at=NOW()-INTERVAL '1 hour' WHERE id=$1",[far.id]);
     await purgeEndedMeetupAreas();
     expect((await pool.query("SELECT area_lat_cell,area_lon_cell FROM sessions WHERE id=$1",[far.id])).rows[0]).toEqual({area_lat_cell:null,area_lon_cell:null});
+  });
+  it("keeps the venue private until host sends it to accepted chat members",async()=>{
+    const start=new Date().toISOString();
+    const mapped=await createSession(host,createSessionSchema.parse({title:"Synthetic private venue",bio:"Down to meet new friends",category:"Coffee",neighbourhood:"Westlands",guestCapacity:3,startsAt:start,endsAt:new Date(Date.now()+3_600_000).toISOString(),
+      area:{latitude:-1.27,longitude:36.81},venue:{name:"Synthetic public venue",latitude:-1.270123,longitude:36.810456}}));
+    const id=mapped.id;
+    const publicView=await getSession(stranger,id);
+    expect(publicView.bio).toBe("Down to meet new friends");
+    expect(JSON.stringify(publicView)).not.toMatch(/Synthetic public venue|1\.270123|36\.810456|latitude|longitude/);
+    expect(await canShareMeetupLocation(host,id)).toBe(false);
+    await expect(shareMeetupLocation(host,id)).rejects.toMatchObject({status:409});
+    const req=await requestToJoin(stranger,id,{partySize:1,intro:"Synthetic"});
+    await expect(getMessages(stranger,id)).rejects.toMatchObject({status:403});
+    await decideJoinRequest(host,id,req.requestId,"accepted");
+    expect(await canShareMeetupLocation(host,id)).toBe(true);
+    expect(await getMessages(stranger,id)).toEqual([]);
+    await expect(shareMeetupLocation(stranger,id)).rejects.toMatchObject({status:403});
+    await shareMeetupLocation(host,id);await shareMeetupLocation(host,id);
+    const messages=await getMessages(stranger,id);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.location).toEqual({name:"Synthetic public venue",latitude:-1.270123,longitude:36.810456});
+    expect((await getInbox(stranger)).every(n=>!n.body.includes("36.810456"))).toBe(true);
+    await expect(getMessages(other,id)).rejects.toMatchObject({status:403});
+    await takeDownMeetup(host,id);
+    expect((await pool.query("SELECT 1 FROM session_meetup_places WHERE session_id=$1",[id])).rowCount).toBe(0);
+    await expect(getMessages(stranger,id)).rejects.toMatchObject({status:403});
   });
   it("notifies host on joining; protects the chat until approval",async()=>{
     await registerDevice(host,`ExpoPushToken[host_${host.replaceAll("-","")}]`,"android");

@@ -32,6 +32,8 @@ export const createSessionSchema = z.object({
   category: z.enum(DRINK_CATEGORIES),
   neighbourhood: placeName,
   area: kenyaPoint.optional(),
+  bio: z.string().trim().max(240).optional(),
+  venue: z.object({name:z.string().trim().min(2).max(120),latitude:z.number().min(-5).max(5.5),longitude:z.number().min(33.5).max(42.5)}).strict().optional(),
   guestCapacity: z.number().int().min(1).max(15),
   startsAt: z.iso.datetime({ offset: true }),
   endsAt: z.iso.datetime({ offset: true }),
@@ -46,11 +48,11 @@ type DiscoverFilters=z.infer<typeof discoverSchema>&{viewer?:AreaPoint};
 
 type SessionRow = {
   id:string; host_user_id:string; host_name:string; host_has_photo:boolean; host_photo_updated_at:Date|null; title:string; category:string;
-  neighbourhood:string; guest_capacity:number; status:"open"|"paused"|"ended";
+  neighbourhood:string; bio:string; guest_capacity:number; status:"open"|"paused"|"ended";
   starts_at:Date; ends_at:Date; accepted_seats:string; distance_km?:number|null; host_verified:boolean;
 };
 const select = `SELECT s.id,s.host_user_id,u.display_name AS host_name,s.title,
-  s.category,s.neighbourhood,s.guest_capacity,s.status,s.starts_at,s.ends_at,
+  s.category,s.neighbourhood,s.bio,s.guest_capacity,s.status,s.starts_at,s.ends_at,
   (u.age_verified_at IS NOT NULL) AS host_verified,
   (u.avatar_file_key IS NOT NULL) AS host_has_photo,u.avatar_updated_at AS host_photo_updated_at,
   COALESCE((SELECT SUM(party_size) FROM join_requests r
@@ -60,7 +62,7 @@ const dto=(s:SessionRow,actorId:string)=>({
   isHost:s.host_user_id===actorId,
   id:s.id,hostId:s.host_user_id,hostName:s.host_name,
   hostHasPhoto:s.host_has_photo,hostPhotoVersion:s.host_photo_updated_at,title:s.title,
-  category:s.category,neighbourhood:s.neighbourhood,
+  category:s.category,neighbourhood:s.neighbourhood,bio:s.bio,
   guestCapacity:s.guest_capacity,seatsLeft:Math.max(0,s.guest_capacity-Number(s.accepted_seats)),
   status:s.status,startsAt:s.starts_at,endsAt:s.ends_at,hostVerified:s.host_verified,distanceLabel:distanceLabel(s.distance_km??null),
 });
@@ -99,16 +101,26 @@ export async function getSession(actorId:string,id:string) {
 
 export async function createSession(actorId:string,input:z.infer<typeof createSessionSchema>) {
   // A trusted identity provider and verified-adult DB check precede all protected routes.
-  const inserted=await pool.query<{id:string}>(`INSERT INTO sessions(
-      host_user_id,title,category,neighbourhood,guest_capacity,starts_at,ends_at,area_lat_cell,area_lon_cell)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-    [actorId,input.title,input.category,input.neighbourhood,input.guestCapacity,input.startsAt,input.endsAt,
-      input.area?cell(input.area.latitude):null,input.area?cell(input.area.longitude):null]);
-  return {id:inserted.rows[0]!.id};
+  const db=await pool.connect();
+  try{
+    await db.query("BEGIN");
+    // Mapped venues use a coarser public cell, not the precise venue pin.
+    const areaCell=(n:number)=>input.venue?Math.round(n*100)*5:cell(n);
+    const inserted=await db.query<{id:string}>(`INSERT INTO sessions(
+      host_user_id,title,category,neighbourhood,bio,guest_capacity,starts_at,ends_at,area_lat_cell,area_lon_cell)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+      [actorId,input.title,input.category,input.neighbourhood,input.bio??"",input.guestCapacity,input.startsAt,input.endsAt,
+        input.area?areaCell(input.area.latitude):null,input.area?areaCell(input.area.longitude):null]);
+    const id=inserted.rows[0]!.id;
+    if(input.venue)await db.query("INSERT INTO session_meetup_places(session_id,venue_name,latitude,longitude) VALUES($1,$2,$3,$4)",
+      [id,input.venue.name,input.venue.latitude,input.venue.longitude]);
+    await db.query("COMMIT");return {id};
+  }catch(error){await db.query("ROLLBACK");throw error;}finally{db.release();}
 }
 
 export async function purgeEndedMeetupAreas(){
   await pool.query("UPDATE sessions SET area_lat_cell=NULL,area_lon_cell=NULL WHERE (ends_at<=NOW() OR status='ended') AND area_lat_cell IS NOT NULL");
+  await pool.query("DELETE FROM session_meetup_places p USING sessions s WHERE p.session_id=s.id AND (s.ends_at<=NOW() OR s.status='ended')");
 }
 export async function myMeetups(actorId:string){
   const found=await pool.query<SessionRow>(`${select} WHERE s.host_user_id=$1 AND s.status IN ('open','paused') AND s.ends_at>NOW() ORDER BY s.starts_at LIMIT 50`,[actorId]);
@@ -124,6 +136,7 @@ export async function takeDownMeetup(actorId:string,id:string){
     if(row.host_user_id!==actorId)throw new ApiError(403,"Only the host can take down this meetup.");
     if(row.status!=="ended"){
       await db.query("UPDATE sessions SET status='ended',area_lat_cell=NULL,area_lon_cell=NULL WHERE id=$1",[id]);
+      await db.query("DELETE FROM session_meetup_places WHERE session_id=$1",[id]);
       const affected=await db.query<{applicant_user_id:string}>("UPDATE join_requests SET status='cancelled',decided_at=NOW() WHERE session_id=$1 AND status IN ('pending','accepted') RETURNING applicant_user_id",[id]);
       for(const member of new Set(affected.rows.map(r=>r.applicant_user_id))){
         await enqueueNotice(db,member,"session_cancelled","Meetup cancelled","The host has taken down a meetup you requested or joined.","/requests");
