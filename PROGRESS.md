@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner requested full repository audit. Baseline tree 5b2c707 contains 245 tracked files; both CI runs 48336311257/48336292876 passed. Review found OTP first-row race and cooldown reset, age upload first-row race, test DB safety gap, profile orphan on DB connect failure and invalid key caching; patched with synthetic OTP regressions. Further audit and CI/device QA pending; no production activity. Direct full checkout unavailable in assistant runtime.
+**Current milestone:** Owner requested full repository audit. Baseline tree 5b2c707 contains 245 tracked files; both CI runs 48336311257/48336292876 passed. Review found OTP first-row race and cooldown reset, age upload first-row race, test DB safety gap, profile orphan on DB connect failure and invalid key caching; patched with synthetic OTP regressions. Further audit and CI/device QA pending; no production activity. Direct full checkout unavailable in assistant runtime. Push worker now locks individual jobs/device bindings and rejects mismatched recipients, handles exhausted jobs, avoids overlapping polls and stale receipt device disable; added synthetic rebinding regression. Chat query rechecks membership and excludes ineligible notice recipients; API malformed UUID routing/error logs tightened. New CI pending.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -457,6 +457,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — audit pass: push isolation and API safety
+- Fixed cross-account queued push delivery after token rebind, stale leases/exhausted jobs, overlapping poll callbacks and late receipt disabling re-registered device. Added mocked provider regression, stricter chat read membership and notice recipients, UUID routing and coarse API error logging. At-least-once provider delivery still possible after ambiguous network outcome. CI/device QA pending.
 
 ### 2026-12-09 — audit pass: authentication, storage and test safety
 - Serialized OTP issuance on missing rows, preserved cooldown while removing consumed HMAC, rejected inactive accounts, added mocked concurrency/replay checks. Serialized initial identity uploads, fixed profile cleanup on connection failure and RSA cache validation. Globally gated Vitest to isolated DB. Baseline CI green; new checks pending. No production or member DB tests.

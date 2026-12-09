@@ -18,12 +18,12 @@ server.headersTimeout=15_000;
 // Local development only. Do not expose private ID images to a LAN or public network.
 server.listen(port,"127.0.0.1",()=>console.log(`Tokea API at http://127.0.0.1:${port}`));
 let worker:ReturnType<typeof setInterval>|null=null;
+let sendingPush=false,checkingReceipts=false;
 let receiptWorker:ReturnType<typeof setInterval>|null=null;
 if(process.env.ENABLE_PUSH_WORKER==="true"){
   if(!process.env.EXPO_ACCESS_TOKEN)throw Error("EXPO_ACCESS_TOKEN required for push worker.");
-  worker=setInterval(()=>void processPushBatch().catch(e=>console.error("Push worker error",e)),5000);
-  receiptWorker=setInterval(()=>void checkPushReceipts()
-    .catch(e=>console.error("Push receipt check failed",e)),120_000);
+  worker=setInterval(()=>{if(sendingPush)return;sendingPush=true;void processPushBatch().catch(()=>console.error("Push worker error")).finally(()=>{sendingPush=false;});},5000);
+  receiptWorker=setInterval(()=>{if(checkingReceipts)return;checkingReceipts=true;void checkPushReceipts().catch(()=>console.error("Push receipt check failed")).finally(()=>{checkingReceipts=false;});},120_000);
 }
 // The retention worker stays active when new uploads are disabled.
 // Old pending documents must still expire and be deleted after restart.

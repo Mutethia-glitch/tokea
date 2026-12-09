@@ -8,7 +8,7 @@ export function receiptResult(receipt:ExpoReceipt|undefined,submittedAtMs:number
       :{status:"unchecked" as const,error:null};
   }
   if(receipt.status==="ok")return {status:"accepted" as const,error:null};
-  return {status:"error" as const,error:String(receipt.details?.error??receipt.message??"Push provider error").slice(0,250)};
+  return {status:"error" as const,error:receipt.details?.error==="DeviceNotRegistered"?"DeviceNotRegistered":"Push provider error"};
 }
 /** Expo receipt OK confirms Apple/Google acceptance, not display on a phone. */
 export async function checkPushReceipts(){
@@ -34,7 +34,7 @@ export async function checkPushReceipts(){
       last_error=CASE WHEN $3::text IS NULL THEN last_error ELSE $3 END WHERE id=$1`,
       [row.id,parsed.status,parsed.error]);
     if(parsed.error==="DeviceNotRegistered")
-      await pool.query("UPDATE push_devices SET enabled=false,updated_at=NOW() WHERE id=$1",[row.device_id]);
+      await pool.query(`UPDATE push_devices p SET enabled=false,updated_at=NOW() FROM push_deliveries d JOIN notifications n ON n.id=d.notification_id WHERE d.id=$1 AND p.id=d.device_id AND p.user_id=n.recipient_user_id AND p.updated_at<=$2`,[row.id,row.updated_at]);
     checked++;
   }
   return checked;

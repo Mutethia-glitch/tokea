@@ -53,7 +53,10 @@ export async function getMessages(actorId:string,sessionId:string,before?:string
           WHERE r.session_id=s.id AND r.applicant_user_id=$2 AND r.status='accepted' AND a.is_active AND a.age_verified_at IS NOT NULL))
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE
           (b.blocker_user_id=$2 AND b.blocked_user_id=s.host_user_id) OR (b.blocker_user_id=s.host_user_id AND b.blocked_user_id=$2))
-      WHERE m.session_id=$1 AND ($3::uuid IS NULL OR (m.created_at,m.id)<(
+      WHERE m.session_id=$1 AND EXISTS(SELECT 1 FROM users actor WHERE actor.id=$2 AND actor.is_active AND actor.age_verified_at IS NOT NULL)
+        AND (s.host_user_id=$2 OR EXISTS(SELECT 1 FROM join_requests r WHERE r.session_id=s.id AND r.applicant_user_id=$2 AND r.status='accepted'))
+        AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id=$2 AND b.blocked_user_id=s.host_user_id) OR (b.blocker_user_id=s.host_user_id AND b.blocked_user_id=$2))
+        AND ($3::uuid IS NULL OR (m.created_at,m.id)<(
         SELECT cursor.created_at,cursor.id FROM session_messages cursor WHERE cursor.id=$3 AND cursor.session_id=$1))
       ORDER BY m.created_at DESC,m.id DESC LIMIT 50
     ) latest ORDER BY created_at ASC,id ASC`,[sessionId,actorId,before??null]);
@@ -74,6 +77,7 @@ export async function sendMessage(actorId:string,sessionId:string,text:string) {
         SELECT $2::uuid AS id UNION SELECT applicant_user_id AS id FROM join_requests
         WHERE session_id=$1 AND status='accepted'
       ) candidate
+      JOIN users u ON u.id=candidate.id AND u.is_active AND u.age_verified_at IS NOT NULL
       WHERE candidate.id<>$3::uuid AND NOT EXISTS(SELECT 1 FROM user_blocks b
         WHERE (b.blocker_user_id=$3 AND b.blocked_user_id=candidate.id)
            OR (b.blocker_user_id=candidate.id AND b.blocked_user_id=$3))`,

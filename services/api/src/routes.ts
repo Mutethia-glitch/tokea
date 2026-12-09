@@ -20,7 +20,7 @@ import { acceptAdminInvite, acceptSchema, invitationSchema, sendAdminInvite } fr
 
 const decisionSchema=z.object({decision:z.enum(["accepted","declined"])}).strict();
 const tokenSchema=z.object({token:z.string().min(1).max(255),platform:z.enum(["ios","android"])}).strict();
-const uuid="([0-9a-fA-F-]{36})";
+const uuid="([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})";
 const normalHeaders={"cache-control":"no-store","x-content-type-options":"nosniff"};
 function respond(res:ServerResponse,status:number,body:unknown){
   res.writeHead(status,{"content-type":"application/json; charset=utf-8",...normalHeaders});
@@ -243,7 +243,8 @@ export async function route(req:IncomingMessage,res:ServerResponse){
   }catch(error){
     if(error instanceof ApiError)return respond(res,error.status,{error:error.message});
     if(error instanceof z.ZodError)return respond(res,400,{error:"Invalid request fields."});
-    console.error("API request failed",error instanceof Error?error.message:"Unknown error");
+    // Error messages from providers/SQL may contain private values; log only a category.
+    console.error("API request failed",error instanceof Error?error.name:"Unknown error");
     return respond(res,500,{error:"Internal server error."});
   }
 }
