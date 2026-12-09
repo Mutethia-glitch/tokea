@@ -96,7 +96,7 @@ export default function ProfileScreen(){
     {!currentId?<Paper>
       <Text style={{color:colors.ink,fontSize:17,fontWeight:"800",marginBottom:8}}>Welcome to Tokea</Text>
       <Text style={{color:colors.muted,marginBottom:15}}>Sign in to keep your profile and requests in one place.</Text>
-      <Action label="Sign in with phone" onPress={()=>router.push("/sign-in")}/>
+      <Action compact label="Sign in with phone" onPress={()=>router.push("/sign-in")}/>
     </Paper>:<>
       <Paper>
         <View style={{flexDirection:"row",alignItems:"center",gap:space.lg,paddingVertical:space.xs,marginBottom:editing?space.lg:0}}>
@@ -121,9 +121,9 @@ export default function ProfileScreen(){
           <TextInput value={name} onChangeText={setName} maxLength={60} accessibilityLabel="Display name"
             placeholder="How should people call you?" placeholderTextColor={colors.subtle}
             style={fieldStyle}/>
-          <Action label="Save changes" disabled={busy||name.trim().length<2} onPress={()=>void saveName()}/>
-          <Action secondary label={busy?"Saving photo…":"Change profile photo"} disabled={busy} onPress={()=>void chooseAvatar()}/>
-          {avatar||profile?.hasPhoto?<Action secondary label="Remove photo" disabled={busy} onPress={()=>void removePhoto()}/>:null}
+          <Action compact label="Save changes" disabled={busy||name.trim().length<2} onPress={()=>void saveName()}/>
+          <Action compact secondary label={busy?"Saving photo…":"Change profile photo"} disabled={busy} onPress={()=>void chooseAvatar()}/>
+          {avatar||profile?.hasPhoto?<Action compact secondary label="Remove photo" disabled={busy} onPress={()=>void removePhoto()}/>:null}
           <Text style={{color:colors.subtle,fontSize:11,lineHeight:18}}>Your public profile photo is separate from private verification images.</Text>
         </View>:null}
         {notice?<View style={{marginTop:12}}><MessageBox text={notice}/></View>:null}
@@ -145,7 +145,7 @@ export default function ProfileScreen(){
             <Ionicons name="trash-outline" color={colors.danger} size={18}/><Text style={{fontSize:13,color:colors.danger,fontWeight:"700"}}>{takingDown===s.id?"Taking down…":"Take down meetup"}</Text>
           </Pressable>
         </View>)}
-        {approved?<View style={{marginTop:14}}><Action label="Host meetup" onPress={()=>router.push("/host")}/></View>:null}
+        {approved?<View style={{marginTop:14}}><Action compact label="Host meetup" onPress={()=>router.push("/host")}/></View>:null}
       </Paper>
 
       <SectionHeading title="Verification & safety" caption="Keep meetups safe for everyone"/>
@@ -175,8 +175,8 @@ export default function ProfileScreen(){
               "Your previous submission wasn't approved. You can try again with clearer photos.":
               "A quick manual check of your ID and selfie unlocks hosting and joining."}
         </Text>
-        <Action label={approved?"View verification status":
-          pending?"Check review progress":"Verify my age"} onPress={()=>router.push("/verification")}/>
+        <Action compact label={approved?"Verification status":
+          pending?"Review progress":"Verify my age"} onPress={()=>router.push("/verification")}/>
       </View>
 
       <SectionHeading title="Preferences" caption="Privacy and account settings"/>
@@ -204,7 +204,7 @@ export default function ProfileScreen(){
           {text:"Sign out",style:"destructive",onPress:()=>void signOut().then(()=>router.replace("/welcome"))},
         ])}
         style={{flexDirection:"row",alignItems:"center",justifyContent:"center",
-          minHeight:layout.controlHeight,gap:space.sm,borderRadius:layout.controlRadius,padding:space.md,backgroundColor:colors.card,borderWidth:1,
+          minHeight:layout.tapHeight,alignSelf:"center",maxWidth:"100%",minWidth:120,gap:space.sm,borderRadius:layout.controlRadius,paddingHorizontal:space.xl,paddingVertical:space.sm,backgroundColor:colors.card,borderWidth:1,
           borderColor:colors.border}}>
         <Ionicons name="log-out-outline" size={19} color={colors.danger}/>
         <Text style={{color:colors.danger,fontWeight:"800",fontSize:13}}>Sign out</Text>

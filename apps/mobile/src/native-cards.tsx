@@ -29,19 +29,20 @@ export function Pill({selected,children,onPress}:{selected:boolean;children:Reac
   </Pressable>;
 }
 
-export function Action({label,onPress,secondary=false,disabled=false}:{
-  label:string;onPress:()=>void;secondary?:boolean;disabled?:boolean;
+export function Action({label,onPress,secondary=false,disabled=false,compact=false}:{
+  label:string;onPress:()=>void;secondary?:boolean;disabled?:boolean;compact?:boolean;
 }){
   return <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
     accessibilityState={{disabled}}
     style={({pressed})=>({
       backgroundColor:secondary?colors.card:colors.brand,
       borderWidth:secondary?1:0,borderColor:colors.borderStrong,borderRadius:layout.controlRadius,
-      minHeight:layout.controlHeight,paddingHorizontal:space.lg,paddingVertical:space.md,alignItems:"center",justifyContent:"center",
+      minHeight:compact?layout.tapHeight:layout.controlHeight,paddingHorizontal:compact?space.xl:space.lg,paddingVertical:compact?space.sm:space.md,alignItems:"center",justifyContent:"center",
+      ...(compact?{alignSelf:"center" as const,maxWidth:"100%" as const,minWidth:120}:{}),
       opacity:disabled?.45:pressed?.85:1,
     })}>
     <Text style={{color:secondary?colors.ink:"#FFFFFF",fontWeight:"700",
-      fontSize:14,textAlign:"center",flexShrink:1,width:"100%",includeFontPadding:true}}>{label}</Text>
+      fontSize:14,textAlign:"center",flexShrink:1,width:compact?undefined:"100%",includeFontPadding:true}}>{label}</Text>
   </Pressable>;
 }
 

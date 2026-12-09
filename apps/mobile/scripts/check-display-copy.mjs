@@ -184,5 +184,8 @@ const customBanner=await readFile(new URL("../src/meetup-banner.ts",import.meta.
 assert.ok(host.includes("chooseMeetupBanner()")&&host.includes("bannerBase64:banner.base64")&&host.includes("Use default banner")&&host.includes("banner?.uri??getDrinkBanner(category)"));
 assert.ok(nativeCards.includes("useMeetupBanner(session,getDrinkBanner(session.category))")&&sessionDetails.includes("useMeetupBanner(session,session?getDrinkBanner(session.category)")&&sessionDetails.includes("isHost&&verified")&&sessionDetails.includes("updateMeetupBanner(session.id"));
 assert.ok(customBanner.includes("base64:true")&&customBanner.includes("exif:false")&&customBanner.includes("running<3")&&customBanner.includes("authGeneration()")&&customBanner.includes("fallback"));
-assert.ok(profile.includes('label="Host meetup"')&&nativeCards.includes('width:"100%",includeFontPadding:true'));
+assert.ok(profile.includes('label="Host meetup"')&&nativeCards.includes('width:compact?undefined:"100%",includeFontPadding:true'));
 console.log("Custom banners, authenticated fallback and Profile button source checks passed.");
+
+assert.ok(nativeCards.includes("compact=false")&&nativeCards.includes("minHeight:compact?layout.tapHeight:layout.controlHeight")&&nativeCards.includes('alignSelf:"center" as const,maxWidth:"100%" as const'),"Compact actions must retain a tappable minimum and fit available width");
+assert.ok(profile.includes('<Action compact label="Host meetup"')&&profile.includes('<Action compact label={approved?"Verification status"')&&profile.includes('alignSelf:"center",maxWidth:"100%",minWidth:120'),"Profile buttons should fit their content rather than stretch across cards");
