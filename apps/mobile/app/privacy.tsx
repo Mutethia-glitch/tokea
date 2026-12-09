@@ -2,7 +2,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router } from "expo-router";
 import { Eyebrow, Heading, Paper, Screen } from "@/ui";
-import { colors } from "@/theme";
+import { colors, layout, space } from "@/theme";
 export default function PrivacyScreen(){
   const paragraphs=[
     ["Phone sign-in","We'll use your Kenyan mobile number to send a one-time sign-in code through Africa's Talking. We don't store the code itself, only a secure short-lived check."],
@@ -17,7 +17,7 @@ export default function PrivacyScreen(){
     ["Your rights","You may request access, correction, deletion or information about how your data is handled in accordance with applicable Kenyan data-protection law. Contact and operational rights-request channels will be published before launch."],
     ["Current status","This is the policy for the planned native product, currently under local development; production identity collection has not been enabled. Legal and security review must be completed before real people are asked to upload identification."],
   ];
-  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:56}}>
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
       style={{height:45,width:45,borderRadius:14,backgroundColor:colors.card,
         borderWidth:1,borderColor:colors.border,alignItems:"center",justifyContent:"center",
@@ -26,8 +26,8 @@ export default function PrivacyScreen(){
     </Pressable>
     <Eyebrow>TRUST & SAFETY</Eyebrow>
     <Heading title="Your privacy matters" subtitle="How we handle your information · Draft policy, 19 November 2026"/>
-    <View style={{borderRadius:19,padding:19,backgroundColor:colors.brandPale,
-      flexDirection:"row",gap:12,marginBottom:20,borderColor:"#E8DDF9",borderWidth:1}}>
+    <View style={{borderRadius:layout.cardRadius,padding:layout.cardPadding,backgroundColor:colors.brandPale,
+      flexDirection:"row",gap:space.md,marginBottom:layout.cardGap,borderColor:"#E8DDF9",borderWidth:1}}>
       <Ionicons name="shield-checkmark-outline" color={colors.brand} size={24}/>
       <Text style={{color:colors.ink,fontSize:13,lineHeight:21,flex:1}}>
         Identity documents are private and reviewed only by authorized staff. Real ID collection is disabled during development.

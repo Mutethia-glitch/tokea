@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { getAccessToken } from "@/api";
 import { TokeaLogo, displaySerif } from "@/branding";
 import { Screen } from "@/ui";
-import { colors } from "@/theme";
+import { colors, layout, space } from "@/theme";
 
 /** Real phone/OTP onboarding. No fake production login or age bypass. */
 export default function WelcomeScreen(){
@@ -15,7 +15,7 @@ export default function WelcomeScreen(){
     return()=>{active=false;};
   },[]);
   return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-    contentContainerStyle={{flexGrow:1,paddingBottom:36}}>
+    contentContainerStyle={{flexGrow:1,paddingBottom:layout.scrollBottom}}>
     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",
       marginBottom:27}}>
       <TokeaLogo size={28}/>
@@ -54,20 +54,20 @@ export default function WelcomeScreen(){
     <Text style={{fontSize:14,lineHeight:23,color:colors.muted,marginBottom:22}}>
       Discover who's up for a casual drink nearby, ask to join, and meet somewhere public.
     </Text>
-    <View style={{flexDirection:"row",gap:12,marginBottom:24}}>
+    <View style={{flexDirection:"row",gap:space.sm,marginBottom:layout.sectionGap}}>
       {[
         {name:"compass-outline" as const,label:"Discover"},
         {name:"chatbubbles-outline" as const,label:"Connect"},
         {name:"people-outline" as const,label:"Meet"},
       ].map(item=><View key={item.label}
         style={{flex:1,alignItems:"center",gap:9,backgroundColor:colors.card,
-          borderRadius:18,borderWidth:1,borderColor:colors.border,paddingVertical:17}}>
+          borderRadius:layout.cardRadius,borderWidth:1,borderColor:colors.border,paddingVertical:space.lg,paddingHorizontal:space.sm}}>
         <Ionicons name={item.name} color={colors.brand} size={23}/>
         <Text style={{fontSize:11,fontWeight:"800",color:colors.ink}}>{item.label}</Text>
       </View>)}
     </View>
     <View style={{borderWidth:1,borderColor:colors.border,backgroundColor:colors.card,
-      borderRadius:18,padding:17,flexDirection:"row",alignItems:"center",gap:12,marginBottom:19}}>
+      borderRadius:layout.cardRadius,padding:layout.cardPadding,flexDirection:"row",alignItems:"center",gap:space.md,marginBottom:layout.cardGap}}>
       <View style={{height:37,width:37,borderRadius:12,backgroundColor:colors.brandSoft,
         justifyContent:"center",alignItems:"center"}}>
         <Ionicons name="shield-checkmark-outline" color={colors.brand} size={20}/>
@@ -76,8 +76,8 @@ export default function WelcomeScreen(){
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel="Get started"
       onPress={()=>router.push("/sign-in")}
-      style={({pressed})=>({backgroundColor:colors.brand,minHeight:58,borderRadius:17,
-        paddingHorizontal:21,flexDirection:"row",alignItems:"center",
+      style={({pressed})=>({backgroundColor:colors.brand,minHeight:56,borderRadius:layout.controlRadius,
+        paddingHorizontal:space.lg,paddingVertical:space.md,flexDirection:"row",alignItems:"center",
         justifyContent:"space-between",opacity:pressed?.86:1})}>
       <Text style={{fontSize:16,fontWeight:"800",color:"#FFFFFF"}}>Get started</Text>
       <Ionicons name="arrow-forward-circle" color="#FFFFFF" size={26}/>

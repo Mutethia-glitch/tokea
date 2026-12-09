@@ -131,3 +131,18 @@ assert.equal(meetingMapsUrl({name:"Java House",areaLabel:"Westlands"}),"https://
 assert.equal(meetingMapsUrl({name:"Old pin",latitude:-1.2,longitude:36.8}),"https://www.google.com/maps/search/?api=1&query=-1.2%2C36.8");
 assert.equal(new URL(meetingMapsUrl({name:"Cafe & Friends #1",areaLabel:"CBD"})).searchParams.get("query"),"Cafe & Friends #1, CBD, Kenya");
 console.log("Free named venue links and legacy pins verified.");
+
+// Shared spacing contracts, not device screenshots.
+const {space,layout,fieldStyle}=await import("../src/theme.ts");
+assert.equal(layout.contentPadding,space.lg);
+assert.equal(layout.cardPadding,space.lg);
+assert.ok(layout.tapHeight>=44&&layout.controlHeight>=48);
+assert.equal(fieldStyle.borderRadius,layout.controlRadius);
+assert.equal(fieldStyle.minHeight,layout.controlHeight);
+const sharedUI=await readFile(new URL("../src/ui.tsx",import.meta.url),"utf8");
+assert.ok(sharedUI.includes("padding:layout.cardPadding")&&sharedUI.includes("paddingHorizontal:layout.contentPadding"));
+assert.ok(nativeCards.includes('textAlign:"center",flexShrink:1')&&nativeCards.includes('flexWrap:"wrap",alignItems:"center",columnGap:space.lg'));
+assert.ok(host.includes("const inputStyle=fieldStyle")&&host.includes("gap:layout.chipGap"));
+assert.ok(!nativeCards.includes("marginRight:8"),"Chip groups own spacing");
+assert.ok(chat.includes("style={[fieldStyle")&&profile.includes("style={fieldStyle}"));
+console.log("Shared spacing, controls and card wrapping checks passed.");

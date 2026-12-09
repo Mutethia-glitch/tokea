@@ -4,7 +4,7 @@ import { Alert, View } from "react-native";
 import { getAccessToken } from "@/api";
 import { getVerificationStatus } from "@/verification";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { colors } from "@/theme";
+import { colors, space } from "@/theme";
 
 type IconName=React.ComponentProps<typeof Ionicons>["name"];
 const TabIcon=({name,active}:{name:IconName;active:boolean})=>
@@ -30,9 +30,9 @@ export default function TokeaTabs(){
     tabBarActiveTintColor:colors.brand,
     tabBarInactiveTintColor:colors.muted,
     tabBarStyle:{backgroundColor:colors.card,borderTopColor:colors.border,
-      borderTopWidth:1,height:73,paddingBottom:9,paddingTop:8},
-    tabBarLabelStyle:{fontSize:10,fontWeight:"700",marginTop:1,letterSpacing:.1},
-    tabBarItemStyle:{paddingTop:1},
+      borderTopWidth:1,minHeight:64,paddingTop:space.sm},
+    tabBarLabelStyle:{fontSize:11,fontWeight:"700",marginTop:space.xs,letterSpacing:.1},
+    tabBarItemStyle:{paddingHorizontal:space.xs},
     headerShown:false,
   }}>
     <Tabs.Screen name="index" options={{title:"Discover",tabBarIcon:({focused})=><TabIcon name={focused?"compass":"compass-outline"} active={focused}/>}}/>

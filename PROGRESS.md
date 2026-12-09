@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner requested more professional native spacing and padding. Shared 4/8/12/16/20/24/32 spacing scale, 16-point page/card padding, 20-point card radius, 52-point controls and 44-point chips added; Host/Discover/detail and shared card layouts aligned, card metadata wraps. Profile, Requests, Chats and Notifications spacing now aligned; onboarding/verification/privacy follow-up and CI/device QA pending. No API or migration changes for styling. Prior 0020/local validation and privacy gates remain open.
+**Current milestone:** Owner-requested native spacing polish committed across shared components, Host, Discover, detail, Profile, Requests, Chats, Notifications, verification, privacy, onboarding and tab bar. Shared spacing/control tokens and regression assertions; no API or migration change. Emulator and CI validation pending. Muratina replacement blocked: attachment received is previous host badge screenshot, not drink photograph. Prior 0020 local QA, scroll and production gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Standardize spacing, card padding, input and button sizes, chip gaps and metadata wrapping across native screens.
+- [ ] Verify CI and emulator on small screen/large text, keyboard and bottom navigation; receive correct Muratina photo before bundling replacement.
 
 - [x] Implement host-entered venue/area, free named Maps link after accepted guest, existing chat directions, and remove paid Places routes and UI. No Google configuration required.
 - [ ] Verify CI, apply 0019/0020 if not applied, restart API and reload Android, test named venue approval/sharing and optional approximate area. Confirm no provider billing or search dependence.
@@ -443,6 +446,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — complete native spacing pass
+- Aligned verification, privacy, welcome, login and bottom tabs with shared layout tokens. Added source-level spacing checks. Actual device visual and CI verification pending. No new dependencies, migrations or backend behavior changes.
 
 ### 2026-12-09 — profile and communication spacing
 - Aligned profile editor, meetup rows, preference cards, request segment tabs, chat rows and bubbles, message composer and notifications with shared spacing/field/control tokens. Preserved existing private place sharing and age checks. CI/device rendering pending. Owner requested a replacement Muratina photo, but received attachment is the previous host badge screenshot; no photo replacement made.

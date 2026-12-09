@@ -4,7 +4,7 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router } from "expo-router";
 import { Eyebrow, Screen } from "@/ui";
 import { Action, MessageBox } from "@/native-cards";
-import { colors } from "@/theme";
+import { colors, layout, space } from "@/theme";
 import { TokeaLogo } from "@/branding";
 import { completeLogin, normalizeKenyanPhone, requestLoginCode } from "@/phone-login";
 
@@ -35,7 +35,7 @@ export default function SignInScreen(){
   return <Screen><KeyboardAvoidingView style={{flex:1}}
     behavior={Platform.OS==="ios"?"padding":undefined}>
     <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-      contentContainerStyle={{paddingBottom:55,flexGrow:1}}>
+      contentContainerStyle={{paddingBottom:layout.scrollBottom,flexGrow:1}}>
       <View style={{flexDirection:"row",alignItems:"center",
         justifyContent:"space-between",marginBottom:39}}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
@@ -63,22 +63,22 @@ export default function SignInScreen(){
           "Enter the six-digit code we sent to your phone. It expires in five minutes."}
       </Text>
       {error?<MessageBox text={error}/>:null}
-      <View style={{backgroundColor:colors.card,borderRadius:23,borderWidth:1,
-        borderColor:colors.border,padding:20}}>
+      <View style={{backgroundColor:colors.card,borderRadius:layout.cardRadius,borderWidth:1,
+        borderColor:colors.border,padding:layout.cardPadding}}>
         {stage==="phone"?<>
           <Text style={{fontSize:13,fontWeight:"800",color:colors.ink,marginBottom:10}}>
             Mobile phone number
           </Text>
           <View style={{flexDirection:"row",alignItems:"center",gap:11,
-            borderWidth:1,borderColor:colors.borderStrong,borderRadius:14,
-            backgroundColor:colors.card,paddingHorizontal:14,marginBottom:20}}>
+            borderWidth:1,borderColor:colors.borderStrong,borderRadius:layout.controlRadius,
+            backgroundColor:colors.card,paddingHorizontal:space.lg,marginBottom:space.lg}}>
             <Text style={{fontWeight:"800",color:colors.brand,fontSize:15}}>+254</Text>
             <View style={{width:1,height:25,backgroundColor:colors.borderStrong}}/>
             <TextInput keyboardType="phone-pad" autoComplete="tel"
               accessibilityLabel="Kenyan mobile number"
               placeholder="0712 345 678" placeholderTextColor={colors.subtle}
               value={phone} onChangeText={setPhone} maxLength={20}
-              style={{minHeight:55,color:colors.ink,fontSize:17,flex:1}}/>
+              style={{minHeight:layout.controlHeight,color:colors.ink,fontSize:17,flex:1}}/>
           </View>
           <Action label={busy?"Sending code…":"Send verification code"}
             disabled={busy||phone.trim().length<10} onPress={()=>void request()}/>
@@ -91,8 +91,8 @@ export default function SignInScreen(){
             maxLength={6} keyboardType="number-pad" autoComplete="sms-otp"
             placeholder="000000" placeholderTextColor={colors.subtle}
             style={{minHeight:64,borderColor:colors.borderStrong,borderWidth:1,
-              borderRadius:14,backgroundColor:colors.card,color:colors.ink,
-              paddingHorizontal:20,fontSize:27,letterSpacing:9,marginBottom:18,
+              borderRadius:layout.controlRadius,backgroundColor:colors.card,color:colors.ink,
+              paddingHorizontal:space.lg,fontSize:27,letterSpacing:9,marginBottom:18,
               textAlign:"center"}}/>
           <Action label={busy?"Checking…":"Continue to Discover"}
             disabled={busy||!/^[0-9]{6}$/.test(code)} onPress={()=>void verify()}/>

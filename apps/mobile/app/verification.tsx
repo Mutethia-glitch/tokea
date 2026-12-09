@@ -5,7 +5,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Eyebrow, Heading, Paper, Screen } from "@/ui";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { Action, MessageBox } from "@/native-cards";
-import { colors } from "@/theme";
+import { colors, layout, space } from "@/theme";
 import { TokeaLogo } from "@/branding";
 import { getVerificationStatus, submitAgeReview, uploadIdentityPhoto, type VerificationStatus } from "@/verification";
 import { releasePickedIdentityPhoto } from "@/temporary-identity-photos";
@@ -87,7 +87,7 @@ export default function VerifyAgeScreen(){
   // Never ask people to photograph IDs while intake is disabled.
   const showForm=status?.canUpload===true&&!approved&&!pending;
   const unavailable=!loading&&!approved&&!pending&&status?.canUpload===false;
-  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:70}} showsVerticalScrollIndicator={false}>
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:layout.scrollBottom}} showsVerticalScrollIndicator={false}>
     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:21}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
         style={{height:44,width:44,borderRadius:14,backgroundColor:colors.card,
@@ -134,7 +134,7 @@ export default function VerifyAgeScreen(){
         <Action secondary label="Back to Discover" onPress={()=>router.replace("/(tabs)")}/>
       </View>
       <Pressable accessibilityRole="link" onPress={()=>router.push("/privacy")}
-        style={{minHeight:42,justifyContent:"center",alignItems:"center",marginTop:8}}>
+        style={{minHeight:layout.tapHeight,justifyContent:"center",alignItems:"center",marginTop:8}}>
         <Text style={{color:colors.brand,fontWeight:"700",fontSize:13}}>Read the privacy policy</Text>
       </Pressable>
     </Paper>:null}
@@ -143,7 +143,7 @@ export default function VerifyAgeScreen(){
         <Ionicons name="checkmark-done-circle-outline" color={colors.brand} size={24}/>
         <Text style={{fontSize:17,fontWeight:"800",color:colors.ink,flex:1}}>Photo checklist</Text>
       </View>
-      <View style={{gap:9}}>
+      <View style={{gap:space.sm}}>
         {AGE_TIPS.map(tip=><View key={tip} style={{flexDirection:"row",alignItems:"flex-start",gap:8}}>
           <View style={{height:7,width:7,borderRadius:4,backgroundColor:colors.brand,marginTop:8}}/>
           <Text style={{flex:1,color:colors.muted,lineHeight:23}}>{tip}</Text>
@@ -156,8 +156,8 @@ export default function VerifyAgeScreen(){
         <Text style={{fontSize:17,fontWeight:"800",color:colors.ink,flex:1}}>01 · Your photo ID</Text>
       </View>
       <Text style={{color:colors.muted,marginBottom:10}}>Include all corners and keep the date of birth readable.</Text>
-      {id?<Image source={{uri:id.uri}} style={{height:175,resizeMode:"contain",borderRadius:12,backgroundColor:colors.background,marginBottom:12}}/>:null}
-      <View style={{gap:9}}><Action label={id?"Retake ID photo":"Take ID photo"} secondary onPress={()=>void choose("id",true)}/>
+      {id?<Image source={{uri:id.uri}} style={{height:175,resizeMode:"contain",borderRadius:layout.controlRadius,backgroundColor:colors.background,marginBottom:space.md}}/>:null}
+      <View style={{gap:space.sm}}><Action label={id?"Retake ID photo":"Take ID photo"} secondary onPress={()=>void choose("id",true)}/>
         <Action label="Choose ID photo from gallery" secondary onPress={()=>void choose("id",false)}/></View>
     </Paper>
     <Paper>
@@ -166,8 +166,8 @@ export default function VerifyAgeScreen(){
         <Text style={{fontSize:17,fontWeight:"800",color:colors.ink,flex:1}}>02 · A clear selfie</Text>
       </View>
       <Text style={{color:colors.muted,marginBottom:10}}>A front-facing picture with your entire uncovered face visible.</Text>
-      {selfie?<Image source={{uri:selfie.uri}} style={{height:175,resizeMode:"contain",borderRadius:12,backgroundColor:colors.background,marginBottom:12}}/>:null}
-      <View style={{gap:9}}><Action label={selfie?"Retake selfie":"Take selfie"} secondary onPress={()=>void choose("selfie",true)}/>
+      {selfie?<Image source={{uri:selfie.uri}} style={{height:175,resizeMode:"contain",borderRadius:layout.controlRadius,backgroundColor:colors.background,marginBottom:space.md}}/>:null}
+      <View style={{gap:space.sm}}><Action label={selfie?"Retake selfie":"Take selfie"} secondary onPress={()=>void choose("selfie",true)}/>
         <Action label="Choose selfie from gallery" secondary onPress={()=>void choose("selfie",false)}/></View>
     </Paper>
     <Paper>
