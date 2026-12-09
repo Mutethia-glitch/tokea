@@ -11,8 +11,7 @@ export const NEIGHBOURHOODS=[
 ] as const;
 export type Neighbourhood=(typeof NEIGHBOURHOODS)[number];
 export type AreaPoint={latitude:number;longitude:number};
-export type VenuePin=AreaPoint&{name:string};
-export type MappedPlace=VenuePin&{areaLabel:string;matchLabel:string;attributions?:{provider:string;providerUri:string}[]};
+export type SharedMeetingPlace={name:string;areaLabel?:string;latitude?:number;longitude?:number};
 
 export type NativeSession={
   id:string;hostId:string;hostName:string;hostHasPhoto:boolean;hostPhotoVersion:string|null;isHost:boolean;title:string;category:Category;
@@ -25,7 +24,7 @@ export type NativeRequest={
   partySize:number;intro:string;status:"pending"|"accepted"|"declined"|"cancelled";createdAt:string;
 };
 export type NativeMessage={
-  id:string;sessionId:string;authorId:string;authorName:string;text:string;createdAt:string;location?:VenuePin;
+  id:string;sessionId:string;authorId:string;authorName:string;text:string;createdAt:string;location?:SharedMeetingPlace;
 };
 
 export function listSessions(category?:Category,viewer?:AreaPoint) {
@@ -39,7 +38,7 @@ export async function loadSession(id:string) {
 }
 export function publishSession(input:{
   title:string;category:Category;neighbourhood:string;
-  guestCapacity:number;startsAt:string;endsAt:string;area?:AreaPoint;bio?:string;venue?:VenuePin;
+  guestCapacity:number;startsAt:string;endsAt:string;area?:AreaPoint;bio?:string;venue?:SharedMeetingPlace;
 }) {return api<{id:string}>("/v1/sessions","POST",input);}
 export function listRequests() {
   return api<{incoming:NativeRequest[];sent:NativeRequest[]}>("/v1/requests");

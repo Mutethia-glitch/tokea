@@ -24,3 +24,16 @@ export function automaticNearbyArea(){
   if(!pending)pending=detect().finally(()=>{pending=null;});
   return pending;
 }
+
+// Optional, best-effort general area only. Never look up the private venue name.
+// No Places API/key and no new permission prompt; publish still works if unavailable.
+export async function approximateNamedArea(label:string):Promise<AreaPoint|undefined>{
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{
+    if(!(await Location.getForegroundPermissionsAsync()).granted)return undefined;
+    const result=await Promise.race([Location.geocodeAsync(label+", Kenya"),new Promise<never[]> (resolve=>{timer=setTimeout(()=>resolve([]),3500);})]);
+    const matches=result.filter(p=>p.latitude>=-5&&p.latitude<=5.5&&p.longitude>=33.5&&p.longitude<=42.5);
+    if(matches.length!==1)return undefined;
+    return {latitude:Math.round(matches[0]!.latitude*100)/100,longitude:Math.round(matches[0]!.longitude*100)/100};
+  }catch{return undefined;}finally{if(timer)clearTimeout(timer);}
+}

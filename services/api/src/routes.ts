@@ -9,7 +9,6 @@ import { getMyProfile,updateMyName,saveMyAvatar,readUserAvatar,removeMyAvatar } 
 import { requestCodeSchema,verifyCodeSchema,refreshSchema,
   requestPhoneCode,verifyPhoneCode,refreshPhoneSession,revokePhoneSession } from "./phone-auth.js";
 import { decideJoinRequest } from "./decisions.js";
-import { autocompletePlaces, resolvePlace, autocompleteInput, selectionInput } from "./google-places.js";
 import { getInbox, markInboxRead, markAllInboxRead } from "./inbox.js";
 import { registerDevice, unregisterDevice } from "./devices.js";
 import { createSession, createSessionSchema, discoverSchema, nearbySchema, discoverSessions, getSession, myMeetups, takeDownMeetup } from "./sessions.js";
@@ -204,8 +203,6 @@ export async function route(req:IncomingMessage,res:ServerResponse){
       return respond(res,200,await takeDownMeetup(user.id,sessionPath[1]!));
     // Hosting, joining, deciding and messaging remain server-side age gated.
     requireVerifiedAdult(user);
-    if(method==="POST"&&path==="/v1/places/autocomplete")return respond(res,200,await autocompletePlaces(user.id,autocompleteInput.parse(await parseBody(req))));
-    if(method==="POST"&&path==="/v1/places/select")return respond(res,200,await resolvePlace(user.id,selectionInput.parse(await parseBody(req))));
     if(method==="POST"&&path==="/v1/sessions"){
       const input=createSessionSchema.parse(await parseBody(req));
       return respond(res,201,await createSession(user.id,input));

@@ -6,7 +6,7 @@ import { uuidPattern } from "./sessions.js";
 import { enqueueNotice } from "./notice.js";
 
 export const messageSchema=z.object({text:z.string().trim().min(1).max(500)}).strict();
-type MessageRow={id:string;session_id:string;author_user_id:string;author_name:string;message_text:string;created_at:Date;venue_name?:string|null;latitude?:number|null;longitude?:number|null};
+type MessageRow={id:string;session_id:string;author_user_id:string;author_name:string;message_text:string;created_at:Date;venue_name?:string|null;venue_area?:string|null;latitude?:number|null;longitude?:number|null};
 
 async function canAccess(db:PoolClient,actorId:string,sessionId:string,write:boolean) {
   if(!uuidPattern.test(sessionId))throw new ApiError(400,"Invalid session ID.");
@@ -30,7 +30,7 @@ async function canAccess(db:PoolClient,actorId:string,sessionId:string,write:boo
 }
 const asDto=(m:MessageRow)=>({id:m.id,sessionId:m.session_id,authorId:m.author_user_id,
   authorName:m.author_name,text:m.message_text,createdAt:m.created_at,
-  ...(m.venue_name!=null&&m.latitude!=null&&m.longitude!=null?{location:{name:m.venue_name,latitude:m.latitude,longitude:m.longitude}}:{})});
+  ...(m.venue_name!=null?{location:m.latitude!=null&&m.longitude!=null?{name:m.venue_name,latitude:m.latitude,longitude:m.longitude}:{name:m.venue_name,areaLabel:m.venue_area??""}}:{})});
 
 export async function getMessages(actorId:string,sessionId:string) {
   const db=await pool.connect();
@@ -38,7 +38,7 @@ export async function getMessages(actorId:string,sessionId:string) {
     await canAccess(db,actorId,sessionId,false);
     const result=await db.query<MessageRow>(`SELECT * FROM (
       SELECT m.id,m.session_id,m.author_user_id,u.display_name AS author_name,
-        m.message_text,m.created_at,p.venue_name,p.latitude,p.longitude
+        m.message_text,m.created_at,p.venue_name,p.latitude,p.longitude,s.neighbourhood AS venue_area
       FROM session_messages m JOIN users u ON u.id=m.author_user_id
       JOIN sessions s ON s.id=m.session_id
       LEFT JOIN session_meetup_places p ON p.shared_message_id=m.id AND p.session_id=s.id
@@ -103,7 +103,7 @@ export async function shareMeetupLocation(actorId:string,sessionId:string){
     const host=await canAccess(db,actorId,sessionId,true);
     if(host!==actorId)throw new ApiError(403,"Only the host can send the meeting location.");
     const place=(await db.query<{shared_message_id:string|null}>("SELECT shared_message_id FROM session_meetup_places WHERE session_id=$1 FOR UPDATE",[sessionId])).rows[0];
-    if(!place)throw new ApiError(409,"No mapped meeting place is saved.");
+    if(!place)throw new ApiError(409,"No meeting place is saved.");
     if(place.shared_message_id){await db.query("COMMIT");return {sent:true};}
     const guests=await db.query<{id:string}>(`SELECT a.id FROM join_requests r JOIN users a ON a.id=r.applicant_user_id
       WHERE r.session_id=$1 AND r.status='accepted' AND a.is_active AND a.age_verified_at IS NOT NULL

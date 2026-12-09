@@ -33,7 +33,7 @@ export const createSessionSchema = z.object({
   neighbourhood: placeName,
   area: kenyaPoint.optional(),
   bio: z.string().trim().max(240).optional(),
-  venue: z.object({name:z.string().trim().min(2).max(120),latitude:z.number().min(-5).max(5.5),longitude:z.number().min(33.5).max(42.5)}).strict().optional(),
+  venue: z.object({name:z.string().trim().min(2).max(120),latitude:z.number().min(-5).max(5.5).optional(),longitude:z.number().min(33.5).max(42.5).optional()}).strict().refine(v=>(v.latitude===undefined)===(v.longitude===undefined),{message:"A venue pin requires both coordinates."}).optional(),
   guestCapacity: z.number().int().min(1).max(15),
   startsAt: z.iso.datetime({ offset: true }),
   endsAt: z.iso.datetime({ offset: true }),
@@ -113,7 +113,7 @@ export async function createSession(actorId:string,input:z.infer<typeof createSe
         input.area?areaCell(input.area.latitude):null,input.area?areaCell(input.area.longitude):null]);
     const id=inserted.rows[0]!.id;
     if(input.venue)await db.query("INSERT INTO session_meetup_places(session_id,venue_name,latitude,longitude) VALUES($1,$2,$3,$4)",
-      [id,input.venue.name,input.venue.latitude,input.venue.longitude]);
+      [id,input.venue.name,input.venue.latitude??null,input.venue.longitude??null]);
     await db.query("COMMIT");return {id};
   }catch(error){await db.query("ROLLBACK");throw error;}finally{db.release();}
 }

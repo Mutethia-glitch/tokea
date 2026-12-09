@@ -100,7 +100,7 @@ assert.equal(todayMeetupStart("16:59",fixed),null);
 assert.equal(todayMeetupStart("24:00",fixed),null);
 assert.equal(todayMeetupStart("00:01",new Date("2026-12-09T21:00:00Z"))?.toISOString(),"2026-12-09T21:01:00.000Z");
 assert.equal(durationLabel(90),"1 hr 30 min");
-assert.ok(host.includes("add-circle-outline")&&!host.includes('accessibilityLabel="Session date"'));
+assert.ok(host.includes('accessibilityLabel="Meeting place"')&&!host.includes('accessibilityLabel="Session date"'));
 assert.ok(discover.includes("automaticNearbyArea")&&!discover.includes("Use my location")&&nativeCards.includes("distanceLabel"));
 assert.ok(DRINK_PHOTOS.Muratina.startsWith("https://upload.wikimedia.org/")||DRINK_PHOTOS.Muratina.startsWith("data:image/jpeg;base64,"));
 assert.ok(profile.includes("My meetups")&&profile.includes("Take down meetup")&&profile.includes("approved?<VerifiedBadge"));
@@ -111,12 +111,12 @@ const tabOrder=["index","requests","host-action","chats","profile"].map(name=>ta
 assert.ok(tabOrder.every((n,i)=>n>=0&&(i===0||n>tabOrder[i-1])), "Host action belongs between Requests and Chats");
 assert.ok(tabs.includes('title:"Host"')&&tabs.includes('name="add"')&&tabs.includes('e.preventDefault()')&&tabs.includes('verification.verified?"/host":"/verification"'),"Center Host must be a gated plus action");
 assert.ok(!discover.includes("MAKE THE FIRST MOVE")&&!discover.includes("Host a drink")&&!discover.includes('onPress={host}'),"Discover must not contain the hosting banner");
-assert.ok(host.includes("getVerificationStatus()")&&host.includes('router.replace("/verification")')&&host.includes("if(!allowed||!venue"),"Direct hosting route must also fail closed before rendering");
+assert.ok(host.includes("getVerificationStatus()")&&host.includes('router.replace("/verification")')&&host.includes("if(!allowed||busy||venue.trim()"),"Direct hosting route must also fail closed before rendering");
 console.log("Five-tab navigation, Discover hosting banner removal and Host age gate checks passed.");
 
 const chat=await readFile(new URL("../app/chats/[id].tsx",import.meta.url),"utf8");
-assert.ok(chat.includes("canShare")&&chat.includes("Send location")&&chat.includes("item.location")&&chat.includes("waze.com"));
-assert.ok(host.includes("Meetup bio")&&host.includes("usePlaceSuggestions")&&!host.includes("Locate selected place"));
+assert.ok(chat.includes("canShare")&&chat.includes("Send location")&&chat.includes("item.location")&&chat.includes("meetingMapsUrl"));
+assert.ok(host.includes("Meetup bio")&&host.includes('accessibilityLabel="Meeting place"')&&!host.includes("Locate selected place"));
 assert.ok(nativeCards.includes("session.bio")&&nativeCards.includes('flex:1,flexDirection:"row",alignItems:"center",gap:4'));
 for(const path of ["(tabs)/index.tsx","(tabs)/profile.tsx","(tabs)/requests.tsx","(tabs)/chats.tsx","host.tsx","verification.tsx","privacy.tsx","session/[id].tsx","sign-in.tsx","welcome.tsx","notifications.tsx","chats/[id].tsx"]){
   const source=await readFile(new URL("../app/"+path,import.meta.url),"utf8");
@@ -125,7 +125,9 @@ for(const path of ["(tabs)/index.tsx","(tabs)/profile.tsx","(tabs)/requests.tsx"
 console.log("Private meeting pin, bio, nearby and app-wide scroll guard checks passed.");
 
 assert.ok(!/manualLat|manualLon|addMapPin|accessibilityLabel="(?:Latitude|Longitude)"|enter coordinates|copy its latitude/.test(host),"Host venue picker must never require manual coordinates");
-assert.ok(host.includes("usePlaceSuggestions(query")&&host.includes("choosePlace(p)")&&host.includes("Google Maps")&&!host.includes("Search in Maps")&&!host.includes("Check selected pin on Maps"),"Select Google suggestions in-app without external Maps search");
-const places=await readFile(new URL("../src/places.ts",import.meta.url),"utf8");
-assert.ok(places.includes("/v1/places/autocomplete")&&places.includes("/v1/places/select")&&places.includes("350")&&places.includes("generation.current"),"Debounced autocomplete and selection must use the backend and reject stale responses");
-assert.ok(!places.includes("GOOGLE_PLACES_API_KEY"),"Never embed the server key in mobile code");
+assert.ok(host.includes('accessibilityLabel="Meeting place"')&&host.includes('accessibilityLabel="Public neighbourhood"')&&!host.includes("usePlaceSuggestions")&&!host.includes("Search in Maps"),"Host enters venue and area without provider search");
+const {meetingMapsUrl}=await import("../src/meeting-maps.ts");
+assert.equal(meetingMapsUrl({name:"Java House",areaLabel:"Westlands"}),"https://www.google.com/maps/search/?api=1&query=Java%20House%2C%20Westlands%2C%20Kenya");
+assert.equal(meetingMapsUrl({name:"Old pin",latitude:-1.2,longitude:36.8}),"https://www.google.com/maps/search/?api=1&query=-1.2%2C36.8");
+assert.equal(new URL(meetingMapsUrl({name:"Cafe & Friends #1",areaLabel:"CBD"})).searchParams.get("query"),"Cafe & Friends #1, CBD, Kenya");
+console.log("Free named venue links and legacy pins verified.");

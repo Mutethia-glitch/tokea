@@ -7,7 +7,8 @@ import { MessageBox } from "@/native-cards";
 import { colors, layout } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { currentUserId } from "@/phone-login";
-import { loadChat, shareMeetupLocation, sendMessage, type NativeMessage, type VenuePin } from "@/sessions";
+import { meetingMapsUrl } from "@/meeting-maps";
+import { loadChat, shareMeetupLocation, sendMessage, type NativeMessage, type SharedMeetingPlace } from "@/sessions";
 
 export default function SessionChat(){
   const {id}=useLocalSearchParams<{id:string}>();
@@ -37,20 +38,12 @@ export default function SessionChat(){
     catch(e){setError(e instanceof Error?e.message:"Unable to send message.");}
     finally{setSending(false);}
   }
-  function openPin(pin:VenuePin){
-    const coords=pin.latitude+","+pin.longitude;
-    const maps="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(coords);
-    const open=(url:string)=>void Linking.openURL(url).catch(()=>Linking.openURL(maps).catch(()=>Alert.alert("Unable to open maps")));
-    Alert.alert("Open meeting location",pin.name,[
-      {text:"Google Maps",onPress:()=>open(maps)},
-      {text:Platform.OS==="ios"?"Apple Maps":"Choose map app",onPress:()=>open(Platform.OS==="ios"?"https://maps.apple.com/?ll="+coords:"geo:"+coords+"?q="+coords+"("+encodeURIComponent(pin.name)+")")},
-      {text:"Waze",onPress:()=>open("https://waze.com/ul?ll="+coords+"&navigate=yes")},
-      {text:"Cancel",style:"cancel"}
-    ]);
+  function openPin(place:SharedMeetingPlace){
+    void Linking.openURL(meetingMapsUrl(place)).catch(()=>Alert.alert("Unable to open Google Maps","Ask your host for directions in this chat."));
   }
   function confirmShare(){
     if(!id||!canShare||sending)return;
-    Alert.alert("Send location?","Share the saved public meeting pin with this meetup's approved group. People you approve later can also see the pin while the meetup is active.",[
+    Alert.alert("Send location?","Share the saved meeting place with this meetup's approved group. People you approve later can also see it while the meetup is active.",[
       {text:"Cancel",style:"cancel"},
       {text:"Send location",onPress:()=>void (async()=>{
         setSending(true);
@@ -106,7 +99,8 @@ export default function SessionChat(){
               style={{minWidth:175,gap:8,paddingVertical:7}}>
               <View style={{flexDirection:"row",gap:7,alignItems:"center"}}><Ionicons name="location" size={22} color={mine?"#FFFFFF":colors.brand}/><Text style={{fontWeight:"800",color:mine?"#FFFFFF":colors.ink}}>Meeting location</Text></View>
               <Text style={{color:mine?"#FFFFFF":colors.ink,fontSize:14}}>{item.location.name}</Text>
-              <Text style={{color:mine?"#E5D7FF":colors.brand,fontWeight:"700",fontSize:12}}>Open in Maps ›</Text>
+              {item.location.areaLabel?<Text style={{color:mine?"#E5D7FF":colors.muted,fontSize:12}}>{item.location.areaLabel}</Text>:null}
+              <Text style={{color:mine?"#E5D7FF":colors.brand,fontWeight:"700",fontSize:12}}>Open in Google Maps ›</Text>
             </Pressable>:<Text style={{color:mine?"#FFFFFF":colors.ink,marginTop:mine?0:6,
               fontSize:14,lineHeight:21}}>{displayCopy(item.text)}</Text>}
             <Text style={{fontSize:10,color:mine?"#E5D7FF":colors.subtle,marginTop:9,

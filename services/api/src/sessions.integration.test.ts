@@ -82,6 +82,21 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     expect((await pool.query("SELECT 1 FROM session_meetup_places WHERE session_id=$1",[id])).rowCount).toBe(0);
     await expect(getMessages(stranger,id)).rejects.toMatchObject({status:403});
   });
+  it("shares a host-entered venue name and area without provider coordinates",async()=>{
+    const start=new Date().toISOString();
+    const named=await createSession(host,createSessionSchema.parse({title:"Coffee with friends",category:"Coffee",neighbourhood:"Westlands",guestCapacity:2,startsAt:start,endsAt:new Date(Date.now()+3_600_000).toISOString(),venue:{name:"Synthetic Java House"}}));
+    expect(JSON.stringify(await getSession(other,named.id))).not.toContain("Synthetic Java House");
+    expect(await canShareMeetupLocation(host,named.id)).toBe(false);
+    const req=await requestToJoin(other,named.id,{partySize:1,intro:"Synthetic"});
+    await expect(getMessages(other,named.id)).rejects.toMatchObject({status:403});
+    await decideJoinRequest(host,named.id,req.requestId,"accepted");
+    expect(await getMessages(other,named.id)).toEqual([]);
+    await shareMeetupLocation(host,named.id);
+    expect((await getMessages(other,named.id))[0]?.location).toEqual({name:"Synthetic Java House",areaLabel:"Westlands"});
+    expect(createSessionSchema.safeParse({title:"Incomplete pin",category:"Coffee",neighbourhood:"Westlands",guestCapacity:2,startsAt:start,endsAt:new Date(Date.now()+3_600_000).toISOString(),venue:{name:"Synthetic venue",latitude:-1.2}}).success).toBe(false);
+    await takeDownMeetup(host,named.id);
+    expect((await pool.query("SELECT 1 FROM session_meetup_places WHERE session_id=$1",[named.id])).rowCount).toBe(0);
+  });
   it("notifies host on joining; protects the chat until approval",async()=>{
     await registerDevice(host,`ExpoPushToken[host_${host.replaceAll("-","")}]`,"android");
     const result=await requestToJoin(guest,sessionId,{partySize:1,intro:"I'd love to join."});
