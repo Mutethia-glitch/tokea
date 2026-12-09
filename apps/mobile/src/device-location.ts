@@ -26,7 +26,7 @@ export function automaticNearbyArea(){
 }
 export async function searchPublicPlaces(query:string):Promise<MappedPlace[]>{
   const permission=await Location.getForegroundPermissionsAsync();
-  if(!permission.granted)throw Error("Place search needs location permission on this device. Enable it in phone Settings or use a Maps pin.");
+  if(!permission.granted)throw Error("Place search needs location permission on this device. Enable it in your phone Settings, then search again.");
   const matches=await Location.geocodeAsync(query.trim()+", Kenya");
   const results:MappedPlace[]=[];
   for(const p of matches.filter(p=>p.latitude>=-5&&p.latitude<=5.5&&p.longitude>=33.5&&p.longitude<=42.5).slice(0,6)){

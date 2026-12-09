@@ -56,21 +56,12 @@ export default function HostScreen(){
     try{
       const found=await searchPublicPlaces(query);
       setMatches(found);
-      if(!found.length)setAreaMessage("No matching place. Include its town or neighbourhood, or choose a pin in Maps and enter coordinates below.");
+      if(!found.length)setAreaMessage("No matching place. Try the full venue name and neighbourhood, or search for a different public venue.");
     }catch(e){setAreaMessage(e instanceof Error?e.message:"Place search unavailable.");}
     finally{setLocating(false);}
   }
   function choosePlace(p:MappedPlace){
     setVenue(p);setNeighbourhood(p.areaLabel);setMatches([]);setAreaMessage("");
-  }
-  const [manualLat,setManualLat]=useState("");
-  const [manualLon,setManualLon]=useState("");
-  function addMapPin(){
-    const latitude=Number(manualLat),longitude=Number(manualLon);
-    if(!manualLat.trim()||!manualLon.trim()||!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude< -5||latitude>5.5||longitude<33.5||longitude>42.5||query.trim().length<2){
-      Alert.alert("Check pin","Enter the public venue name and latitude/longitude in Kenya.");return;
-    }
-    choosePlace({name:query.trim(),latitude,longitude,areaLabel:"",matchLabel:"Map pin"});
   }
   async function publish(){
     if(!allowed||!venue||neighbourhood.trim().length<2)return;
@@ -172,24 +163,18 @@ export default function HostScreen(){
       <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:6}}>Search for a public meeting place</Text>
       <Text style={{color:colors.muted,fontSize:12,lineHeight:18,marginBottom:13}}>Only the general area appears on your post. The exact public venue pin stays private until you send it to confirmed guests.</Text>
       <TextInput accessibilityLabel="Search public place" style={inputStyle} value={query} maxLength={120}
-        onChangeText={v=>{setQuery(v);setVenue(null);setMatches([]);}} placeholder="e.g. a café in Westlands" placeholderTextColor={colors.subtle}/>
+        editable={!locating} onChangeText={v=>{setQuery(v);setVenue(null);setNeighbourhood("");setMatches([]);setAreaMessage("");}} placeholder="e.g. a café in Westlands" placeholderTextColor={colors.subtle}/>
       <View style={{gap:8,marginVertical:10}}>
         <Action label={locating?"Searching…":"Search places"} disabled={locating||query.trim().length<2} onPress={()=>void searchPlaces()}/>
         {matches.map((p,i)=><Pressable key={i} accessibilityRole="button" onPress={()=>choosePlace(p)}
           style={{padding:14,borderWidth:1,borderColor:colors.border,borderRadius:14}}>
           <Text style={{fontWeight:"700",color:colors.ink}}>{p.matchLabel}</Text>
           <Text style={{color:colors.muted,fontSize:12,marginTop:4}}>{p.areaLabel||"Confirm general area"}</Text>
+          <Text style={{color:colors.brand,fontWeight:"800",fontSize:12,marginTop:8}}>Add place +</Text>
         </Pressable>)}
         {areaMessage?<Text style={{fontSize:12,color:colors.muted}}>{areaMessage}</Text>:null}
         <Action secondary label="Search in Maps" disabled={query.trim().length<2} onPress={()=>void Linking.openURL("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query+", Kenya")).catch(()=>Alert.alert("Maps unavailable"))}/>
-        {!venue?<View style={{gap:8}}>
-          <Text style={{fontSize:12,color:colors.muted}}>If a place is missing, copy its latitude and longitude from Maps.</Text>
-          <View style={{flexDirection:"row",gap:8}}>
-            <TextInput accessibilityLabel="Latitude" value={manualLat} onChangeText={setManualLat} placeholder="Latitude" style={[inputStyle,{flex:1}]} keyboardType="numbers-and-punctuation"/>
-            <TextInput accessibilityLabel="Longitude" value={manualLon} onChangeText={setManualLon} placeholder="Longitude" style={[inputStyle,{flex:1}]} keyboardType="numbers-and-punctuation"/>
-          </View>
-          <Action secondary label="Add place +" onPress={addMapPin}/>
-        </View>:null}
+        {!venue&&matches.length===0&&!locating?<Text style={{fontSize:12,color:colors.muted,lineHeight:18}}>Search by name in Tokea to select a venue. Maps can help you find its full name.</Text>:null}
         {venue?<View style={{gap:8,padding:14,borderRadius:14,backgroundColor:colors.brandPale}}>
           <Text style={{fontWeight:"800",color:colors.ink}}>{venue.name}</Text>
           <Action secondary label="Check selected pin on Maps" onPress={()=>void Linking.openURL("https://www.google.com/maps/search/?api=1&query="+venue.latitude+","+venue.longitude).catch(()=>Alert.alert("Maps unavailable"))}/>

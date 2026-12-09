@@ -123,3 +123,6 @@ for(const path of ["(tabs)/index.tsx","(tabs)/profile.tsx","(tabs)/requests.tsx"
   for(const match of source.matchAll(/<(?:ScrollView|FlatList)(?=\s|>)[^>]*>/g))assert.ok(match[0].includes("scrollsChildToFocus={false}"),path+" must not auto-scroll to focused child");
 }
 console.log("Private meeting pin, bio, nearby and app-wide scroll guard checks passed.");
+
+assert.ok(!/manualLat|manualLon|addMapPin|accessibilityLabel="(?:Latitude|Longitude)"|enter coordinates|copy its latitude/.test(host),"Host venue picker must never require manual coordinates");
+assert.ok(host.includes("searchPublicPlaces(query)")&&host.includes("choosePlace(p)")&&host.includes("Add place +"),"Choose a mapped venue directly from search results");
