@@ -106,3 +106,10 @@ assert.ok(DRINK_PHOTOS.Muratina.startsWith("https://thumb.wikimedia.org/"));
 assert.ok(profile.includes("My meetups")&&profile.includes("Take down meetup")&&profile.includes("approved?<VerifiedBadge"));
 assert.ok(nativeCards.includes("session.hostVerified===true")&&sessionDetails.includes("session.hostVerified===true"));
 console.log("Same-day hosting, custom places, nearby location, host management and verification badge checks passed.");
+
+const tabOrder=["index","requests","host-action","chats","profile"].map(name=>tabs.indexOf('name="'+name+'"'));
+assert.ok(tabOrder.every((n,i)=>n>=0&&(i===0||n>tabOrder[i-1])), "Host action belongs between Requests and Chats");
+assert.ok(tabs.includes('title:"Host"')&&tabs.includes('name="add"')&&tabs.includes('e.preventDefault()')&&tabs.includes('verification.verified?"/host":"/verification"'),"Center Host must be a gated plus action");
+assert.ok(!discover.includes("MAKE THE FIRST MOVE")&&!discover.includes("Host a drink")&&!discover.includes('onPress={host}'),"Discover must not contain the hosting banner");
+assert.ok(host.includes("getVerificationStatus()")&&host.includes('router.replace("/verification")')&&host.includes("if(!allowed)return"),"Direct hosting route must also fail closed before rendering");
+console.log("Five-tab navigation, Discover hosting banner removal and Host age gate checks passed.");

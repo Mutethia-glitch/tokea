@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { Alert, ImageBackground, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, ImageBackground, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { getVerificationStatus } from "@/verification";
+import { getAccessToken } from "@/api";
 import { Eyebrow, Heading, Paper, Screen } from "@/ui";
 import { colors } from "@/theme";
 import { getDrinkBanner } from "@/drink-photos";
@@ -15,6 +17,25 @@ const inputStyle={minHeight:51,borderWidth:1,borderColor:colors.borderStrong,bor
 const featuredDrinks:Category[]=["Coffee","Beer","Wine","Cocktails","Muratina","Tea"];
 
 export default function HostScreen(){
+  const [allowed,setAllowed]=useState(false);
+  const [gateError,setGateError]=useState(false);
+  const [gateRetry,setGateRetry]=useState(0);
+  useFocusEffect(useCallback(()=>{
+    let active=true;
+    setAllowed(false);setGateError(false);
+    void (async()=>{
+      try{
+        const token=await getAccessToken();
+        if(!active)return;
+        if(!token){router.replace("/welcome");return;}
+        const verification=await getVerificationStatus();
+        if(!active)return;
+        if(!verification.verified){router.replace("/verification");return;}
+        setAllowed(true);
+      }catch{if(active)setGateError(true);}
+    })();
+    return ()=>{active=false;};
+  },[gateRetry]));
   const [title,setTitle]=useState("");
   const [category,setCategory]=useState<Category>("Coffee");
   const [neighbourhood,setNeighbourhood]=useState<string>("Westlands");
@@ -50,6 +71,7 @@ export default function HostScreen(){
     finally{setLocating(false);}
   }
   async function publish(){
+    if(!allowed)return;
     const start=todayMeetupStart(time);
     if(!start){Alert.alert("Choose a time today","Choose the current or a later time today in Kenya (EAT).");return;}
     const end=new Date(start.getTime()+duration*60_000);
@@ -75,6 +97,14 @@ export default function HostScreen(){
     </View>
     <Text style={{fontSize:17,fontWeight:"800",letterSpacing:-.3,color:colors.ink}}>{text}</Text>
   </View>;
+  if(!allowed)return <Screen>
+    <View style={{gap:16,paddingTop:28}}>
+      {gateError?<><Text style={{color:colors.muted}}>Unable to check your age verification. Please try again.</Text>
+        <Action label="Try again" onPress={()=>setGateRetry(v=>v+1)}/></>:
+        <ActivityIndicator color={colors.brand}/>}
+      <Action secondary label="Back" onPress={()=>router.canGoBack()?router.back():router.replace("/(tabs)")}/>
+    </View>
+  </Screen>;
   return <Screen><ScrollView showsVerticalScrollIndicator={false}
     contentContainerStyle={{paddingBottom:65}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}

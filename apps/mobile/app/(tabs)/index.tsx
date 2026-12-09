@@ -55,7 +55,6 @@ export default function DiscoverScreen(){
   },[refresh]));
 
   if(signedIn!==true)return <Screen><ActivityIndicator color={colors.brand} style={{marginTop:32}}/></Screen>;
-  const host=()=>router.push(verification?.verified?"/host":"/verification");
 
   return <Screen>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:55}}>
@@ -83,31 +82,6 @@ export default function DiscoverScreen(){
       <Text style={{fontSize:14,color:colors.muted,lineHeight:22,marginBottom:23}}>
         Find good company and make plans to meet somewhere public.
       </Text>
-
-      <View style={{backgroundColor:colors.night,borderRadius:27,overflow:"hidden",
-        paddingHorizontal:25,paddingVertical:25,marginBottom:21,minHeight:180}}>
-        <View pointerEvents="none" style={{position:"absolute",right:-65,top:-76,
-          width:242,height:242,borderRadius:121,backgroundColor:colors.night2}}/>
-        <View pointerEvents="none" style={{position:"absolute",right:-15,bottom:-105,
-          width:190,height:190,borderRadius:95,borderWidth:35,borderColor:"rgba(255,255,255,.065)"}}/>
-        <View style={{flexDirection:"row",alignItems:"center",gap:7,marginBottom:10}}>
-          <Ionicons name="sparkles-outline" color="#CEB8FF" size={15}/>
-          <Text style={{fontSize:10,fontWeight:"800",letterSpacing:1.4,color:"#C7B3F8"}}>MAKE THE FIRST MOVE</Text>
-        </View>
-        <Text style={{color:"#FFFFFF",fontSize:23,fontWeight:"800",
-          letterSpacing:-.7,maxWidth:245,lineHeight:29}}>Good company starts here.</Text>
-        <Text style={{color:"#D6C9EC",fontSize:12,lineHeight:19,marginTop:9,maxWidth:245}}>
-          Pick a drink, choose a neighbourhood, bring people together.
-        </Text>
-        <Pressable accessibilityRole="button" onPress={host}
-          style={({pressed})=>({flexDirection:"row",alignItems:"center",
-            alignSelf:"flex-start",marginTop:20,gap:8,paddingHorizontal:17,
-            minHeight:43,borderRadius:14,backgroundColor:"#FFFFFF",opacity:pressed?.85:1})}>
-          <Ionicons name="add-circle-outline" color={colors.brand} size={19}/>
-          <Text style={{color:colors.ink,fontWeight:"800",fontSize:13}}>Host a drink</Text>
-          <Ionicons name="arrow-forward" color={colors.ink} size={15}/>
-        </Pressable>
-      </View>
 
       {verification&&!verification.verified?<Pressable
         accessibilityRole="button" onPress={()=>router.push("/(tabs)/profile")}
@@ -147,7 +121,7 @@ export default function DiscoverScreen(){
       {error?<MessageBox text={error}/>:null}
       {!busy&&!error&&sessions.length===0?<EmptyState
         title="It's quiet here — for now"
-        description="No drink meetups match this filter yet. Check another category or start your own when your age is verified."
+        description="No drink meetups match this filter yet. Try another drink category or check back later."
         icon="wine-outline"
         action="See all drinks"
         onPress={()=>setCategory(undefined)}/>:null}
