@@ -7,22 +7,22 @@ import { LOCAL_MURATINA } from "./muratina-local";
  * No random image assignment or database field: a category always has the
  * same photo, including after app restart or on another user's device.
  *
- * Most photos: Unsplash License (https://unsplash.com/license).
+ * Beer: Wikimedia Commons CC0; most other photos: Unsplash License (https://unsplash.com/license).
  * Muratina: owner-supplied local photograph; see source notes.
  * Sources and the reason for each selection: ../BANNER_PHOTO_SOURCES.md.
  * Remote image delivery needs connectivity; a category-colored background
  * remains visible if a photo cannot load.
  */
-const unsplash=(id:string)=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=960&q=82`;
+const unsplash=(id:string)=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=720&q=68`;
 
 export const DRINK_PHOTOS:Readonly<Record<Category,string>>={
-  Beer:unsplash("photo-1535958636474-b021ee887b13"),
+  Beer:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Tusker_Lager.jpg/960px-Tusker_Lager.jpg",
   // A proper group wine-tasting photo with multiple filled glasses.
   Wine:unsplash("photo-1690986535140-dc095e75b726"),
   Cocktails:unsplash("photo-1544145945-f90425340c7e"),
   Muratina:LOCAL_MURATINA??"",
-  Whiskey:unsplash("photo-1696182736807-5d21e38056ec"),
-  Vodka:unsplash("photo-1649344860373-fd507ac705eb"),
+  Whiskey:unsplash("photo-1759673953885-ed55f5d382de"),
+  Vodka:unsplash("photo-1550985543-f47f38aeee65"),
   Gin:unsplash("photo-1633119368937-9993a58cdaaa"),
   Rum:unsplash("photo-1771962525106-260fbe4930f4"),
   Tequila:unsplash("photo-1772651955828-0eca2fec737a"),

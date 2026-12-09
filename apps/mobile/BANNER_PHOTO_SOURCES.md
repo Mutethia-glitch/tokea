@@ -6,12 +6,12 @@ Most assets use the free [Unsplash License](https://unsplash.com/license) via st
 
 | Category | Visual subject | Photo/source |
 | --- | --- | --- |
-| Beer | Beer at a table | [Unsplash image](https://images.unsplash.com/photo-1535958636474-b021ee887b13) (existing approved selection) |
+| Beer | Tusker lager bottle and glass | [Floydcommatyke, Wikimedia Commons, CC0](https://commons.wikimedia.org/wiki/File:Tusker_Lager.jpg) |
 | Wine | **Several glasses at a group wine tasting** | [Julie Sd, Unsplash](https://unsplash.com/photos/a-group-of-wine-glasses-sitting-on-top-of-a-table-fDTv0BqaiFw) |
 | Cocktails | Prepared cocktail | [Unsplash image](https://images.unsplash.com/photo-1544145945-f90425340c7e) (existing) |
 | Muratina | Traditional Muratina in a calabash | Owner-supplied 447×447 photograph, embedded as metadata-stripped JPEG in `src/muratina-local.ts`. Publication rights must be confirmed before release. No Wikimedia fallback or unrelated credit. |
-| Whiskey | Whisky bottle and serving glass | [Nurlan Isazade, Unsplash](https://unsplash.com/photos/a-bottle-of-whisky-next-to-a-glass-on-a-table-8FhLEwsnloU) |
-| Vodka | Vodka bottle and multiple shot glasses | [Andrey Ilkevich, Unsplash](https://unsplash.com/photos/a-bottle-of-vodka-next-to-three-shot-glasses-Je_kzOFP7RU) |
+| Whiskey | Johnnie Walker Red Label bottle | [Noel Mas Martinez, Unsplash](https://unsplash.com/photos/johnnie-walker-red-label-scotch-whisky-bottle-Oz1vVS32k1U) |
+| Vodka | Smirnoff bottle and glass | [William Warby, Unsplash](https://unsplash.com/photos/smirnoff-vodka-bottle-besides-shot-glass-nkUtcTb7SOg) |
 | Gin | Two gin and tonic glasses with grapefruit | [Gaby Yerden, Unsplash](https://unsplash.com/photos/a-couple-of-glasses-filled-with-drinks-on-top-of-a-table-qwmdqJdbpiU) |
 | Rum | Rum and fruity cocktail | [Blake Wisz, Unsplash](https://unsplash.com/photos/a-bottle-of-rum-with-a-strawberry-cocktail-BpdiqOzfc74) |
 | Tequila | Tequila glass, bottle and lime wedges | [César Cabrera, Unsplash](https://unsplash.com/photos/a-bottle-of-tequila-with-a-glass-and-lime-wedges-K3iFrrkm6Q4) |
@@ -24,3 +24,5 @@ Most assets use the free [Unsplash License](https://unsplash.com/license) via st
 **Phase 1 rule:** all posts in a category share its stable banner. Phase 2 (explicit banner choice per post, possible `bannerKey`) is intentionally deferred. Do not claim distinct banner assets are packaged for offline use or that remote URLs were visually loaded in the owner's emulator until device QA.
 
 The supplied photo is committed and shared by all three banner surfaces. No external fetch is needed. Retain provenance and confirm publication rights before launch.
+
+2026-12-09 UX patch: refresh three banners with locally familiar brands (see https://www.eabl.com/our-business); no sponsorship implied. Unsplash delivery now requests 720px/q68; Discover warms at most four distinct banners from the fetched feed without awaiting downloads. Other categories retain their existing images. Remote delivery and cropping require physical-device QA; permission/trademark review and offline asset packaging remain pre-launch tasks. Custom host banners remain a separate patch.

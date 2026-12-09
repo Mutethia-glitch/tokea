@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { EmptyState, Eyebrow, Screen, SectionHeading } from "@/ui";
@@ -12,6 +12,14 @@ import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { syncPhoneNotificationPermissions } from "@/push";
 import { automaticNearbyArea } from "@/device-location";
 import { refreshAccessToken } from "@/phone-login";
+import { getDrinkBanner } from "@/drink-photos";
+
+// Start warming a small set of distinct public banners without blocking the UI.
+const warming=new Set<string>();
+function warmVisibleBanners(sessions:NativeSession[]){
+  const urls=[...new Set(sessions.map(s=>getDrinkBanner(s.category)))].filter(url=>url.startsWith("https://")).slice(0,4);
+  for(const url of urls){if(warming.has(url))continue;warming.add(url);void Image.prefetch(url).then(ok=>{if(!ok)warming.delete(url);}).catch(()=>warming.delete(url));}
+}
 
 export default function DiscoverScreen(){
   const [category,setCategory]=useState<Category|undefined>(undefined);
@@ -42,7 +50,7 @@ export default function DiscoverScreen(){
   const refresh=useCallback(async()=>{
     const request=++generation.current;
     setBusy(true);setError(null);
-    try{const next=(await listSessions(category,viewer)).sessions;if(request===generation.current)setSessions(next);}
+    try{const next=(await listSessions(category,viewer)).sessions;if(request===generation.current){warmVisibleBanners(next);setSessions(next);}}
     catch(e){if(request===generation.current)setError(e instanceof Error?e.message:"Unable to load sessions.");}
     finally{if(request===generation.current)setBusy(false);}
   },[category,viewer]);

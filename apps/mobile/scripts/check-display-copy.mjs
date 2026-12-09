@@ -154,7 +154,7 @@ assert.ok(!nativeCards.includes("marginRight:8"),"Chip groups own spacing");
 assert.ok(chat.includes("style={[fieldStyle")&&profile.includes("style={fieldStyle}"));
 console.log("Shared spacing, controls and card wrapping checks passed.");
 
-assert.ok(chat.includes('isHost&&locationStatus!=="closed"')&&chat.includes("Send current location")&&chat.includes("Choose on Google Maps")&&chat.includes("Meeting place to share"),"Host location action remains visible, including legacy posts and after share");
+assert.ok(chat.includes('isHost&&locationStatus!=="closed"')&&chat.includes("Send current location")&&!chat.includes("Choose on Google Maps")&&!chat.includes("Meeting place to share"),"Host location action remains visible, including legacy posts and after share");
 assert.ok(chat.includes("Open shared meeting location")&&chat.includes("Load earlier messages")&&chat.includes("maintainVisibleContentPosition"),"Shared place is independent of message pagination; older pages remain accessible");
 
 const {LOCAL_MURATINA_SOURCE}=await import("../src/muratina-local.ts");
@@ -167,3 +167,14 @@ assert.ok(chatsTab.includes("listConversations()")&&!chatsTab.includes("listRequ
 assert.ok(requestsTab.includes("r.canAccept")&&requestsTab.includes("r.chatAvailable")&&requestsTab.includes("RefreshControl"));
 assert.ok(chat.includes("composer.current?.focus()")&&chat.includes("showSoftInputOnFocus={true}")&&chat.includes("{chatOpen?<View"),"Focus active composer only, closed chat read-only");
 assert.ok(chat.indexOf('isHost&&locationStatus!=="closed"')<chat.indexOf("<FlatList"),"Location action stays above keyboard/composer");
+
+// UX polish: keep the welcome local-first and location sharing single-purpose.
+assert.ok(welcome.includes('accessibilityLabel="Get started"')&&welcome.includes('accessibilityLabel="I already have an account"')&&welcome.includes('router.push("/sign-in")')&&!welcome.includes("https://"));
+assert.ok(nativeCards.includes("hostHasPhoto")&&nativeCards.includes("hostPhotoVersion")&&nativeCards.includes("size={48}"));
+const avatarSource=await readFile(new URL("../src/person-avatar.tsx",import.meta.url),"utf8");
+assert.ok(avatarSource.includes("authenticatedFetch(")&&avatarSource.includes("authGeneration()")&&avatarSource.includes("response.arrayBuffer()")&&avatarSource.includes("jpegDataUri(bytes)"));
+assert.ok(!chat.includes("Send saved meeting place")&&!chat.includes("Send selected place")&&chat.includes("await currentMeetingPosition()")&&chat.includes("one-time position"));
+assert.ok(discover.includes("Image.prefetch(url)")&&discover.includes("warmVisibleBanners(next)")&&discover.includes(".slice(0,4)"));
+assert.ok(DRINK_PHOTOS.Beer.includes("Tusker_Lager.jpg")&&DRINK_PHOTOS.Whiskey.includes("photo-1759673953885-ed55f5d382de")&&DRINK_PHOTOS.Vodka.includes("photo-1550985543-f47f38aeee65"));
+assert.ok(DRINK_PHOTOS.Wine.includes("w=720&q=68"));
+console.log("Welcome, authenticated avatars, current-only location and bounded banner warming source checks passed.");

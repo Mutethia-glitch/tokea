@@ -73,7 +73,7 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
       {session.bio?.trim()?<Text numberOfLines={3} style={{fontSize:14,color:colors.muted,lineHeight:21,marginTop:space.sm}}>{displayCopy(session.bio)}</Text>:null}
       <View style={{flexDirection:"row",alignItems:"center",gap:space.md,marginTop:space.lg}}>
         <PersonAvatar userId={session.hostId} name={session.hostName} hasPhoto={session.hostHasPhoto}
-          photoVersion={session.hostPhotoVersion} size={36}/>
+          photoVersion={session.hostPhotoVersion} size={48}/>
         <View style={{flex:1,flexDirection:"row",alignItems:"center",gap:4}}>
           <Text style={{color:colors.muted,fontSize:12,flexShrink:1}} numberOfLines={1}>Hosted by <Text style={{fontWeight:"700",color:colors.text}}>{displayCopy(session.hostName)}</Text></Text>
           {session.hostVerified===true?<VerifiedBadge size={16}/>:null}

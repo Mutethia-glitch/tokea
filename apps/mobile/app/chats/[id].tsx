@@ -9,7 +9,7 @@ import { displayCopy } from "@/display-copy";
 import { authGeneration, currentUserId } from "@/phone-login";
 import { ApiRequestError } from "@/api";
 import { currentMeetingPosition } from "@/device-location";
-import { meetingMapsUrl, parseSelectedPlace } from "@/meeting-maps";
+import { meetingMapsUrl } from "@/meeting-maps";
 import { loadChat, shareMeetupLocation, sendMessage, type NativeMessage, type SharedMeetingPlace, type ChatLocationStatus, type ChatPage } from "@/sessions";
 
 export default function SessionChat(){
@@ -29,8 +29,6 @@ export default function SessionChat(){
   const [locationStatus,setLocationStatus]=useState<ChatLocationStatus>("guest");
   const [sharedPlace,setSharedPlace]=useState<SharedMeetingPlace|null>(null);
   const [sharedMessageId,setSharedMessageId]=useState<string|null>(null);
-  const [venueName,setVenueName]=useState("");
-  const [choosingPlace,setChoosingPlace]=useState(false);
   const [olderBefore,setOlderBefore]=useState<string|null>(null);
   const [loadingOlder,setLoadingOlder]=useState(false);
   const olderLoaded=useRef(false);
@@ -69,7 +67,7 @@ export default function SessionChat(){
     }finally{if(current===epoch.current&&sequence===refreshSequence.current)setBusy(false);}
   },[id,applyLocation,clearChat]);
   useFocusEffect(useCallback(()=>{
-    epoch.current++;focused.current=true;accountEpoch.current=authGeneration();mutation.current=false;setSending(false);setInput("");setError(null);setMyId(null);autoFocused.current=false;clearChat();setVenueName("");setChoosingPlace(false);setLoadingOlder(false);setBusy(true);const current=epoch.current;void currentUserId().then(value=>{if(current===epoch.current)setMyId(value);}).catch(()=>{});void refresh();
+    epoch.current++;focused.current=true;accountEpoch.current=authGeneration();mutation.current=false;setSending(false);setInput("");setError(null);setMyId(null);autoFocused.current=false;clearChat();setLoadingOlder(false);setBusy(true);const current=epoch.current;void currentUserId().then(value=>{if(current===epoch.current)setMyId(value);}).catch(()=>{});void refresh();
     const interval=setInterval(()=>void refresh(),10_000);
     return()=>{focused.current=false;epoch.current++;clearInterval(interval);Keyboard.dismiss();};
   },[refresh,clearChat]));
@@ -103,30 +101,24 @@ export default function SessionChat(){
   function openPin(place:SharedMeetingPlace){
     void Linking.openURL(meetingMapsUrl(place)).catch(()=>Alert.alert("Unable to open Google Maps","Ask your host for directions in this chat."));
   }
-  async function shareChoice(mode:"current"|"selected"|"saved"){
+  async function shareCurrentLocation(){
     if(!id||!isHost||!canShare||mutation.current||error)return;
-    const selected=mode==="selected"?parseSelectedPlace(venueName):undefined;
-    if(mode==="selected"&&!selected){Alert.alert("Choose a valid place","Paste a full Google Maps place link (not a short link), or type the venue and neighbourhood.");return;}
     const current=epoch.current;
     const valid=()=>current===epoch.current&&focused.current&&accountEpoch.current===authGeneration();
     mutation.current=true;refreshSequence.current++;setSending(true);
     try{
-      const place=mode==="current"?{name:"Current location",...await currentMeetingPosition()}:selected??undefined;
+      const place={name:"Current location",...await currentMeetingPosition()};
       if(!valid())return;
       await shareMeetupLocation(id,place);
-      if(valid()){setVenueName("");setChoosingPlace(false);}
     }catch(e){if(valid()){if(accessDenied(e))clearChat();Alert.alert("Unable to send location",e instanceof Error?e.message:"Try again.");}}
     finally{if(current===epoch.current){mutation.current=false;setSending(false);void refresh();}}
   }
   function confirmShare(){
     if(!id||!isHost||!canShare||mutation.current||error)return;
     Keyboard.dismiss();
-    setChoosingPlace(true);
-  }
-  function confirmCurrent(){
     const current=epoch.current;
-    Alert.alert("Share your current position?","Only approved guests can see this GPS pin until the meetup ends. This is a one-time position, not continuous tracking.",[
-      {text:"Cancel",style:"cancel"},{text:"Share position",onPress:()=>{if(current===epoch.current)void shareChoice("current");}}
+    Alert.alert("Share your current location?","Only approved guests can see this GPS pin until the meetup ends. This is a one-time position, not continuous tracking.",[
+      {text:"Cancel",style:"cancel"},{text:"Send location",onPress:()=>{if(current===epoch.current)void shareCurrentLocation();}}
     ]);
   }
   return <KeyboardAvoidingView style={{flex:1,backgroundColor:colors.background}}
@@ -162,18 +154,8 @@ export default function SessionChat(){
       {isHost&&locationStatus!=="closed"&&chatOpen?<View style={{gap:space.sm,marginBottom:space.sm}}>
       <Pressable accessibilityRole="button" disabled={sending||!!error||!canShare} onPress={confirmShare}
         style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius,opacity:sending||!!error||!canShare?.6:1}}>
-        <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>{sending?"Sharing…":"Send location"}</Text>
+        <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>{sending?"Sharing…":"Send current location"}</Text>
       </Pressable>
-      {choosingPlace?<View style={{gap:space.sm,padding:space.md,backgroundColor:colors.card,borderRadius:layout.controlRadius}}>
-        <Text style={{fontWeight:"800",color:colors.ink}}>Share location</Text>
-        <Pressable accessibilityRole="button" disabled={sending||!!error} onPress={confirmCurrent} style={{minHeight:layout.tapHeight,justifyContent:"center"}}><Text style={{color:colors.brand,fontWeight:"700"}}>Send current location</Text><Text style={{color:colors.muted,fontSize:12}}>One-time GPS pin</Text></Pressable>
-        <Pressable accessibilityRole="button" disabled={sending||!!error} onPress={()=>void Linking.openURL("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(venueName.trim()||"public meeting places in Kenya")).catch(()=>Alert.alert("Unable to open Google Maps"))} style={{minHeight:layout.tapHeight,justifyContent:"center"}}><Text style={{color:colors.brand,fontWeight:"700"}}>Choose on Google Maps</Text></Pressable>
-        <Text style={{color:colors.muted,fontSize:12}}>In Maps, select a place and copy its full link, then return here and paste it. You can also type its name and neighbourhood.</Text>
-        <TextInput accessibilityLabel="Meeting place to share" value={venueName} onChangeText={setVenueName} editable={!sending} maxLength={2000} placeholder="Full Maps link or Java House, Westlands" placeholderTextColor={colors.subtle} style={fieldStyle}/>
-        <Pressable accessibilityRole="button" disabled={sending||!!error||!venueName.trim()} onPress={()=>void shareChoice("selected")} style={{minHeight:layout.tapHeight,justifyContent:"center"}}><Text style={{color:colors.brand,fontWeight:"700"}}>Send selected place</Text></Pressable>
-        {locationStatus==="ready"?<Pressable accessibilityRole="button" disabled={sending||!!error} onPress={()=>void shareChoice("saved")} style={{minHeight:layout.tapHeight,justifyContent:"center"}}><Text style={{color:colors.brand,fontWeight:"700"}}>Send saved meeting place</Text></Pressable>:null}
-        <Pressable accessibilityRole="button" disabled={sending} onPress={()=>setChoosingPlace(false)}><Text style={{color:colors.muted,padding:space.sm}}>Cancel</Text></Pressable>
-      </View>:null}
       {!hasGuests?<Text style={{color:colors.muted,fontSize:12,textAlign:"center"}}>Only approved guests will see this location.</Text>:null}</View>:null}
       <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
         style={{flex:1}}
