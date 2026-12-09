@@ -25,7 +25,7 @@ export type NativeRequest={
   partySize:number;intro:string;status:"pending"|"accepted"|"declined"|"cancelled";createdAt:string;
 };
 export type NativeMessage={
-  id:string;sessionId:string;authorId:string;authorName:string;text:string;createdAt:string;
+  id:string;sessionId:string;authorId:string;authorName:string;text:string;createdAt:string;location?:VenuePin;
 };
 
 export function listSessions(category?:Category,viewer?:AreaPoint) {
@@ -54,9 +54,11 @@ export function decideRequest(sessionId:string,requestId:string,decision:"accept
 export function cancelRequest(requestId:string) {
   return api<{cancelled:boolean}>(`/v1/requests/${encodeURIComponent(requestId)}/cancel`,"PATCH");
 }
-export async function listMessages(sessionId:string) {
-  return (await api<{messages:NativeMessage[]}>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages`)).messages;
+export async function loadChat(sessionId:string) {
+  return api<{messages:NativeMessage[];canShareLocation?:boolean}>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages`);
 }
+export async function listMessages(sessionId:string) {return (await loadChat(sessionId)).messages;}
+export function shareMeetupLocation(sessionId:string){return api<{sent:boolean}>(`/v1/sessions/${encodeURIComponent(sessionId)}/share-location`,"POST");}
 export async function sendMessage(sessionId:string,text:string) {
   return (await api<{message:NativeMessage}>(`/v1/sessions/${encodeURIComponent(sessionId)}/messages`,"POST",{text})).message;
 }

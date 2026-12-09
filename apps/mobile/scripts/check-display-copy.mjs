@@ -101,7 +101,7 @@ assert.equal(todayMeetupStart("24:00",fixed),null);
 assert.equal(todayMeetupStart("00:01",new Date("2026-12-09T21:00:00Z"))?.toISOString(),"2026-12-09T21:01:00.000Z");
 assert.equal(durationLabel(90),"1 hr 30 min");
 assert.ok(host.includes("Add place +")&&!host.includes('accessibilityLabel="Session date"'));
-assert.ok(discover.includes("Use my location")&&nativeCards.includes("distanceLabel"));
+assert.ok(discover.includes("automaticNearbyArea")&&!discover.includes("Use my location")&&nativeCards.includes("distanceLabel"));
 assert.ok(DRINK_PHOTOS.Muratina.startsWith("https://thumb.wikimedia.org/"));
 assert.ok(profile.includes("My meetups")&&profile.includes("Take down meetup")&&profile.includes("approved?<VerifiedBadge"));
 assert.ok(nativeCards.includes("session.hostVerified===true")&&sessionDetails.includes("session.hostVerified===true"));
@@ -111,5 +111,15 @@ const tabOrder=["index","requests","host-action","chats","profile"].map(name=>ta
 assert.ok(tabOrder.every((n,i)=>n>=0&&(i===0||n>tabOrder[i-1])), "Host action belongs between Requests and Chats");
 assert.ok(tabs.includes('title:"Host"')&&tabs.includes('name="add"')&&tabs.includes('e.preventDefault()')&&tabs.includes('verification.verified?"/host":"/verification"'),"Center Host must be a gated plus action");
 assert.ok(!discover.includes("MAKE THE FIRST MOVE")&&!discover.includes("Host a drink")&&!discover.includes('onPress={host}'),"Discover must not contain the hosting banner");
-assert.ok(host.includes("getVerificationStatus()")&&host.includes('router.replace("/verification")')&&host.includes("if(!allowed)return"),"Direct hosting route must also fail closed before rendering");
+assert.ok(host.includes("getVerificationStatus()")&&host.includes('router.replace("/verification")')&&host.includes("if(!allowed||!venue"),"Direct hosting route must also fail closed before rendering");
 console.log("Five-tab navigation, Discover hosting banner removal and Host age gate checks passed.");
+
+const chat=await readFile(new URL("../app/chats/[id].tsx",import.meta.url),"utf8");
+assert.ok(chat.includes("canShare")&&chat.includes("Send location")&&chat.includes("item.location")&&chat.includes("waze.com"));
+assert.ok(host.includes("Meetup bio")&&host.includes("Search in Maps")&&!host.includes("Locate selected place"));
+assert.ok(nativeCards.includes("session.bio")&&nativeCards.includes('flex:1,flexDirection:"row",alignItems:"center",gap:4'));
+for(const path of ["(tabs)/index.tsx","(tabs)/profile.tsx","(tabs)/requests.tsx","(tabs)/chats.tsx","host.tsx","verification.tsx","privacy.tsx","session/[id].tsx","sign-in.tsx","welcome.tsx","notifications.tsx","chats/[id].tsx"]){
+  const source=await readFile(new URL("../app/"+path,import.meta.url),"utf8");
+  for(const match of source.matchAll(/<(?:ScrollView|FlatList)(?=\s|>)[^>]*>/g))assert.ok(match[0].includes("scrollsChildToFocus={false}"),path+" must not auto-scroll to focused child");
+}
+console.log("Private meeting pin, bio, nearby and app-wide scroll guard checks passed.");

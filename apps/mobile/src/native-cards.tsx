@@ -80,13 +80,14 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
     <View style={{padding:18}}>
       <Text style={{color:colors.ink,fontSize:17,lineHeight:24,fontWeight:"800",
         letterSpacing:-.25}} numberOfLines={2}>{displayCopy(session.title)}</Text>
+      {session.bio?.trim()?<Text numberOfLines={3} style={{fontSize:13,color:colors.muted,lineHeight:20,marginTop:8}}>{displayCopy(session.bio)}</Text>:null}
       <View style={{flexDirection:"row",alignItems:"center",gap:9,marginTop:14}}>
         <PersonAvatar userId={session.hostId} name={session.hostName} hasPhoto={session.hostHasPhoto}
           photoVersion={session.hostPhotoVersion} size={36}/>
-        <Text style={{color:colors.muted,fontSize:12,flex:1}} numberOfLines={1}>
-          Hosted by <Text style={{fontWeight:"700",color:colors.text}}>{displayCopy(session.hostName)}</Text>
-        </Text>
-        {session.hostVerified===true?<VerifiedBadge size={18}/>:null}
+        <View style={{flex:1,flexDirection:"row",alignItems:"center",gap:4}}>
+          <Text style={{color:colors.muted,fontSize:12,flexShrink:1}} numberOfLines={1}>Hosted by <Text style={{fontWeight:"700",color:colors.text}}>{displayCopy(session.hostName)}</Text></Text>
+          {session.hostVerified===true?<VerifiedBadge size={16}/>:null}
+        </View>
         <Ionicons name="arrow-forward-circle-outline" color={colors.brand} size={24}/>
       </View>
       <View style={{height:1,backgroundColor:colors.border,marginVertical:13}}/>

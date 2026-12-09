@@ -87,6 +87,7 @@ export default function SessionDetailsScreen(){
       <BannerCredit category={session.category}/>
       <Heading title={session.title}
         subtitle={displayCopy(session.category)+" · "+displayCopy(session.neighbourhood)}/>
+      {session.bio?.trim()?<Text style={{color:colors.muted,fontSize:14,lineHeight:22,marginBottom:18}}>{displayCopy(session.bio)}</Text>:null}
       <View style={{backgroundColor:colors.card,borderRadius:22,
         borderWidth:1,borderColor:colors.border,padding:21,marginBottom:20}}>
         <Text style={{color:colors.ink,fontSize:16,fontWeight:"800",marginBottom:18}}>

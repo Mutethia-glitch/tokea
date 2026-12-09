@@ -115,7 +115,7 @@ export default function RequestsScreen(){
             onPress={()=>void act(r,"cancelled")}/>
         </View>:null}
         {r.status==="accepted"?<View style={{marginTop:18}}>
-          <Action label="Open private chat" onPress={()=>router.push({
+          <Action label={tab==="incoming"?"Open chat · send location":"Open private chat"} onPress={()=>router.push({
             pathname:"/chats/[id]",params:{id:r.sessionId}})}/>
         </View>:null}
       </Paper>)}
