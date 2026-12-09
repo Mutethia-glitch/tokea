@@ -32,6 +32,9 @@
 
 ## Immediate next steps
 
+- [x] Harden native chat refresh versus sends, retain history during transient failures, fence stale mutation responses, expose retry, disable unavailable location actions, and add HTTP host-before-approval/reopen/idempotent-location regression assertions. No native dependencies or migrations changed.
+- [ ] CI and owner emulator validation pending; original device failure root cause not confirmed. Full repository audit remains open.
+
 - [x] Repair owned chat visibility, private location pre-share, request eligibility/expiry, chat keyboard and obsolete photo credit. Exact owner photo now committed. Correct previous FlatList header type error.
 - [ ] Verify CI, rebuild API and reload Metro; test existing hosted meetups and a separate approved test guest through requests/accept/decline/cancel, earlier history, shared location and keyboard. No live device QA yet.
 
@@ -1100,3 +1103,7 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 - Added the previously approved Requests, Chats, chat-thread and Profile screens as React routes.
 - Added this progress tracker and documented the demo-only boundary and next verification steps.
 - Pending: build/test verification after source integration; do not mark the React app fully validated yet.
+
+
+### 2026-12-09 — chat refresh and location action hardening
+- Native chat mutation/refresh fencing and transient failure handling; explicit retry and location capability feedback. HTTP regression covers host history and idempotent location before guest approval. CI pending; no deployment or device test.

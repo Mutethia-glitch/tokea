@@ -6,6 +6,8 @@ import { EmptyState, GateCard, Heading, Paper, Screen, SectionHeading } from "@/
 import { colors, layout, space } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { listConversations, type Conversation } from "@/sessions";
+import { ApiRequestError } from "@/api";
+import { authGeneration } from "@/phone-login";
 import { getVerificationStatus } from "@/verification";
 
 export default function ChatsScreen(){
@@ -15,7 +17,7 @@ export default function ChatsScreen(){
   const [needsVerification,setNeedsVerification]=useState(false);
   const sequence=useRef(0);
   const load=useCallback(async()=>{
-    const id=++sequence.current;
+    const id=++sequence.current,account=authGeneration();
     setBusy(true);
     try{
       const status=await getVerificationStatus();
@@ -24,10 +26,10 @@ export default function ChatsScreen(){
       if(!status.verified){setChats([]);setError(null);return;}
       const data=await listConversations();
       if(id===sequence.current){setChats(data.chats);setError(null);}
-    }catch(e){if(id===sequence.current){setChats([]);setError(e instanceof Error?e.message:"Unable to load chats.");}}
+    }catch(e){if(id===sequence.current){if(account!==authGeneration()||(e instanceof ApiRequestError&&[401,403,404].includes(e.status)))setChats([]);setError(e instanceof Error?e.message:"Unable to load chats.");}}
     finally{if(id===sequence.current)setBusy(false);}
   },[]);
-  useFocusEffect(useCallback(()=>{void load();const timer=setInterval(()=>void load(),10_000);return()=>{sequence.current++;clearInterval(timer);};},[load]));
+  useFocusEffect(useCallback(()=>{setChats([]);void load();const timer=setInterval(()=>void load(),10_000);return()=>{sequence.current++;clearInterval(timer);};},[load]));
   return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
     refreshControl={<RefreshControl refreshing={busy} onRefresh={()=>void load()} colors={[colors.brand]}/>} contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
     <Heading title="Conversations" subtitle="Real plans begin with good conversation."/>

@@ -21,6 +21,10 @@ export async function clearSessionToken() {
   await signOut();
 }
 
+export class ApiRequestError extends Error {
+  constructor(public readonly status:number,message:string){super(message);this.name="ApiRequestError";}
+}
+
 export async function authenticatedFetch(path:string,method="GET",body?:BodyInit,headers:Record<string,string>={}){
   const epoch=authGeneration(),base=localApiUrl();
   let accessToken=await getAccessToken();
@@ -36,7 +40,7 @@ export async function authenticatedFetch(path:string,method="GET",body?:BodyInit
   if(epoch!==authGeneration())throw Error("Account changed. Please try again.");
   if(!response.ok){
     const payload=await response.json().catch(()=>({})) as {error?:unknown};
-    throw Error(response.status===401?"Please sign in again.":typeof payload.error==="string"&&payload.error.length<180?payload.error:`Tokea request failed (${response.status})`);
+    throw new ApiRequestError(response.status,response.status===401?"Please sign in again.":typeof payload.error==="string"&&payload.error.length<180?payload.error:`Tokea request failed (${response.status})`);
   }
   return response;
 }

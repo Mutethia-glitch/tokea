@@ -181,7 +181,15 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect((await request("/v1/chats",applicantToken)).json.chats.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(false);
     expect((await request("/v1/chats",unverifiedToken)).status).toBe(403);
     expect((await request(`/v1/sessions/${sessionId}/messages`,hostToken)).json.locationStatus).toBe("missing");
+    const ownMessage=await request(`/v1/sessions/${sessionId}/messages`,hostToken,"POST",{text:"Host before approval"});
+    expect(ownMessage.status).toBe(201);
     expect((await request(`/v1/sessions/${sessionId}/share-location`,hostToken,"POST",{venueName:"Synthetic public café"})).status).toBe(200);
+    expect((await request(`/v1/sessions/${sessionId}/share-location`,hostToken,"POST",{})).status).toBe(200);
+    const reopened=await request(`/v1/sessions/${sessionId}/messages`,hostToken);
+    expect(reopened.json.messages.map((m:{text:string})=>m.text)).toEqual(["Host before approval","Meeting location shared"]);
+    expect(reopened.json.locationStatus).toBe("shared");
+    expect(reopened.json.isHost).toBe(true);
+    expect(reopened.json.sharedLocation.name).toBe("Synthetic public café");
     const guestView = await request(`/v1/sessions/${sessionId}`, applicantToken);
     expect(guestView.json.session.isHost).toBe(false);
     expect(guestView.json.session).not.toHaveProperty("latitude");
@@ -203,7 +211,9 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
       hostToken,"POST",{decision:"accepted"})).status).toBe(200);
     const acceptedChats=await request("/v1/chats",applicantToken);
     expect(acceptedChats.json.chats.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(true);
-    expect((await request(`/v1/sessions/${sessionId}/messages`,applicantToken)).json.sharedLocation.name).toBe("Synthetic public café");
+    const approvedHistory=await request(`/v1/sessions/${sessionId}/messages`,applicantToken);
+    expect(approvedHistory.json.sharedLocation.name).toBe("Synthetic public café");
+    expect(approvedHistory.json.messages.map((m:{text:string})=>m.text)).toContain("Host before approval");
     const applicantInbox = await request("/v1/notifications", applicantToken);
     expect((applicantInbox.json.notifications as {kind:string}[]).some(n=>n.kind==="request_accepted")).toBe(true);
     expect((await request(`/v1/sessions/${sessionId}/requests/${requestId}/decision`,

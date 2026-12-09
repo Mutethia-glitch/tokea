@@ -6,7 +6,8 @@ import { EmptyState } from "@/ui";
 import { MessageBox } from "@/native-cards";
 import { colors, layout, space, fieldStyle } from "@/theme";
 import { displayCopy } from "@/display-copy";
-import { currentUserId } from "@/phone-login";
+import { authGeneration, currentUserId } from "@/phone-login";
+import { ApiRequestError } from "@/api";
 import { meetingMapsUrl } from "@/meeting-maps";
 import { loadChat, shareMeetupLocation, sendMessage, type NativeMessage, type SharedMeetingPlace, type ChatLocationStatus, type ChatPage } from "@/sessions";
 
@@ -34,6 +35,9 @@ export default function SessionChat(){
   const epoch=useRef(0);
   const refreshSequence=useRef(0);
   const focused=useRef(false);
+  const mutation=useRef(false);
+  const accountEpoch=useRef(authGeneration());
+  const accessDenied=(e:unknown)=>e instanceof ApiRequestError&&[401,403,404].includes(e.status);
   const merge=(first:NativeMessage[],second:NativeMessage[])=>Array.from(new Map([...first,...second].map(m=>[m.id,m])).values()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
   const applyLocation=useCallback((data:ChatPage)=>{
     setCanShare(data.canShareLocation===true);setIsHost(data.isHost===true);setChatOpen(data.chatOpen===true);setHasGuests(data.hasGuests===true);
@@ -44,22 +48,26 @@ export default function SessionChat(){
     setLocationStatus("guest");setOlderBefore(null);olderLoaded.current=false;
   },[]);
   const refresh=useCallback(async()=>{
-    if(!id||!focused.current)return;
+    if(!id||!focused.current||mutation.current)return;
     const current=epoch.current,sequence=++refreshSequence.current;
     try{
       const data=await loadChat(id);
-      if(current!==epoch.current||sequence!==refreshSequence.current)return;
+      if(current!==epoch.current||sequence!==refreshSequence.current||accountEpoch.current!==authGeneration())return;
       // Refresh existing message IDs with their current server projection.
       // Older pages remain available; never keep an expired location payload.
       setMessages(old=>olderLoaded.current?merge(old.map(m=>({...m,location:undefined})),data.messages):data.messages);
       if(!olderLoaded.current)setOlderBefore(data.olderBefore??null);
       applyLocation(data);setError(null);
     }catch(e){
-      if(current===epoch.current&&sequence===refreshSequence.current){epoch.current++;setLoadingOlder(false);setBusy(false);clearChat();setError(e instanceof Error?e.message:"Unable to open this chat.");}
+      if(current===epoch.current&&sequence===refreshSequence.current){
+        if(accessDenied(e)||accountEpoch.current!==authGeneration()){epoch.current++;setLoadingOlder(false);clearChat();}
+        else {setCanShare(false);setSharedPlace(null);setSharedMessageId(null);}
+        setBusy(false);setError(e instanceof Error?e.message:"Unable to open this chat.");
+      }
     }finally{if(current===epoch.current&&sequence===refreshSequence.current)setBusy(false);}
   },[id,applyLocation,clearChat]);
   useFocusEffect(useCallback(()=>{
-    epoch.current++;focused.current=true;autoFocused.current=false;clearChat();setVenueName("");setLoadingOlder(false);setBusy(true);void currentUserId().then(setMyId);void refresh();
+    epoch.current++;focused.current=true;accountEpoch.current=authGeneration();mutation.current=false;setSending(false);setInput("");setError(null);setMyId(null);autoFocused.current=false;clearChat();setVenueName("");setLoadingOlder(false);setBusy(true);const current=epoch.current;void currentUserId().then(value=>{if(current===epoch.current)setMyId(value);}).catch(()=>{});void refresh();
     const interval=setInterval(()=>void refresh(),10_000);
     return()=>{focused.current=false;epoch.current++;clearInterval(interval);Keyboard.dismiss();};
   },[refresh,clearChat]));
@@ -80,31 +88,33 @@ export default function SessionChat(){
       setMessages(old=>merge(data.messages.map(m=>({...m,location:undefined})),old));
       setOlderBefore(data.olderBefore??null);
     }catch(e){
-      if(current===epoch.current){epoch.current++;setLoadingOlder(false);setBusy(false);clearChat();setError(e instanceof Error?e.message:"Unable to load earlier messages.");}
+      if(current===epoch.current){if(accessDenied(e)||accountEpoch.current!==authGeneration()){epoch.current++;clearChat();}else{setCanShare(false);setSharedPlace(null);setSharedMessageId(null);}setLoadingOlder(false);setBusy(false);setError(e instanceof Error?e.message:"Unable to load earlier messages.");}
     }finally{if(current===epoch.current)setLoadingOlder(false);}
   }
   async function submit(){
-    if(!id||!chatOpen||sending||!input.trim())return;
-    setSending(true);
-    try{const sent=await sendMessage(id,input.trim());setMessages(old=>merge(old,[sent]));setInput("");await refresh();}
-    catch(e){setError(e instanceof Error?e.message:"Unable to send message.");}
-    finally{setSending(false);}
+    if(!id||!chatOpen||mutation.current||!input.trim()||error)return;
+    const current=epoch.current;mutation.current=true;refreshSequence.current++;setSending(true);
+    try{const sent=await sendMessage(id,input.trim());if(current===epoch.current&&accountEpoch.current===authGeneration()){setMessages(old=>merge(old,[sent]));setInput("");}}
+    catch(e){if(current===epoch.current){if(accessDenied(e)||accountEpoch.current!==authGeneration())clearChat();setError(e instanceof Error?e.message:"Unable to send message.");}}
+    finally{if(current===epoch.current){mutation.current=false;setSending(false);void refresh();}}
   }
   function openPin(place:SharedMeetingPlace){
     void Linking.openURL(meetingMapsUrl(place)).catch(()=>Alert.alert("Unable to open Google Maps","Ask your host for directions in this chat."));
   }
   function confirmShare(){
-    if(!id||!isHost||!canShare||sending)return;
+    if(!id||!isHost||!canShare||mutation.current||error)return;
     const name=locationStatus==="missing"?venueName.trim():undefined;
     if(locationStatus==="missing"&&(!name||name.length<2)){Alert.alert("Enter meeting place","Enter the public venue name, such as Java House.");return;}
+    const current=epoch.current;
     Keyboard.dismiss();
     Alert.alert("Send location?",hasGuests?"Share the saved meeting place with the approved group. Later approved guests can also see it.":"Save the meeting location in your private chat now. Only guests you approve later can see it.",[
       {text:"Cancel",style:"cancel"},
       {text:"Send location",onPress:()=>void (async()=>{
-        setSending(true);
-        try{await shareMeetupLocation(id,name);setVenueName("");await refresh();}
-        catch(e){Alert.alert("Unable to send location",e instanceof Error?e.message:"Try again.");}
-        finally{setSending(false);}
+        if(current!==epoch.current||mutation.current||accountEpoch.current!==authGeneration())return;
+        mutation.current=true;refreshSequence.current++;setSending(true);
+        try{await shareMeetupLocation(id,name);if(current===epoch.current)setVenueName("");}
+        catch(e){if(current===epoch.current){if(accessDenied(e))clearChat();Alert.alert("Unable to send location",e instanceof Error?e.message:"Try again.");}}
+        finally{if(current===epoch.current){mutation.current=false;setSending(false);void refresh();}}
       })()}
     ]);
   }
@@ -133,15 +143,15 @@ export default function SessionChat(){
         </View>
       </View>
       {busy?<ActivityIndicator color={colors.brand} style={{marginTop:17}}/>:null}
-      {error?<View style={{marginTop:12}}><MessageBox text={error}/></View>:null}
+      {error?<View style={{marginTop:12}}><MessageBox text={error}/><Pressable accessibilityRole="button" onPress={()=>void refresh()}><Text style={{color:colors.brand,padding:space.md}}>Retry chat</Text></Pressable></View>:null}
       {sharedPlace?<Pressable accessibilityRole="button" accessibilityLabel="Open shared meeting location" onPress={()=>openPin(sharedPlace)}
         style={{marginTop:space.md,padding:space.md,borderRadius:layout.controlRadius,backgroundColor:colors.brandPale,flexDirection:"row",alignItems:"center",gap:space.sm}}>
         <Ionicons name="location" color={colors.brand} size={23}/><View style={{flex:1,gap:space.xs}}><Text style={{color:colors.ink,fontWeight:"800"}}>{sharedPlace.name}</Text><Text style={{color:colors.muted,fontSize:12}}>{sharedPlace.areaLabel?sharedPlace.areaLabel+" · ":""}Open in Google Maps</Text></View><Ionicons name="open-outline" color={colors.brand} size={18}/>
       </Pressable>:null}
       {isHost&&locationStatus!=="closed"&&chatOpen?<View style={{gap:space.sm,marginBottom:space.sm}}>
       {locationStatus==="missing"?<TextInput accessibilityLabel="Meeting place to share" value={venueName} onChangeText={setVenueName} editable={!sending} maxLength={120} placeholder="Enter meeting place, e.g. Java House" placeholderTextColor={colors.subtle} style={fieldStyle}/>:null}
-      <Pressable accessibilityRole="button" disabled={sending||(locationStatus==="missing"&&venueName.trim().length<2)} onPress={locationStatus==="shared"&&sharedPlace?()=>openPin(sharedPlace):confirmShare}
-        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius,opacity:sending?.6:1}}>
+      <Pressable accessibilityRole="button" disabled={sending||!!error||(!canShare&&!(locationStatus==="shared"&&sharedPlace))||(locationStatus==="missing"&&venueName.trim().length<2)} onPress={locationStatus==="shared"&&sharedPlace?()=>openPin(sharedPlace):confirmShare}
+        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius,opacity:sending||!!error||(!canShare&&!(locationStatus==="shared"&&sharedPlace))?.6:1}}>
         <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>{locationStatus==="shared"?"Location shared · Open Maps":"Send location"}</Text>
       </Pressable>{!hasGuests&&locationStatus!=="shared"?<Text style={{color:colors.muted,fontSize:12,textAlign:"center"}}>Only approved guests will see this location.</Text>:null}</View>:null}
       <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
