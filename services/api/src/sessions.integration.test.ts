@@ -4,7 +4,7 @@ import { pool } from "./db.js";
 import { createSession, createSessionSchema, discoverSessions, getSession, purgeEndedMeetupAreas, distanceLabel, validMeetupTime, takeDownMeetup, myMeetups } from "./sessions.js";
 import { cancelRequest, listRequests, requestToJoin } from "./requests.js";
 import { decideJoinRequest } from "./decisions.js";
-import { getMessages, sendMessage, canShareMeetupLocation, shareMeetupLocation, getChatLocationState } from "./messages.js";
+import { getMessages, sendMessage, canShareMeetupLocation, shareMeetupLocation, getChatLocationState, listConversations } from "./messages.js";
 import { getInbox } from "./inbox.js";
 import { registerDevice } from "./devices.js";
 
@@ -64,8 +64,9 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     const publicView=await getSession(stranger,id);
     expect(publicView.bio).toBe("Down to meet new friends");
     expect(JSON.stringify(publicView)).not.toMatch(/Synthetic public venue|1\.270123|36\.810456|latitude|longitude/);
-    expect(await canShareMeetupLocation(host,id)).toBe(false);
-    await expect(shareMeetupLocation(host,id)).rejects.toMatchObject({status:409});
+    expect(await canShareMeetupLocation(host,id)).toBe(true);
+    expect((await listConversations(host)).some(s=>s.sessionId===id&&s.isHost)).toBe(true);
+    expect((await listConversations(stranger)).some(s=>s.sessionId===id)).toBe(false);
     const req=await requestToJoin(stranger,id,{partySize:1,intro:"Synthetic"});
     await expect(getMessages(stranger,id)).rejects.toMatchObject({status:403});
     await decideJoinRequest(host,id,req.requestId,"accepted");
@@ -86,13 +87,19 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     const start=new Date().toISOString();
     const named=await createSession(host,createSessionSchema.parse({title:"Coffee with friends",category:"Coffee",neighbourhood:"Westlands",guestCapacity:2,startsAt:start,endsAt:new Date(Date.now()+3_600_000).toISOString(),venue:{name:"Synthetic Java House"}}));
     expect(JSON.stringify(await getSession(other,named.id))).not.toContain("Synthetic Java House");
-    expect(await canShareMeetupLocation(host,named.id)).toBe(false);
+    expect(await canShareMeetupLocation(host,named.id)).toBe(true);
+    await sendMessage(host,named.id,"Welcome to the group");
+    await shareMeetupLocation(host,named.id);
+    expect((await listConversations(host)).find(s=>s.sessionId===named.id)?.lastMessage).toBe("Meeting location shared");
     const req=await requestToJoin(other,named.id,{partySize:1,intro:"Synthetic"});
+    expect((await listRequests(host)).incoming.find(r=>r.id===req.requestId)?.canAccept).toBe(true);
+    expect((await listRequests(other)).sent.find(r=>r.id===req.requestId)?.chatAvailable).toBe(false);
+    expect((await listConversations(other)).some(s=>s.sessionId===named.id)).toBe(false);
     await expect(getMessages(other,named.id)).rejects.toMatchObject({status:403});
     await decideJoinRequest(host,named.id,req.requestId,"accepted");
-    expect(await getMessages(other,named.id)).toEqual([]);
-    expect((await getChatLocationState(host,named.id)).locationStatus).toBe("ready");
-    await sendMessage(host,named.id,"Welcome to the group");
+    expect((await listRequests(other)).sent.find(r=>r.id===req.requestId)?.chatAvailable).toBe(true);
+    expect((await getMessages(other,named.id)).map(m=>m.text)).toEqual(["Welcome to the group","Meeting location shared"]);
+    expect((await listConversations(other)).some(s=>s.sessionId===named.id&&!s.isHost)).toBe(true);
     await shareMeetupLocation(host,named.id);
     expect((await getChatLocationState(host,named.id)).locationStatus).toBe("shared");
     const late=await requestToJoin(guest,named.id,{partySize:1,intro:"Late arrival"});
@@ -143,6 +150,21 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     expect(inbox.some(n=>n.kind==="new_message"&&n.body==="You have a new message in Tokea.")).toBe(true);
     expect(inbox.every(n=>!n.body.includes("Meeting at"))).toBe(true);
     expect((await discoverSessions(guest,{})).find(s=>s.id===sessionId)?.seatsLeft).toBe(1);
+  });
+  it("declines requests, prevents accepting expired meetups, and keeps closed host history read-only",async()=>{
+    const start=new Date().toISOString(),end=new Date(Date.now()+3_600_000).toISOString();
+    const s=await createSession(host,{title:"Synthetic expiry",category:"Tea",neighbourhood:"Westlands",guestCapacity:2,startsAt:start,endsAt:end});
+    const declined=await requestToJoin(other,s.id,{partySize:1,intro:"Synthetic decline"});
+    await decideJoinRequest(host,s.id,declined.requestId,"declined");
+    expect((await listRequests(other)).sent.find(r=>r.id===declined.requestId)?.status).toBe("declined");
+    await expect(getMessages(other,s.id)).rejects.toMatchObject({status:403});
+    const pending=await requestToJoin(stranger,s.id,{partySize:1,intro:"Synthetic expiry"});
+    await sendMessage(host,s.id,"Host history");
+    await pool.query("UPDATE sessions SET starts_at=NOW()-INTERVAL '2 hours',ends_at=NOW()-INTERVAL '1 hour' WHERE id=$1",[s.id]);
+    expect((await listRequests(host)).incoming.find(r=>r.id===pending.requestId)?.canAccept).toBe(false);
+    await expect(decideJoinRequest(host,s.id,pending.requestId,"accepted")).rejects.toMatchObject({status:409});
+    expect((await listConversations(host)).find(r=>r.sessionId===s.id)?.chatOpen).toBe(false);
+    await expect(sendMessage(host,s.id,"Closed")).rejects.toMatchObject({status:409});
   });
   it("cancels pending requests and respects blocks",async()=>{
     const request=await requestToJoin(other,sessionId,{partySize:1,intro:"Joining too"});

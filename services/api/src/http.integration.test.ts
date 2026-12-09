@@ -175,6 +175,13 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect((discovered.json.sessions as {id:string}[]).some(s => s.id === sessionId)).toBe(true);
     const hostView = await request(`/v1/sessions/${sessionId}`, hostToken);
     expect(hostView.json.session.isHost).toBe(true);
+    const hostChats=await request("/v1/chats",hostToken);
+    expect(hostChats.status).toBe(200);
+    expect(hostChats.json.chats.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(true);
+    expect((await request("/v1/chats",applicantToken)).json.chats.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(false);
+    expect((await request("/v1/chats",unverifiedToken)).status).toBe(403);
+    expect((await request(`/v1/sessions/${sessionId}/messages`,hostToken)).json.locationStatus).toBe("missing");
+    expect((await request(`/v1/sessions/${sessionId}/share-location`,hostToken,"POST",{venueName:"Synthetic public café"})).status).toBe(200);
     const guestView = await request(`/v1/sessions/${sessionId}`, applicantToken);
     expect(guestView.json.session.isHost).toBe(false);
     expect(guestView.json.session).not.toHaveProperty("latitude");
@@ -194,6 +201,9 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
       applicantToken,"POST",{decision:"accepted"})).status).toBe(403);
     expect((await request(`/v1/sessions/${sessionId}/requests/${requestId}/decision`,
       hostToken,"POST",{decision:"accepted"})).status).toBe(200);
+    const acceptedChats=await request("/v1/chats",applicantToken);
+    expect(acceptedChats.json.chats.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(true);
+    expect((await request(`/v1/sessions/${sessionId}/messages`,applicantToken)).json.sharedLocation.name).toBe("Synthetic public café");
     const applicantInbox = await request("/v1/notifications", applicantToken);
     expect((applicantInbox.json.notifications as {kind:string}[]).some(n=>n.kind==="request_accepted")).toBe(true);
     expect((await request(`/v1/sessions/${sessionId}/requests/${requestId}/decision`,

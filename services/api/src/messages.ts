@@ -11,12 +11,16 @@ type MessageRow={id:string;session_id:string;author_user_id:string;author_name:s
 
 async function canAccess(db:PoolClient,actorId:string,sessionId:string,write:boolean) {
   if(!uuidPattern.test(sessionId))throw new ApiError(400,"Invalid session ID.");
+  const account=await db.query("SELECT 1 FROM users WHERE id=$1 AND is_active AND age_verified_at IS NOT NULL",[actorId]);
+  if(!account.rowCount)throw new ApiError(403,"Age verification required before chatting.");
   const info=await db.query<{host_user_id:string;status:string;ends_at:Date}>(
     `SELECT host_user_id,status,ends_at FROM sessions WHERE id=$1${write?" FOR UPDATE":""}`,[sessionId]);
   const session=info.rows[0];
   if(!session)throw new ApiError(404,"Session not found.");
   if(write&&(session.status!=="open"||session.ends_at.getTime()<=Date.now()))
     throw new ApiError(409,"Chat is closed for this session.");
+  if(session.host_user_id!==actorId&&!(await db.query("SELECT 1 FROM users WHERE id=$1 AND is_active AND age_verified_at IS NOT NULL",[session.host_user_id])).rowCount)
+    throw new ApiError(403,"This chat is unavailable.");
   const block=await db.query<{blocked:boolean}>(`SELECT EXISTS(
     SELECT 1 FROM user_blocks WHERE
       (blocker_user_id=$1 AND blocked_user_id=$2) OR
@@ -113,8 +117,8 @@ export async function getChatLocationState(actorId:string,sessionId:string){
       name:row.venue_name,areaLabel:row.neighbourhood,
       ...(row.latitude!==null&&row.longitude!==null?{latitude:row.latitude,longitude:row.longitude}:{})
     }:null;
-    const locationStatus=!isHost?"guest":!row.active?"closed":sharedLocation?"shared":!row.has_guests?"waiting":row.venue_name?"ready":"missing";
-    return {isHost,locationStatus,sharedLocation,sharedMessageId:sharedLocation?row.shared_message_id:null,canShareLocation:locationStatus==="ready"||locationStatus==="missing"};
+    const locationStatus=!isHost?"guest":!row.active?"closed":sharedLocation?"shared":row.venue_name?"ready":"missing";
+    return {isHost,locationStatus,chatOpen:row.active,hasGuests:row.has_guests,sharedLocation,sharedMessageId:sharedLocation?row.shared_message_id:null,canShareLocation:locationStatus==="ready"||locationStatus==="missing"};
   }finally{db.release();}
 }
 
@@ -133,7 +137,8 @@ export async function shareMeetupLocation(actorId:string,sessionId:string,venueN
     const guests=await db.query<{id:string}>(`SELECT a.id FROM join_requests r JOIN users a ON a.id=r.applicant_user_id
       WHERE r.session_id=$1 AND r.status='accepted' AND a.is_active AND a.age_verified_at IS NOT NULL
       AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id=$2 AND b.blocked_user_id=a.id) OR (b.blocker_user_id=a.id AND b.blocked_user_id=$2))`,[sessionId,actorId]);
-    if(!guests.rowCount)throw new ApiError(409,"Accept a guest before sharing the meeting location.");
+    // Hosts may prepare a location in their private chat before guests join.
+    // Pending requests never receive the location or notification.
     if(!place){
       const name=z.string().trim().min(2).max(120).safeParse(venueName);
       if(!name.success)throw new ApiError(409,"Enter the public meeting place first.");
@@ -145,4 +150,21 @@ export async function shareMeetupLocation(actorId:string,sessionId:string,venueN
     for(const guest of guests.rows)await enqueueNotice(db,guest.id,"new_message","New meetup message","Your host has shared a meeting location in Tokea.",`/chats/${sessionId}`);
     await db.query("COMMIT");return {sent:true};
   }catch(error){await db.query("ROLLBACK");throw error;}finally{db.release();}
+}
+
+export async function listConversations(actorId:string){
+  const result=await pool.query<{id:string;title:string;category:string;neighbourhood:string;is_host:boolean;chat_open:boolean;last_activity:Date;last_text:string|null}>(`SELECT s.id,s.title,s.category,s.neighbourhood,
+    s.host_user_id=$1 AS is_host,(s.status='open' AND s.ends_at>NOW()) AS chat_open,
+    COALESCE(last.created_at,s.created_at) AS last_activity,last.message_text AS last_text
+    FROM sessions s JOIN users h ON h.id=s.host_user_id
+    LEFT JOIN LATERAL (SELECT m.created_at,m.message_text FROM session_messages m WHERE m.session_id=s.id
+      ORDER BY m.created_at DESC,m.id DESC LIMIT 1) last ON true
+    WHERE EXISTS(SELECT 1 FROM users a WHERE a.id=$1 AND a.is_active AND a.age_verified_at IS NOT NULL)
+      AND h.is_active AND h.age_verified_at IS NOT NULL
+      AND (s.host_user_id=$1 OR EXISTS(SELECT 1 FROM join_requests r WHERE r.session_id=s.id AND r.applicant_user_id=$1 AND r.status='accepted'))
+      AND ((s.status='open' AND s.ends_at>NOW()) OR last.created_at IS NOT NULL)
+      AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id=$1 AND b.blocked_user_id=s.host_user_id) OR (b.blocker_user_id=s.host_user_id AND b.blocked_user_id=$1))
+    ORDER BY chat_open DESC,last_activity DESC,s.id LIMIT 100`,[actorId]);
+  return result.rows.map(r=>({sessionId:r.id,title:r.title,category:r.category,neighbourhood:r.neighbourhood,
+    isHost:r.is_host,chatOpen:r.chat_open,lastActivity:r.last_activity,lastMessage:r.last_text}));
 }

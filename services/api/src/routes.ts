@@ -13,7 +13,7 @@ import { getInbox, markInboxRead, markAllInboxRead } from "./inbox.js";
 import { registerDevice, unregisterDevice } from "./devices.js";
 import { createSession, createSessionSchema, discoverSchema, nearbySchema, discoverSessions, getSession, myMeetups, takeDownMeetup } from "./sessions.js";
 import { cancelRequest, listRequests, requestSchema, requestToJoin } from "./requests.js";
-import { getMessages, messageSchema, sendMessage, getChatLocationState, shareMeetupLocation, shareLocationSchema } from "./messages.js";
+import { getMessages, messageSchema, sendMessage, getChatLocationState, shareMeetupLocation, shareLocationSchema, listConversations } from "./messages.js";
 import { decideVerification, decisionSchema as reviewSchema, getVerificationStatus, listReviewQueue,
   listReviewAudit, submitVerification, uploadDocument, viewReviewPhoto } from "./verification.js";
 import { acceptAdminInvite, acceptSchema, invitationSchema, sendAdminInvite } from "./admin-invites.js";
@@ -207,6 +207,7 @@ export async function route(req:IncomingMessage,res:ServerResponse){
       const input=createSessionSchema.parse(await parseBody(req));
       return respond(res,201,await createSession(user.id,input));
     }
+    if(method==="GET"&&path==="/v1/chats")return respond(res,200,{chats:await listConversations(user.id)});
     if(method==="GET"&&path==="/v1/requests")
       return respond(res,200,await listRequests(user.id));
     const joinPath=new RegExp("^/v1/sessions/"+uuid+"/requests$").exec(path);
