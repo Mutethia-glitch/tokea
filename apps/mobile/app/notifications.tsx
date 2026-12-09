@@ -34,7 +34,7 @@ export default function NotificationsScreen(){
   }
 
   return <View style={{flex:1,backgroundColor:colors.background}}>
-    <FlatList
+    <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled"
       style={{flex:1}}
       contentContainerStyle={{padding:20,paddingBottom:50,maxWidth:layout.maxWidth,
         width:"100%",alignSelf:"center",flexGrow:1}}

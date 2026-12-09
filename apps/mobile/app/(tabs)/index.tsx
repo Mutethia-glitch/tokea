@@ -66,7 +66,7 @@ export default function DiscoverScreen(){
   if(signedIn!==true)return <Screen><ActivityIndicator color={colors.brand} style={{marginTop:32}}/></Screen>;
 
   return <Screen>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:55}}>
+    <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:55}}>
       <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",
         paddingTop:2,marginBottom:28}}>
         <TokeaLogo size={28}/>
@@ -114,7 +114,7 @@ export default function DiscoverScreen(){
       <View style={{gap:6,marginBottom:14}}>
         <Text style={{fontSize:11,color:colors.muted,lineHeight:17}}>{locationMessage||"Finding nearby meetups…"}</Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false}
         contentContainerStyle={{paddingRight:12,paddingBottom:3,marginBottom:20}}>
         <Pill selected={!category} onPress={()=>setCategory(undefined)}>All drinks</Pill>
         {CATEGORIES.map(c=><Pill key={c} selected={category===c} onPress={()=>setCategory(c)}>{c}</Pill>)}

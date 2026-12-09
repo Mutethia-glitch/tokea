@@ -61,7 +61,7 @@ export default function SessionDetailsScreen(){
       })()}
     ]);
   }
-  return <Screen><ScrollView showsVerticalScrollIndicator={false}
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
     contentContainerStyle={{paddingBottom:65}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
       style={{width:47,height:47,borderRadius:15,backgroundColor:colors.card,

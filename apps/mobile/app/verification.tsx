@@ -87,7 +87,7 @@ export default function VerifyAgeScreen(){
   // Never ask people to photograph IDs while intake is disabled.
   const showForm=status?.canUpload===true&&!approved&&!pending;
   const unavailable=!loading&&!approved&&!pending&&status?.canUpload===false;
-  return <Screen><ScrollView contentContainerStyle={{paddingBottom:70}} showsVerticalScrollIndicator={false}>
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:70}} showsVerticalScrollIndicator={false}>
     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:21}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
         style={{height:44,width:44,borderRadius:14,backgroundColor:colors.card,

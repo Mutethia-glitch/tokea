@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner requests automatic foreground location, mapped public venue search, general-area-only discovery, host-controlled private meeting pin in approved chat, short meetup bio, reliable Muratina photo, badge beside name and stable Discover scrolling. Backend phase implemented (migration 0019, optional bio, separate private venue record, host-only idempotent send, accepted chat access, coarse mapped-area distances, deletion on takedown/end). Automatic foreground location and mapped place search with Maps fallback and bio input implemented; chat, badge, asset and scroll stabilization still pending. CI/local QA pending. Prior migration 0018 locally applied; production/push/privacy gates remain open.
+**Current milestone:** Owner requests automatic foreground location, mapped public venue search, general-area-only discovery, host-controlled private meeting pin in approved chat, short meetup bio, reliable Muratina photo, badge beside name and stable Discover scrolling. Backend phase implemented (migration 0019, optional bio, separate private venue record, host-only idempotent send, accepted chat access, coarse mapped-area distances, deletion on takedown/end). Automatic foreground location and mapped place search with Maps fallback and bio input implemented; chat, badge and asset still pending; app-wide Android focus-scroll guard added, device verification pending. CI/local QA pending. Prior migration 0018 locally applied; production/push/privacy gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -436,8 +436,11 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 
 ## Changelog
 
+### 2026-12-09 — app-wide scrolling stability
+- Owner reports forced scroll-to-top across all pages. Set scrollsChildToFocus=false and removeClippedSubviews=false on native ScrollView/FlatList across Discover, Profile, Requests, Chats, Host, verification, privacy, detail, sign-in, welcome and notifications. Keyboard taps handled; existing Discover cards retained during refresh. This targets automatic Android focus scrolling and clipping; actual root cause and emulator regression still unverified.
+
 ### 2026-12-09 — automatic nearby discovery and venue picker
-- Native Discover automatically requests foreground permission once after sign-in, updates on foreground, falls back on denial. Removed location button. Host searches OS geocoder, confirms public area and exact pin; Maps search/manual pin fallback if geocoder unavailable. No paid maps provider provisioned. Added 240-character bio input and retained existing cards during refresh. Remaining chat/card/global scroll and asset updates pending.
+- Native Discover automatically requests foreground permission once after sign-in, updates on foreground, falls back on denial. Removed location button. Host searches OS geocoder, confirms public area and exact pin; Maps search/manual pin fallback if geocoder unavailable. No paid maps provider provisioned. Added 240-character bio input and retained existing cards during refresh. Remaining chat/card and asset updates pending; app-wide scroll controls added in subsequent commit.
 
 ### 2026-12-09 — private venue and meetup bio backend
 - Added migration 0019, optional 240-character bio, separate private venue pin, server-controlled chat location projection and host-only explicit send after accepted verified guest exists. Venue remains out of discovery DTO/notifications; pin removed on takedown or end cleanup, chat keeps neutral text. Public mapped distance uses coarser area cell; no raw viewer point persistence. Regression coverage added; CI and mobile changes pending.

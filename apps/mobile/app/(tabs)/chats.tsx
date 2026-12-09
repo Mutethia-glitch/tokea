@@ -29,7 +29,7 @@ export default function ChatsScreen(){
     finally{setBusy(false);}
   },[]);
   useFocusEffect(useCallback(()=>{void load();},[load]));
-  return <Screen><ScrollView showsVerticalScrollIndicator={false}
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
     contentContainerStyle={{paddingBottom:60}}>
     <Heading title="Conversations" subtitle="Real plans begin with good conversation."/>
     {needsVerification?<GateCard title="Chats are for verified members"

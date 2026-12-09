@@ -106,7 +106,7 @@ export default function HostScreen(){
       <Action secondary label="Back" onPress={()=>router.canGoBack()?router.back():router.replace("/(tabs)")}/>
     </View>
   </Screen>;
-  return <Screen><ScrollView showsVerticalScrollIndicator={false}
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
     contentContainerStyle={{paddingBottom:65}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
       style={{width:47,height:47,borderRadius:15,backgroundColor:colors.card,
@@ -200,7 +200,7 @@ export default function HostScreen(){
       <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:11}}>
         How many guests can join?
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false}
         contentContainerStyle={{paddingBottom:5}}>
         {[1,2,3,4,6,10].map(n=><Pill key={n}
           selected={guestCapacity===n} onPress={()=>setGuestCapacity(n)}>{String(n)}</Pill>)}

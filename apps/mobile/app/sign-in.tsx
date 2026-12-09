@@ -34,7 +34,7 @@ export default function SignInScreen(){
   }
   return <Screen><KeyboardAvoidingView style={{flex:1}}
     behavior={Platform.OS==="ios"?"padding":undefined}>
-    <ScrollView showsVerticalScrollIndicator={false}
+    <ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
       contentContainerStyle={{paddingBottom:55,flexGrow:1}}>
       <View style={{flexDirection:"row",alignItems:"center",
         justifyContent:"space-between",marginBottom:39}}>

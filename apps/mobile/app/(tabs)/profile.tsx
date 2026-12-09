@@ -89,7 +89,7 @@ export default function ProfileScreen(){
   }
   const approved=verification?.verified===true;
   const pending=verification?.status==="pending";
-  return <Screen><ScrollView showsVerticalScrollIndicator={false}
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
     contentContainerStyle={{paddingBottom:55}}>
     <Eyebrow>YOUR SPACE</Eyebrow>
     <Heading title="My profile" subtitle="Your identity, your plans, your Tokea experience."/>

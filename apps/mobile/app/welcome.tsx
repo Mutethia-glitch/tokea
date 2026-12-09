@@ -14,7 +14,7 @@ export default function WelcomeScreen(){
     void getAccessToken().then(t=>{if(active&&t)router.replace("/(tabs)");});
     return()=>{active=false;};
   },[]);
-  return <Screen><ScrollView showsVerticalScrollIndicator={false}
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
     contentContainerStyle={{flexGrow:1,paddingBottom:36}}>
     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",
       marginBottom:27}}>

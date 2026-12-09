@@ -43,7 +43,7 @@ export default function RequestsScreen(){
   const records=tab==="incoming"?incoming:sent;
   const statusColor=(status:NativeRequest["status"])=>status==="accepted"?colors.success:
     status==="declined"?colors.danger:status==="cancelled"?colors.muted:colors.warning;
-  return <Screen><ScrollView contentContainerStyle={{paddingBottom:65}}
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:65}}
     showsVerticalScrollIndicator={false}>
     <Heading title="Your requests" subtitle="Every connection starts with a simple hello."/>
     {needsVerification?<GateCard

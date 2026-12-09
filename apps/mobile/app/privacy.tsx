@@ -17,7 +17,7 @@ export default function PrivacyScreen(){
     ["Your rights","You may request access, correction, deletion or information about how your data is handled in accordance with applicable Kenyan data-protection law. Contact and operational rights-request channels will be published before launch."],
     ["Current status","This is the policy for the planned native product, currently under local development; production identity collection has not been enabled. Legal and security review must be completed before real people are asked to upload identification."],
   ];
-  return <Screen><ScrollView contentContainerStyle={{paddingBottom:56}}>
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:56}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>router.back()}
       style={{height:45,width:45,borderRadius:14,backgroundColor:colors.card,
         borderWidth:1,borderColor:colors.border,alignItems:"center",justifyContent:"center",

@@ -62,7 +62,7 @@ export default function SessionChat(){
       </View>
       {busy?<ActivityIndicator color={colors.brand} style={{marginTop:17}}/>:null}
       {error?<View style={{marginTop:12}}><MessageBox text={error}/></View>:null}
-      <FlatList data={messages} keyExtractor={item=>item.id}
+      <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
         style={{flex:1}}
         contentContainerStyle={{paddingVertical:19,gap:11,flexGrow:1}}
         ListEmptyComponent={!busy&&!error?<EmptyState icon="chatbubble-ellipses-outline"
