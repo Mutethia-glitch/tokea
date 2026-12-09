@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner reports age verified and requests same-day hosting, custom places, Muratina image, nearby cards, host takedown, improved profile, verification badge and phone approval notification. Backend phase implemented (0018 optional coarse area cells, EAT time validation, nearest ranking, owner-only transactional takedown and server-derived verified flag); mobile UI and location dependencies pending. CI and local migration not verified; real remote approval push already queued by review flow but delivery credentials remain unconfigured.
+**Current milestone:** Owner reports age verified and requests same-day hosting, custom places, Muratina image, nearby cards, host takedown, improved profile, verification badge and phone approval notification. Backend phase implemented (0018 optional coarse area cells, EAT time validation, nearest ranking, owner-only transactional takedown and server-derived verified flag); host form, foreground location, nearby query and native dependencies implemented; card/profile polish and takedown UI next. CI and local migration not verified; real remote approval push already queued by review flow but delivery credentials remain unconfigured.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -429,6 +429,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — native same-day hosting and nearby controls
+- Added custom place input, optional public-area geocoding/current-location attachment, EAT time and duration only, Discover opt-in foreground location and nearby API call. Added Expo Location/development client dependencies and no background permissions. CI and emulator checks pending.
 
 ### 2026-12-09 — hosting/discovery backend phase
 - Owner reports age verified and requests custom places, same-day timing, nearby cards, Muratina photo, takedown, profile redesign, verification badge and phone approval notifications. Added migration 0018, API distance bands/ordering, same-day start, host-only takedown with participant cancellation notices and server-derived verified flag. CI and local QA pending; mobile changes next. Real push already enqueued on review but external delivery unconfigured.

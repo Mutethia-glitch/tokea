@@ -5,44 +5,59 @@ import { router } from "expo-router";
 import { Eyebrow, Heading, Paper, Screen } from "@/ui";
 import { colors } from "@/theme";
 import { getDrinkBanner } from "@/drink-photos";
+import { kenyaTime, todayMeetupStart, durationLabel } from "@/meetup-time";
+import { currentArea, locatePublicArea } from "@/device-location";
 import { Action, Pill } from "@/native-cards";
-import { CATEGORIES, NEIGHBOURHOODS, publishSession, type Category, type Neighbourhood } from "@/sessions";
+import { CATEGORIES, NEIGHBOURHOODS, publishSession, type Category, type AreaPoint } from "@/sessions";
 
 const inputStyle={minHeight:51,borderWidth:1,borderColor:colors.borderStrong,borderRadius:14,
   backgroundColor:colors.card,paddingHorizontal:15,paddingVertical:10,color:colors.ink,fontSize:15} as const;
-const makeDate=(days=1)=>{
-  const d=new Date(Date.now()+days*86_400_000);
-  return String(d.getFullYear())+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-};
 const featuredDrinks:Category[]=["Coffee","Beer","Wine","Cocktails","Muratina","Tea"];
 
 export default function HostScreen(){
   const [title,setTitle]=useState("");
   const [category,setCategory]=useState<Category>("Coffee");
-  const [neighbourhood,setNeighbourhood]=useState<Neighbourhood>("Westlands");
+  const [neighbourhood,setNeighbourhood]=useState<string>("Westlands");
+  const [addingPlace,setAddingPlace]=useState(false);
+  const [customPlace,setCustomPlace]=useState("");
+  const [area,setArea]=useState<AreaPoint|null>(null);
+  const [locating,setLocating]=useState(false);
+  const [areaMessage,setAreaMessage]=useState("");
   const [guestCapacity,setGuestCapacity]=useState(3);
-  const [date,setDate]=useState(makeDate());
-  const [time,setTime]=useState("19:00");
-  const [duration,setDuration]=useState(2);
+  const [time,setTime]=useState(()=>kenyaTime(new Date()));
+  const [duration,setDuration]=useState(60);
   const [busy,setBusy]=useState(false);
   const [allDrinks,setAllDrinks]=useState(false);
   const [allAreas,setAllAreas]=useState(false);
 
+  function selectPlace(name:string){
+    setNeighbourhood(name);setAddingPlace(false);setArea(null);setAreaMessage("");
+  }
+  function addPlace(){
+    const name=customPlace.trim().replace(/\s+/g," ");
+    if(name.length<2||name.length>80||!/[\p{L}]/u.test(name)||! /^[\p{L}\p{M}\p{N} .,'’&()/-]+$/u.test(name)){
+      Alert.alert("Check place name","Enter a public venue, town or neighbourhood (2–80 characters).");return;
+    }
+    selectPlace(name);setCustomPlace("");
+  }
+  async function setMeetupArea(useDevice:boolean){
+    setLocating(true);setAreaMessage("");setArea(null);
+    try{
+      const point=useDevice?await currentArea():await locatePublicArea(neighbourhood);
+      if(point.latitude< -5||point.latitude>5.5||point.longitude<33.5||point.longitude>42.5)throw Error("Choose a public meetup area in Kenya.");
+      setArea(point);setAreaMessage("Approximate meetup area attached. Remove it if this is not the intended area.");
+    }catch(err){setAreaMessage(err instanceof Error?err.message:"Location unavailable. You can still publish.");}
+    finally{setLocating(false);}
+  }
   async function publish(){
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){
-      Alert.alert("Check the date and time","Use YYYY-MM-DD and 24-hour HH:MM.");return;
-    }
-    const start=new Date(date+"T"+time+":00");
-    if(Number.isNaN(start.getTime())||start.getFullYear()!==Number(date.slice(0,4))||
-      start.getMonth()+1!==Number(date.slice(5,7))||start.getDate()!==Number(date.slice(8,10))){
-      Alert.alert("Invalid date","Choose a real calendar date.");return;
-    }
-    const end=new Date(start.getTime()+duration*60*60*1000);
+    const start=todayMeetupStart(time);
+    if(!start){Alert.alert("Choose a time today","Choose the current or a later time today in Kenya (EAT).");return;}
+    const end=new Date(start.getTime()+duration*60_000);
     setBusy(true);
     try{
       const created=await publishSession({
         title:title.trim(),category,neighbourhood,guestCapacity,
-        startsAt:start.toISOString(),endsAt:end.toISOString(),
+        startsAt:start.toISOString(),endsAt:end.toISOString(),...(area?{area}:{}),
       });
       router.replace({pathname:"/session/[id]",params:{id:created.id}});
     }catch(e){Alert.alert("Couldn't create session",
@@ -50,7 +65,8 @@ export default function HostScreen(){
     finally{setBusy(false);}
   }
   const drinks=allDrinks?CATEGORIES:featuredDrinks;
-  const areas=allAreas?NEIGHBOURHOODS:NEIGHBOURHOODS.slice(0,6);
+  const presets:string[]=allAreas?[...NEIGHBOURHOODS]:NEIGHBOURHOODS.slice(0,6);
+  const areas=presets.includes(neighbourhood)?presets:[...presets,neighbourhood];
   const step=(number:string,text:string)=><View style={{flexDirection:"row",
     alignItems:"center",gap:10,marginBottom:17}}>
     <View style={{height:31,width:31,borderRadius:10,backgroundColor:colors.brandSoft,
@@ -116,13 +132,14 @@ export default function HostScreen(){
 
     <Paper>
       {step("02","Where & with whom?")}
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:6}}>Neighbourhood</Text>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:6}}>Meetup place</Text>
       <Text style={{color:colors.muted,fontSize:12,lineHeight:18,marginBottom:13}}>
-        Share a general area for now, never a private address.
+        Choose a public area or add a place anywhere in Kenya. Never enter a private address.
       </Text>
       <View style={{flexDirection:"row",flexWrap:"wrap",rowGap:9,marginBottom:9}}>
         {areas.map(n=><Pill key={n} selected={neighbourhood===n}
-          onPress={()=>setNeighbourhood(n)}>{n}</Pill>)}
+          onPress={()=>{if(!locating)selectPlace(n);}}>{n}</Pill>)}
+        <Pill selected={addingPlace} onPress={()=>{if(!locating)setAddingPlace(v=>!v);}}>Add place +</Pill>
       </View>
       <Pressable accessibilityRole="button" onPress={()=>setAllAreas(v=>!v)}
         style={{minHeight:42,flexDirection:"row",alignItems:"center",gap:5,marginBottom:14}}>
@@ -131,6 +148,19 @@ export default function HostScreen(){
         </Text>
         <Ionicons name={allAreas?"chevron-up":"chevron-down"} color={colors.brand} size={15}/>
       </Pressable>
+      {addingPlace?<View style={{gap:9,marginBottom:18}}>
+        <TextInput accessibilityLabel="New public place" style={inputStyle} value={customPlace}
+          onChangeText={setCustomPlace} maxLength={80} placeholder="e.g. Kikuyu, Ruiru or a public café"
+          placeholderTextColor={colors.subtle}/>
+        <Action secondary label="Add place" disabled={locating||customPlace.trim().length<2} onPress={addPlace}/>
+      </View>:null}
+      <View style={{gap:9,marginBottom:18}}>
+        <Text style={{fontSize:12,color:colors.muted,lineHeight:18}}>Optional: attach an approximate public meetup area so nearby people can find this post. Your live position is not shown.</Text>
+        <Action secondary label={locating?"Finding location…":"Locate selected place"} disabled={locating||addingPlace} onPress={()=>void setMeetupArea(false)}/>
+        <Action secondary label="Use current public meetup area" disabled={locating||addingPlace} onPress={()=>Alert.alert("At the public meetup area?","Only use your current location if you are at the public place where you plan to meet. An approximate area will be attached to this post.",[{text:"Cancel",style:"cancel"},{text:"Use this area",onPress:()=>void setMeetupArea(true)}])}/>
+        {area?<Action secondary label="Remove approximate location" onPress={()=>{setArea(null);setAreaMessage("");}}/>:null}
+        {areaMessage?<Text style={{fontSize:12,color:area?colors.brand:colors.muted,lineHeight:18}}>{areaMessage}</Text>:null}
+      </View>
       <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:11}}>
         How many guests can join?
       </Text>
@@ -143,39 +173,13 @@ export default function HostScreen(){
 
     <Paper>
       {step("03","Pick a time")}
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:10}}>
-        When should everyone meet?
-      </Text>
-      <View style={{flexDirection:"row",marginBottom:15}}>
-        {[{label:"Tomorrow",days:1},{label:"In 2 days",days:2},{label:"In 3 days",days:3}].map(opt=>
-          <Pill key={opt.days} selected={date===makeDate(opt.days)}
-            onPress={()=>setDate(makeDate(opt.days))}>{opt.label}</Pill>)}
-      </View>
-      <View style={{flexDirection:"row",gap:10,marginBottom:12}}>
-        <View style={{flex:2}}>
-          <Text style={{color:colors.muted,fontSize:11,marginBottom:7}}>DATE · YYYY-MM-DD</Text>
-          <TextInput accessibilityLabel="Session date" style={inputStyle} value={date}
-            placeholder="YYYY-MM-DD" onChangeText={setDate} autoCapitalize="none"/>
-        </View>
-        <View style={{flex:1}}>
-          <Text style={{color:colors.muted,fontSize:11,marginBottom:7}}>TIME · 24-HOUR</Text>
-          <TextInput accessibilityLabel="Start time" style={inputStyle} value={time}
-            placeholder="19:00" onChangeText={setTime} autoCapitalize="none"/>
-        </View>
-      </View>
-      <Text style={{color:colors.muted,fontSize:12,lineHeight:19,marginBottom:13}}>
-        Times use your phone's local time zone.
-      </Text>
-      <View style={{flexDirection:"row",marginBottom:20}}>
-        {["17:00","18:00","19:00","20:00"].map(t=>
-          <Pill key={t} selected={time===t} onPress={()=>setTime(t)}>{t}</Pill>)}
-      </View>
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:11}}>
-        How long is the meetup?
-      </Text>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:10}}>Meeting time today (EAT · 24-hour)</Text>
+      <TextInput accessibilityLabel="Meeting time today" style={[inputStyle,{marginBottom:20}]} value={time}
+        placeholder="19:00" onChangeText={setTime} autoCapitalize="none" maxLength={5}/>
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:11}}>How long is the meetup?</Text>
       <View style={{flexDirection:"row",flexWrap:"wrap",rowGap:9}}>
-        {[1,2,3,4].map(h=><Pill key={h} selected={duration===h}
-          onPress={()=>setDuration(h)}>{h+" hr"}</Pill>)}
+        {[30,60,90,120,180,240].map(minutes=><Pill key={minutes} selected={duration===minutes}
+          onPress={()=>setDuration(minutes)}>{durationLabel(minutes)}</Pill>)}
       </View>
     </Paper>
 
@@ -187,7 +191,7 @@ export default function HostScreen(){
         Meet in a safe public venue. Exact locations are shared privately with confirmed guests. For adults 18+ only.
       </Text>
     </View>
-    <Action label={busy?"Publishing…":"Publish meetup"} disabled={busy||title.trim().length<4}
+    <Action label={busy?"Publishing…":"Publish meetup"} disabled={busy||locating||addingPlace||title.trim().length<4}
       onPress={()=>void publish()}/>
   </ScrollView></Screen>;
 }

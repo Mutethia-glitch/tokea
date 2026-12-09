@@ -6,10 +6,11 @@ import { EmptyState, Eyebrow, Screen, SectionHeading } from "@/ui";
 import { colors } from "@/theme";
 import { TokeaLogo } from "@/branding";
 import { Pill, SessionCard, MessageBox } from "@/native-cards";
-import { CATEGORIES, listSessions, type Category, type NativeSession } from "@/sessions";
+import { CATEGORIES, listSessions, type Category, type NativeSession, type AreaPoint } from "@/sessions";
 import { fetchInbox, getAccessToken } from "@/api";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { syncPhoneNotificationPermissions } from "@/push";
+import { currentArea } from "@/device-location";
 
 export default function DiscoverScreen(){
   const [category,setCategory]=useState<Category|undefined>(undefined);
@@ -19,13 +20,22 @@ export default function DiscoverScreen(){
   const [verification,setVerification]=useState<VerificationStatus|null>(null);
   const [signedIn,setSignedIn]=useState<boolean|null>(null);
   const [unreadCount,setUnreadCount]=useState(0);
+  const [viewer,setViewer]=useState<AreaPoint|undefined>();
+  const [locationBusy,setLocationBusy]=useState(false);
+  const [locationMessage,setLocationMessage]=useState("");
+  async function enableNearby(){
+    setLocationBusy(true);setLocationMessage("");
+    try{setViewer(await currentArea());}
+    catch(e){setViewer(undefined);setLocationMessage(e instanceof Error?e.message:"Location unavailable. Browse all meetups instead.");}
+    finally{setLocationBusy(false);}
+  }
 
   const refresh=useCallback(async()=>{
     setBusy(true);setError(null);
-    try { setSessions((await listSessions(category)).sessions); }
+    try { setSessions((await listSessions(category,viewer)).sessions); }
     catch(e){setSessions([]);setError(e instanceof Error?e.message:"Unable to load sessions.");}
     finally{setBusy(false);}
-  },[category]);
+  },[category,viewer]);
 
   useFocusEffect(useCallback(()=>{
     let active=true;
@@ -117,7 +127,14 @@ export default function DiscoverScreen(){
         <Ionicons name="chevron-forward" size={18} color={colors.brand}/>
       </Pressable>:null}
 
-      <SectionHeading title="Explore meetups" caption="Choose what you're in the mood for"/>
+      <SectionHeading title="Explore meetups" caption={viewer?"Closest located meetups first":"Choose what you're in the mood for"}/>
+      <View style={{gap:6,marginBottom:14}}>
+        <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
+          <Pill selected={!!viewer} onPress={()=>{if(!locationBusy)void enableNearby();}}>{locationBusy?"Finding location…":viewer?"Refresh nearby":"Use my location"}</Pill>
+          {viewer?<Pill selected={false} onPress={()=>{if(!locationBusy){setViewer(undefined);setLocationMessage("");}}}>Browse without location</Pill>:null}
+        </View>
+        <Text style={{fontSize:11,color:colors.muted,lineHeight:17}}>{locationMessage||(viewer?"Approximate straight-line distances to meetup areas. Unlocated posts appear last.":"Optional: use your location to sort meetups by distance. No background tracking.")}</Text>
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}
         contentContainerStyle={{paddingRight:12,paddingBottom:3,marginBottom:20}}>
         <Pill selected={!category} onPress={()=>setCategory(undefined)}>All drinks</Pill>
@@ -142,7 +159,7 @@ export default function DiscoverScreen(){
         paddingHorizontal:3}}>
         <Ionicons name="lock-closed-outline" color={colors.subtle} size={14}/>
         <Text style={{color:colors.subtle,fontSize:11,lineHeight:18,flex:1}}>
-          We show approximate neighbourhoods only. Exact meeting details are shared privately. 18+.
+          We show public place names and approximate distances only. Exact meeting details are shared privately. 18+.
         </Text>
       </View>
     </ScrollView>
