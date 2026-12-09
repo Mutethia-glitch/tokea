@@ -75,7 +75,7 @@ export default function JoinRequestScreen(){
         {busy?<ActivityIndicator color={c.primary}/>:null}
         {error?<View style={{gap:12,marginBottom:16}}><MessageBox text={error}/><PremiumButton compact secondary label="Refresh" onPress={()=>void load()}/></View>:null}
         {!busy&&session&&!verified?<GateCard title="Verify before you join" description="Only age-approved members can request to join. You can keep browsing while your age is reviewed." onPress={()=>router.push("/(tabs)/profile")}/>:null}
-        {!busy&&session&&verified&&session.isHost?<EmptyState title="This is your meetup" description="Manage requests from your guests." action="View requests" onPress={()=>router.replace("/(tabs)/requests")}/>:null}
+        {!busy&&session&&verified&&session.isHost?<EmptyState icon="people-outline" title="This is your meetup" description="Manage requests from your guests." action="View requests" onPress={()=>router.replace("/(tabs)/requests")}/>:null}
         {!busy&&session&&verified&&!session.isHost&&submitted?<View style={{alignItems:"center",paddingHorizontal:8,paddingTop:36,gap:16}}>
           <View style={{width:96,height:96,borderRadius:32,backgroundColor:"#EAF8F1",alignItems:"center",justifyContent:"center"}}>
             <Ionicons name="checkmark-circle-outline" size={44} color="#208460"/>
@@ -90,7 +90,7 @@ export default function JoinRequestScreen(){
             </Pressable>
           </View>
         </View>:null}
-        {!busy&&session&&verified&&!session.isHost&&!submitted&&session.seatsLeft===0?<EmptyState title="This meetup is full" description="There are no open seats." action="Back to Discover" onPress={()=>router.replace("/(tabs)")}/>:null}
+        {!busy&&session&&verified&&!session.isHost&&!submitted&&session.seatsLeft===0?<EmptyState icon="people-outline" title="This meetup is full" description="There are no open seats." action="Back to Discover" onPress={()=>router.replace("/(tabs)")}/>:null}
         {!busy&&session&&verified&&!session.isHost&&!submitted&&session.seatsLeft>0?<View style={{gap:16}}>
           <View style={{flexDirection:"row",gap:12,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.card,padding:16}}>
             <Image source={{uri:banner.uri}} onError={banner.onError} resizeMode="cover" style={{width:80,height:80,borderRadius:16,backgroundColor:c.lilac}}/>

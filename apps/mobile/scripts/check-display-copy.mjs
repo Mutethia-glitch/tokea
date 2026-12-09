@@ -198,3 +198,5 @@ assert.ok(sessionDetails.includes('pathname:"/join/[id]"')&&!sessionDetails.incl
 assert.ok(joinScreen.includes("await requestToJoin(session.id,partySize,note.trim())")&&joinScreen.includes("getVerificationStatus()")&&joinScreen.includes("loadPublicProfile()")&&joinScreen.includes("PersonAvatar")&&joinScreen.includes("NOTE_LIMIT=240")&&joinScreen.includes("Now it’s over to")&&joinScreen.includes('tab:"sent"')&&!joinScreen.includes("sample request")&&joinScreen.includes("scrollsChildToFocus={false}"));
 assert.ok(requestsTab.includes('initialTab==="sent"'));
 console.log("Lovable welcome and real request-to-join screen contracts passed.");
+
+assert.ok(joinScreen.includes('<EmptyState icon="people-outline" title="This is your meetup"')&&joinScreen.includes('<EmptyState icon="people-outline" title="This meetup is full"'),"Join empty states must supply their icon");
