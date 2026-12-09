@@ -91,3 +91,18 @@ assert.ok(verification.includes("status?.canUpload===true") &&
   verification.includes("Document uploads are unavailable"),
   "Identity-photo capture must be hidden when secure uploads are not enabled");
 console.log("Native copy, OTP, inbox, banners and safe ID-upload availability checks passed.");
+
+const {todayMeetupStart,kenyaTime,durationLabel}=await import("../src/meetup-time.ts");
+const fixed=new Date("2026-12-09T14:00:25Z");
+assert.equal(kenyaTime(fixed),"17:00");
+assert.equal(todayMeetupStart("18:30",fixed)?.toISOString(),"2026-12-09T15:30:00.000Z");
+assert.equal(todayMeetupStart("16:59",fixed),null);
+assert.equal(todayMeetupStart("24:00",fixed),null);
+assert.equal(todayMeetupStart("00:01",new Date("2026-12-09T21:00:00Z"))?.toISOString(),"2026-12-09T21:01:00.000Z");
+assert.equal(durationLabel(90),"1 hr 30 min");
+assert.ok(host.includes("Add place +")&&!host.includes('accessibilityLabel="Session date"'));
+assert.ok(discover.includes("Use my location")&&nativeCards.includes("distanceLabel"));
+assert.ok(DRINK_PHOTOS.Muratina.startsWith("https://thumb.wikimedia.org/"));
+assert.ok(profile.includes("My meetups")&&profile.includes("Take down meetup")&&profile.includes("approved?<VerifiedBadge"));
+assert.ok(nativeCards.includes("session.hostVerified===true")&&sessionDetails.includes("session.hostVerified===true"));
+console.log("Same-day hosting, custom places, nearby location, host management and verification badge checks passed.");

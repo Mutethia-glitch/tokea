@@ -9,7 +9,7 @@ Most assets use the free [Unsplash License](https://unsplash.com/license) via st
 | Beer | Beer at a table | [Unsplash image](https://images.unsplash.com/photo-1535958636474-b021ee887b13) (existing approved selection) |
 | Wine | **Several glasses at a group wine tasting** | [Julie Sd, Unsplash](https://unsplash.com/photos/a-group-of-wine-glasses-sitting-on-top-of-a-table-fDTv0BqaiFw) |
 | Cocktails | Prepared cocktail | [Unsplash image](https://images.unsplash.com/photo-1544145945-f90425340c7e) (existing) |
-| Muratina | Traditional Kenyan muratina served in a calabash | [Wikimedia Commons file](https://commons.wikimedia.org/wiki/File:%22Mratina%22_drink_served_in_a_calabash.jpg) (existing source; **verify photographer/license attribution requirements before public launch**) |
+| Muratina | Traditional Kenyan muratina served in a calabash | [Wikimedia Commons file](https://commons.wikimedia.org/wiki/File:%22Mratina%22_drink_served_in_a_calabash.jpg) (Re-sendings, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); direct 500px thumbnail verified in browser on 2026-12-09, cropped to fit; in-app credit links to source and license. Native rendering pending.) |
 | Whiskey | Whisky bottle and serving glass | [Nurlan Isazade, Unsplash](https://unsplash.com/photos/a-bottle-of-whisky-next-to-a-glass-on-a-table-8FhLEwsnloU) |
 | Vodka | Vodka bottle and multiple shot glasses | [Andrey Ilkevich, Unsplash](https://unsplash.com/photos/a-bottle-of-vodka-next-to-three-shot-glasses-Je_kzOFP7RU) |
 | Gin | Two gin and tonic glasses with grapefruit | [Gaby Yerden, Unsplash](https://unsplash.com/photos/a-couple-of-glasses-filled-with-drinks-on-top-of-a-table-qwmdqJdbpiU) |

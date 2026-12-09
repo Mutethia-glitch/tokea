@@ -174,8 +174,8 @@ export async function decideVerification(admin:AuthenticatedUser,id:string,decis
     const approved=decision.decision==="verified";
     await enqueueNotice(db,c.user_id,approved?"verification_approved":"verification_declined",
       approved?"Your age is verified":"Age verification not approved",
-      approved?"Your account is verified. You can now host and join drinks.":"Your submission could not be verified. Check your profile for details.",
-      "/verification");
+      approved?"You earned your blue age-verified badge! You can now host and join meetups.":"Your submission could not be verified. Check your profile for details.",
+      approved?"/profile":"/verification");
     for(const file of [c.id_file_key,c.selfie_file_key]){
       if(file)await db.query("INSERT INTO verification_photo_deletions(file_key) VALUES($1) ON CONFLICT DO NOTHING",[file]);
     }

@@ -127,6 +127,7 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
   it("accepts only one simultaneous final decision and immediately unlocks approved account",async()=>{
     await localPool.query(`INSERT INTO notifications(recipient_user_id,kind,title,body,app_route)
       VALUES($1,'age_verification_required','Verify your age','Go to Profile and verify','/profile')`,[userId]);
+    await localPool.query("INSERT INTO push_devices(user_id,expo_push_token,platform,enabled) VALUES($1,$2,'android',true),($1,$3,'android',false)",[userId,"ExpoPushToken[synthetic_approval_"+userId+"]","ExpoPushToken[disabled_approval_"+userId+"]"]);
     const decisions=await Promise.allSettled([
       verification.decideVerification(staff(ownerId),caseId,{decision:"verified"}),
       verification.decideVerification(staff(reviewerId),caseId,{decision:"verified"}),
@@ -166,7 +167,11 @@ describe.skipIf(!enabled)("Human age review, secure photos, and immutable staff 
     await expect(localPool.query("UPDATE age_verification_cases SET status='declined' WHERE id=$1",[caseId]))
       .rejects.toMatchObject({code:"23514"});
     const inbox=await (await import("./inbox.js")).getInbox(userId);
-    expect(inbox.some(x=>x.kind==="verification_approved")).toBe(true);
+    const approvedNotice=inbox.find(x=>x.kind==="verification_approved");
+    expect(approvedNotice?.body).toContain("blue age-verified badge");
+    expect(approvedNotice?.route).toBe("/profile");
+    const queued=await localPool.query("SELECT p.enabled,d.status FROM push_deliveries d JOIN push_devices p ON p.id=d.device_id WHERE d.notification_id=$1",[approvedNotice?.id]);
+    expect(queued.rows).toEqual([{enabled:true,status:"pending"}]);
   });
 
   it("declines with a reason and permits a new submission without changing the old decision",async()=>{

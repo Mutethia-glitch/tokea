@@ -198,10 +198,11 @@ export async function route(req:IncomingMessage,res:ServerResponse){
     if(method==="DELETE"&&devicePath)
       return respond(res,200,await unregisterDevice(user.id,devicePath[1]!));
 
-    // All hosting, joining, deciding and messaging are server-side age gated.
-    requireVerifiedAdult(user);
+    // Removing one\u0027s own post is allowed even if adult eligibility is later lost.
     if(method==="DELETE"&&sessionPath)
       return respond(res,200,await takeDownMeetup(user.id,sessionPath[1]!));
+    // Hosting, joining, deciding and messaging remain server-side age gated.
+    requireVerifiedAdult(user);
     if(method==="POST"&&path==="/v1/sessions"){
       const input=createSessionSchema.parse(await parseBody(req));
       return respond(res,201,await createSession(user.id,input));
