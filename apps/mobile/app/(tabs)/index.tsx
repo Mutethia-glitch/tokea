@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, AppState, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { EmptyState, Eyebrow, Screen, SectionHeading } from "@/ui";
@@ -10,7 +10,7 @@ import { CATEGORIES, listSessions, type Category, type NativeSession, type AreaP
 import { fetchInbox, getAccessToken } from "@/api";
 import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { syncPhoneNotificationPermissions } from "@/push";
-import { currentArea } from "@/device-location";
+import { automaticNearbyArea } from "@/device-location";
 
 export default function DiscoverScreen(){
   const [category,setCategory]=useState<Category|undefined>(undefined);
@@ -21,20 +21,29 @@ export default function DiscoverScreen(){
   const [signedIn,setSignedIn]=useState<boolean|null>(null);
   const [unreadCount,setUnreadCount]=useState(0);
   const [viewer,setViewer]=useState<AreaPoint|undefined>();
-  const [locationBusy,setLocationBusy]=useState(false);
   const [locationMessage,setLocationMessage]=useState("");
-  async function enableNearby(){
-    setLocationBusy(true);setLocationMessage("");
-    try{setViewer(await currentArea());}
-    catch(e){setViewer(undefined);setLocationMessage(e instanceof Error?e.message:"Location unavailable. Browse all meetups instead.");}
-    finally{setLocationBusy(false);}
-  }
-
+  const generation=useRef(0);
+  useEffect(()=>{
+    if(signedIn!==true)return;
+    let active=true;
+    const update=async()=>{
+      try{
+        const result=await automaticNearbyArea();
+        if(!active)return;
+        setLocationMessage(result?result.label?"Near "+result.label:"Meetups near you":"Location unavailable · showing all meetups");
+        setViewer(old=>old?.latitude===result?.point.latitude&&old?.longitude===result?.point.longitude?old:result?.point);
+      }catch{if(active){setViewer(undefined);setLocationMessage("Location unavailable · showing all meetups");}}
+    };
+    void update();
+    const sub=AppState.addEventListener("change",state=>{if(state==="active")void update();});
+    return()=>{active=false;sub.remove();};
+  },[signedIn]);
   const refresh=useCallback(async()=>{
+    const request=++generation.current;
     setBusy(true);setError(null);
-    try { setSessions((await listSessions(category,viewer)).sessions); }
-    catch(e){setSessions([]);setError(e instanceof Error?e.message:"Unable to load sessions.");}
-    finally{setBusy(false);}
+    try{const next=(await listSessions(category,viewer)).sessions;if(request===generation.current)setSessions(next);}
+    catch(e){if(request===generation.current)setError(e instanceof Error?e.message:"Unable to load sessions.");}
+    finally{if(request===generation.current)setBusy(false);}
   },[category,viewer]);
 
   useFocusEffect(useCallback(()=>{
@@ -103,18 +112,14 @@ export default function DiscoverScreen(){
 
       <SectionHeading title="Explore meetups" caption={viewer?"Closest located meetups first":"Choose what you're in the mood for"}/>
       <View style={{gap:6,marginBottom:14}}>
-        <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
-          <Pill selected={!!viewer} onPress={()=>{if(!locationBusy)void enableNearby();}}>{locationBusy?"Finding location…":viewer?"Refresh nearby":"Use my location"}</Pill>
-          {viewer?<Pill selected={false} onPress={()=>{if(!locationBusy){setViewer(undefined);setLocationMessage("");}}}>Browse without location</Pill>:null}
-        </View>
-        <Text style={{fontSize:11,color:colors.muted,lineHeight:17}}>{locationMessage||(viewer?"Approximate straight-line distances to meetup areas. Unlocated posts appear last.":"Optional: use your location to sort meetups by distance. No background tracking.")}</Text>
+        <Text style={{fontSize:11,color:colors.muted,lineHeight:17}}>{locationMessage||"Finding nearby meetups…"}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}
         contentContainerStyle={{paddingRight:12,paddingBottom:3,marginBottom:20}}>
         <Pill selected={!category} onPress={()=>setCategory(undefined)}>All drinks</Pill>
         {CATEGORIES.map(c=><Pill key={c} selected={category===c} onPress={()=>setCategory(c)}>{c}</Pill>)}
       </ScrollView>
-      {busy?<View style={{alignItems:"center",paddingVertical:26}}>
+      {busy&&sessions.length===0?<View style={{alignItems:"center",paddingVertical:26}}>
         <ActivityIndicator color={colors.brand}/>
         <Text style={{color:colors.muted,fontSize:12,marginTop:12}}>Finding meetups…</Text>
       </View>:null}
@@ -125,7 +130,7 @@ export default function DiscoverScreen(){
         icon="wine-outline"
         action="See all drinks"
         onPress={()=>setCategory(undefined)}/>:null}
-      {!busy&&!error&&sessions.length>0?<Text style={{fontSize:11,color:colors.subtle,
+      {sessions.length>0?<Text style={{fontSize:11,color:colors.subtle,
         marginBottom:12}}>{sessions.length} meetups available</Text>:null}
       {sessions.map(s=><SessionCard key={s.id} session={s}
         onPress={()=>router.push({pathname:"/session/[id]",params:{id:s.id}})}/>)}
@@ -133,7 +138,7 @@ export default function DiscoverScreen(){
         paddingHorizontal:3}}>
         <Ionicons name="lock-closed-outline" color={colors.subtle} size={14}/>
         <Text style={{color:colors.subtle,fontSize:11,lineHeight:18,flex:1}}>
-          We show public place names and approximate distances only. Exact meeting details are shared privately. 18+.
+          We show general areas and approximate distances. Exact meeting pins are shared privately by hosts. 18+.
         </Text>
       </View>
     </ScrollView>

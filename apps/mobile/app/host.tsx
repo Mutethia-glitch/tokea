@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, ImageBackground, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, ImageBackground, Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { getVerificationStatus } from "@/verification";
@@ -8,9 +8,9 @@ import { Eyebrow, Heading, Paper, Screen } from "@/ui";
 import { colors } from "@/theme";
 import { getDrinkBanner } from "@/drink-photos";
 import { kenyaTime, todayMeetupStart, durationLabel } from "@/meetup-time";
-import { currentArea, locatePublicArea } from "@/device-location";
+import { searchPublicPlaces } from "@/device-location";
 import { Action, Pill, BannerCredit } from "@/native-cards";
-import { CATEGORIES, NEIGHBOURHOODS, publishSession, type Category, type AreaPoint } from "@/sessions";
+import { CATEGORIES, publishSession, type Category, type MappedPlace } from "@/sessions";
 
 const inputStyle={minHeight:51,borderWidth:1,borderColor:colors.borderStrong,borderRadius:14,
   backgroundColor:colors.card,paddingHorizontal:15,paddingVertical:10,color:colors.ink,fontSize:15} as const;
@@ -38,10 +38,11 @@ export default function HostScreen(){
   },[gateRetry]));
   const [title,setTitle]=useState("");
   const [category,setCategory]=useState<Category>("Coffee");
-  const [neighbourhood,setNeighbourhood]=useState<string>("Westlands");
-  const [addingPlace,setAddingPlace]=useState(false);
-  const [customPlace,setCustomPlace]=useState("");
-  const [area,setArea]=useState<AreaPoint|null>(null);
+  const [bio,setBio]=useState("");
+  const [neighbourhood,setNeighbourhood]=useState("");
+  const [query,setQuery]=useState("");
+  const [matches,setMatches]=useState<MappedPlace[]>([]);
+  const [venue,setVenue]=useState<MappedPlace|null>(null);
   const [locating,setLocating]=useState(false);
   const [areaMessage,setAreaMessage]=useState("");
   const [guestCapacity,setGuestCapacity]=useState(3);
@@ -49,37 +50,39 @@ export default function HostScreen(){
   const [duration,setDuration]=useState(60);
   const [busy,setBusy]=useState(false);
   const [allDrinks,setAllDrinks]=useState(false);
-  const [allAreas,setAllAreas]=useState(false);
 
-  function selectPlace(name:string){
-    setNeighbourhood(name);setAddingPlace(false);setArea(null);setAreaMessage("");
-  }
-  function addPlace(){
-    const name=customPlace.trim().replace(/\s+/g," ");
-    if(name.length<2||name.length>80||!/[\p{L}]/u.test(name)||! /^[\p{L}\p{M}\p{N} .,'’&()/-]+$/u.test(name)){
-      Alert.alert("Check place name","Enter a public venue, town or neighbourhood (2–80 characters).");return;
-    }
-    selectPlace(name);setCustomPlace("");
-  }
-  async function setMeetupArea(useDevice:boolean){
-    setLocating(true);setAreaMessage("");setArea(null);
+  async function searchPlaces(){
+    setLocating(true);setMatches([]);setAreaMessage("");
     try{
-      const point=useDevice?await currentArea():await locatePublicArea(neighbourhood);
-      if(point.latitude< -5||point.latitude>5.5||point.longitude<33.5||point.longitude>42.5)throw Error("Choose a public meetup area in Kenya.");
-      setArea(point);setAreaMessage("Approximate meetup area attached. Remove it if this is not the intended area.");
-    }catch(err){setAreaMessage(err instanceof Error?err.message:"Location unavailable. You can still publish.");}
+      const found=await searchPublicPlaces(query);
+      setMatches(found);
+      if(!found.length)setAreaMessage("No matching place. Include its town or neighbourhood, or choose a pin in Maps and enter coordinates below.");
+    }catch(e){setAreaMessage(e instanceof Error?e.message:"Place search unavailable.");}
     finally{setLocating(false);}
   }
+  function choosePlace(p:MappedPlace){
+    setVenue(p);setNeighbourhood(p.areaLabel);setMatches([]);setAreaMessage("");
+  }
+  const [manualLat,setManualLat]=useState("");
+  const [manualLon,setManualLon]=useState("");
+  function addMapPin(){
+    const latitude=Number(manualLat),longitude=Number(manualLon);
+    if(!manualLat.trim()||!manualLon.trim()||!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude< -5||latitude>5.5||longitude<33.5||longitude>42.5||query.trim().length<2){
+      Alert.alert("Check pin","Enter the public venue name and latitude/longitude in Kenya.");return;
+    }
+    choosePlace({name:query.trim(),latitude,longitude,areaLabel:"",matchLabel:"Map pin"});
+  }
   async function publish(){
-    if(!allowed)return;
+    if(!allowed||!venue||neighbourhood.trim().length<2)return;
     const start=todayMeetupStart(time);
     if(!start){Alert.alert("Choose a time today","Choose the current or a later time today in Kenya (EAT).");return;}
     const end=new Date(start.getTime()+duration*60_000);
     setBusy(true);
     try{
       const created=await publishSession({
-        title:title.trim(),category,neighbourhood,guestCapacity,
-        startsAt:start.toISOString(),endsAt:end.toISOString(),...(area?{area}:{}),
+        title:title.trim(),bio:bio.trim(),category,neighbourhood:neighbourhood.trim(),guestCapacity,
+        startsAt:start.toISOString(),endsAt:end.toISOString(),
+        area:{latitude:venue.latitude,longitude:venue.longitude},venue:{name:venue.name,latitude:venue.latitude,longitude:venue.longitude},
       });
       router.replace({pathname:"/session/[id]",params:{id:created.id}});
     }catch(e){Alert.alert("Couldn't create session",
@@ -87,8 +90,6 @@ export default function HostScreen(){
     finally{setBusy(false);}
   }
   const drinks=allDrinks?CATEGORIES:featuredDrinks;
-  const presets:string[]=allAreas?[...NEIGHBOURHOODS]:NEIGHBOURHOODS.slice(0,6);
-  const areas=presets.includes(neighbourhood)?presets:[...presets,neighbourhood];
   const step=(number:string,text:string)=><View style={{flexDirection:"row",
     alignItems:"center",gap:10,marginBottom:17}}>
     <View style={{height:31,width:31,borderRadius:10,backgroundColor:colors.brandSoft,
@@ -122,6 +123,11 @@ export default function HostScreen(){
       <TextInput accessibilityLabel="Session title" value={title} maxLength={140}
         onChangeText={setTitle} placeholder="After-work coffee and a good chat"
         placeholderTextColor={colors.subtle} style={[inputStyle,{marginBottom:20}]}/>
+      <Text style={{color:colors.ink,fontWeight:"700",marginBottom:8,fontSize:13}}>About this meetup (optional)</Text>
+      <TextInput accessibilityLabel="Meetup bio" value={bio} onChangeText={setBio} multiline maxLength={240}
+        placeholder="Down to hang out with new buddies…" placeholderTextColor={colors.subtle}
+        style={[inputStyle,{minHeight:85,textAlignVertical:"top"}]}/>
+      <Text style={{fontSize:11,color:colors.subtle,marginTop:5,marginBottom:18,textAlign:"right"}}>{bio.length}/240</Text>
       <Text style={{color:colors.ink,fontWeight:"700",marginBottom:12,fontSize:13}}>Choose your drink</Text>
       <View style={{flexDirection:"row",flexWrap:"wrap",rowGap:9,marginBottom:9}}>
         {drinks.map(c=><Pill key={c} selected={category===c} onPress={()=>setCategory(c)}>{c}</Pill>)}
@@ -163,34 +169,33 @@ export default function HostScreen(){
 
     <Paper>
       {step("02","Where & with whom?")}
-      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:6}}>Meetup place</Text>
-      <Text style={{color:colors.muted,fontSize:12,lineHeight:18,marginBottom:13}}>
-        Choose a public area or add a place anywhere in Kenya. Never enter a private address.
-      </Text>
-      <View style={{flexDirection:"row",flexWrap:"wrap",rowGap:9,marginBottom:9}}>
-        {areas.map(n=><Pill key={n} selected={neighbourhood===n}
-          onPress={()=>{if(!locating)selectPlace(n);}}>{n}</Pill>)}
-        <Pill selected={addingPlace} onPress={()=>{if(!locating)setAddingPlace(v=>!v);}}>Add place +</Pill>
-      </View>
-      <Pressable accessibilityRole="button" onPress={()=>setAllAreas(v=>!v)}
-        style={{minHeight:42,flexDirection:"row",alignItems:"center",gap:5,marginBottom:14}}>
-        <Text style={{fontWeight:"800",fontSize:12,color:colors.brand}}>
-          {allAreas?"Show fewer areas":"Show all neighbourhoods"}
-        </Text>
-        <Ionicons name={allAreas?"chevron-up":"chevron-down"} color={colors.brand} size={15}/>
-      </Pressable>
-      {addingPlace?<View style={{gap:9,marginBottom:18}}>
-        <TextInput accessibilityLabel="New public place" style={inputStyle} value={customPlace}
-          onChangeText={setCustomPlace} maxLength={80} placeholder="e.g. Kikuyu, Ruiru or a public café"
-          placeholderTextColor={colors.subtle}/>
-        <Action secondary label="Add place" disabled={locating||customPlace.trim().length<2} onPress={addPlace}/>
-      </View>:null}
-      <View style={{gap:9,marginBottom:18}}>
-        <Text style={{fontSize:12,color:colors.muted,lineHeight:18}}>Optional: attach an approximate public meetup area so nearby people can find this post. Your live position is not shown.</Text>
-        <Action secondary label={locating?"Finding location…":"Locate selected place"} disabled={locating||addingPlace} onPress={()=>void setMeetupArea(false)}/>
-        <Action secondary label="Use current public meetup area" disabled={locating||addingPlace} onPress={()=>Alert.alert("At the public meetup area?","Only use your current location if you are at the public place where you plan to meet. An approximate area will be attached to this post.",[{text:"Cancel",style:"cancel"},{text:"Use this area",onPress:()=>void setMeetupArea(true)}])}/>
-        {area?<Action secondary label="Remove approximate location" onPress={()=>{setArea(null);setAreaMessage("");}}/>:null}
-        {areaMessage?<Text style={{fontSize:12,color:area?colors.brand:colors.muted,lineHeight:18}}>{areaMessage}</Text>:null}
+      <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:6}}>Search for a public meeting place</Text>
+      <Text style={{color:colors.muted,fontSize:12,lineHeight:18,marginBottom:13}}>Only the general area appears on your post. The exact public venue pin stays private until you send it to confirmed guests.</Text>
+      <TextInput accessibilityLabel="Search public place" style={inputStyle} value={query} maxLength={120}
+        onChangeText={v=>{setQuery(v);setVenue(null);setMatches([]);}} placeholder="e.g. a café in Westlands" placeholderTextColor={colors.subtle}/>
+      <View style={{gap:8,marginVertical:10}}>
+        <Action label={locating?"Searching…":"Search places"} disabled={locating||query.trim().length<2} onPress={()=>void searchPlaces()}/>
+        {matches.map((p,i)=><Pressable key={i} accessibilityRole="button" onPress={()=>choosePlace(p)}
+          style={{padding:14,borderWidth:1,borderColor:colors.border,borderRadius:14}}>
+          <Text style={{fontWeight:"700",color:colors.ink}}>{p.matchLabel}</Text>
+          <Text style={{color:colors.muted,fontSize:12,marginTop:4}}>{p.areaLabel||"Confirm general area"}</Text>
+        </Pressable>)}
+        {areaMessage?<Text style={{fontSize:12,color:colors.muted}}>{areaMessage}</Text>:null}
+        <Action secondary label="Search in Maps" disabled={query.trim().length<2} onPress={()=>void Linking.openURL("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query+", Kenya")).catch(()=>Alert.alert("Maps unavailable"))}/>
+        {!venue?<View style={{gap:8}}>
+          <Text style={{fontSize:12,color:colors.muted}}>If a place is missing, copy its latitude and longitude from Maps.</Text>
+          <View style={{flexDirection:"row",gap:8}}>
+            <TextInput accessibilityLabel="Latitude" value={manualLat} onChangeText={setManualLat} placeholder="Latitude" style={[inputStyle,{flex:1}]} keyboardType="numbers-and-punctuation"/>
+            <TextInput accessibilityLabel="Longitude" value={manualLon} onChangeText={setManualLon} placeholder="Longitude" style={[inputStyle,{flex:1}]} keyboardType="numbers-and-punctuation"/>
+          </View>
+          <Action secondary label="Add place +" onPress={addMapPin}/>
+        </View>:null}
+        {venue?<View style={{gap:8,padding:14,borderRadius:14,backgroundColor:colors.brandPale}}>
+          <Text style={{fontWeight:"800",color:colors.ink}}>{venue.name}</Text>
+          <Action secondary label="Check selected pin on Maps" onPress={()=>void Linking.openURL("https://www.google.com/maps/search/?api=1&query="+venue.latitude+","+venue.longitude).catch(()=>Alert.alert("Maps unavailable"))}/>
+          <Text style={{fontSize:12,color:colors.muted}}>General area visible on Discover (not the venue name)</Text>
+          <TextInput accessibilityLabel="Public neighbourhood" value={neighbourhood} onChangeText={setNeighbourhood} maxLength={80} placeholder="e.g. Westlands" style={inputStyle}/>
+        </View>:null}
       </View>
       <Text style={{color:colors.ink,fontWeight:"700",fontSize:13,marginBottom:11}}>
         How many guests can join?
@@ -222,7 +227,7 @@ export default function HostScreen(){
         Meet in a safe public venue. Exact locations are shared privately with confirmed guests. For adults 18+ only.
       </Text>
     </View>
-    <Action label={busy?"Publishing…":"Publish meetup"} disabled={busy||locating||addingPlace||title.trim().length<4}
+    <Action label={busy?"Publishing…":"Publish meetup"} disabled={busy||locating||!venue||neighbourhood.trim().length<2||title.trim().length<4}
       onPress={()=>void publish()}/>
   </ScrollView></Screen>;
 }

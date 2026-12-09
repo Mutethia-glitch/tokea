@@ -11,11 +11,13 @@ export const NEIGHBOURHOODS=[
 ] as const;
 export type Neighbourhood=(typeof NEIGHBOURHOODS)[number];
 export type AreaPoint={latitude:number;longitude:number};
+export type VenuePin=AreaPoint&{name:string};
+export type MappedPlace=VenuePin&{areaLabel:string;matchLabel:string};
 
 export type NativeSession={
   id:string;hostId:string;hostName:string;hostHasPhoto:boolean;hostPhotoVersion:string|null;isHost:boolean;title:string;category:Category;
   neighbourhood:string;guestCapacity:number;seatsLeft:number;status:"open"|"paused"|"ended";
-  startsAt:string;endsAt:string;distanceLabel?:string|null;hostVerified?:boolean;
+  bio?:string;startsAt:string;endsAt:string;distanceLabel?:string|null;hostVerified?:boolean;
 };
 export type NativeRequest={
   id:string;sessionId:string;title:string;category:Category;neighbourhood:string;
@@ -37,7 +39,7 @@ export async function loadSession(id:string) {
 }
 export function publishSession(input:{
   title:string;category:Category;neighbourhood:string;
-  guestCapacity:number;startsAt:string;endsAt:string;area?:AreaPoint;
+  guestCapacity:number;startsAt:string;endsAt:string;area?:AreaPoint;bio?:string;venue?:VenuePin;
 }) {return api<{id:string}>("/v1/sessions","POST",input);}
 export function listRequests() {
   return api<{incoming:NativeRequest[];sent:NativeRequest[]}>("/v1/requests");
