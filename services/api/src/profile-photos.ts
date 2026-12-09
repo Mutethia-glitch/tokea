@@ -56,7 +56,8 @@ export async function saveMyAvatar(userId:string,image:Buffer){
   await mkdir(directory,{recursive:true,mode:0o700});
   const file=randomUUID();
   await writeFile(filePath(file),encrypted,{mode:0o600,flag:"wx"});
-  const db=await pool.connect();
+  let db;
+  try{db=await pool.connect();}catch(e){await rm(filePath(file),{force:true}).catch(()=>{});throw e;}
   let old:string|null=null,committed=false;
   try{
     await db.query("BEGIN");
@@ -74,7 +75,7 @@ export async function saveMyAvatar(userId:string,image:Buffer){
   return {saved:true};
 }
 export async function readUserAvatar(userId:string){
-  if(!/^[0-9a-f-]{36}$/i.test(userId))throw new ApiError(400,"Invalid user ID.");
+  if(!validKey.test(userId))throw new ApiError(400,"Invalid user ID.");
   const r=await pool.query<{avatar_file_key:string|null}>(
     "SELECT avatar_file_key FROM users WHERE id=$1 AND is_active=true",[userId]);
   if(!r.rows[0]?.avatar_file_key)throw new ApiError(404,"No profile photo yet.");

@@ -12,9 +12,11 @@ function privateKey(){
   if(!key){
     const path=process.env.AUTH_PRIVATE_KEY_FILE;
     if(!path)throw new ApiError(503,"Local signing key not configured.");
-    try {key=createPrivateKey(readFileSync(resolve(path),"utf8"));}
+    let loaded:KeyObject;
+    try {loaded=createPrivateKey(readFileSync(resolve(path),"utf8"));}
     catch{throw new ApiError(503,"Local signing key could not be loaded.");}
-    if(key.asymmetricKeyType!=="rsa")throw new ApiError(503,"Expected an RSA signing key.");
+    if(loaded.asymmetricKeyType!=="rsa"||(loaded.asymmetricKeyDetails?.modulusLength??0)<2048)throw new ApiError(503,"Expected an RSA signing key of at least 2048 bits.");
+    key=loaded;
   }
   return key;
 }

@@ -35,6 +35,9 @@ export async function requestPhoneCode(phone:string,sourceAddress="local"){
     await db.query("BEGIN");
     // Limit abusive SMS bursts from one connection as well as from one number.
     const originHash=hmac("source|"+sourceAddress);
+    // Lock even the first request: SELECT FOR UPDATE cannot lock an absent row.
+    await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["otp-origin:"+originHash]);
+    await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["otp-phone:"+phone]);
     const origin=await db.query<{count:number;window_started_at:Date}>(
       "SELECT count,window_started_at FROM phone_otp_origin_limits WHERE origin_hash=$1 FOR UPDATE",
       [originHash]);
@@ -89,10 +92,12 @@ export async function verifyPhoneCode(phone:string,code:string){
       await db.query("COMMIT");
       throw new ApiError(401,"That code isn't correct. Please try again.");
     }
-    await db.query("DELETE FROM phone_login_codes WHERE phone_e164=$1",[phone]);
-    const account=await db.query<{id:string;display_name:string;age_verified_at:Date|null}>(`INSERT INTO users(phone_e164,display_name)
+    // Consume the code without resetting its rate-limit window. Remove the HMAC.
+    await db.query("UPDATE phone_login_codes SET code_hmac='',expires_at=NOW(),attempts=5 WHERE phone_e164=$1",[phone]);
+    const account=await db.query<{id:string;display_name:string;age_verified_at:Date|null;is_active:boolean}>(`INSERT INTO users(phone_e164,display_name)
       VALUES($1,'New member') ON CONFLICT(phone_e164) DO UPDATE
-      SET phone_e164=EXCLUDED.phone_e164 RETURNING id,display_name,age_verified_at`,[phone]);
+      SET phone_e164=EXCLUDED.phone_e164 RETURNING id,display_name,age_verified_at,is_active`,[phone]);
+    if(!account.rows[0]!.is_active)throw new ApiError(403,"Account unavailable.");
     // Persist a single in-app reminder; do not send an OS push or force an age screen.
     // The partial unique index in migration 0014 prevents duplicate reminders on re-login.
     if(!account.rows[0]!.age_verified_at){

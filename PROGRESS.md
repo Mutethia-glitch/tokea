@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Owner reports missing host chat entries and Send location button, obsolete Muratina attribution, requests/accepts and keyboard concerns. Found request-derived Chats list and prior native CI failure (FlatList header null). Added authoritative /v1/chats, host pre-share before first approval, persistent top location action, request eligibility/expiry flags and checks, refresh polling/pull-to-refresh, active composer auto-focus and read-only closed chat. Embedded exact owner photo from delivered patch and removed unrelated credit/remote fallback. Added signed HTTP/service/static regression checks. Prior API CI passed; previous native CI failed. Backend regression and build CI passed (48335731613, 48335960619); native CI exposed React Native 0.88 TextInput ref type mismatch, corrected to ComponentRef<typeof TextInput>. Final CI/device QA pending; no new migration/native dependency. Publication rights and production privacy/push gates remain open.
+**Current milestone:** Owner requested full repository audit. Baseline tree 5b2c707 contains 245 tracked files; both CI runs 48336311257/48336292876 passed. Review found OTP first-row race and cooldown reset, age upload first-row race, test DB safety gap, profile orphan on DB connect failure and invalid key caching; patched with synthetic OTP regressions. Further audit and CI/device QA pending; no production activity. Direct full checkout unavailable in assistant runtime.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -457,6 +457,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — audit pass: authentication, storage and test safety
+- Serialized OTP issuance on missing rows, preserved cooldown while removing consumed HMAC, rejected inactive accounts, added mocked concurrency/replay checks. Serialized initial identity uploads, fixed profile cleanup on connection failure and RSA cache validation. Globally gated Vitest to isolated DB. Baseline CI green; new checks pending. No production or member DB tests.
 
 ### 2026-12-09 — composer typecheck correction
 - API integration/build passed for host conversation/request changes. Native typecheck found TextInputType ref mismatch; use React ComponentRef<typeof TextInput> to match native input instance. Final CI and Android keyboard behavior pending.

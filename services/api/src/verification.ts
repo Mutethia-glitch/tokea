@@ -48,6 +48,10 @@ export async function uploadDocument(user:AuthenticatedUser,kind:"id"|"selfie",b
   let old:string|null=null;
   try {
     await db.query("BEGIN");
+    // Serialize initial uploads, including when no case exists yet.
+    await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["age-upload:"+user.id]);
+    const account=await db.query("SELECT 1 FROM users WHERE id=$1 AND is_active AND age_verified_at IS NULL",[user.id]);
+    if(!account.rowCount)throw new ApiError(409,"Account no longer eligible for review.");
     const recent=await db.query<ReviewCase>("SELECT * FROM age_verification_cases WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[user.id]);
     let row=recent.rows[0];
     if(row?.status==="pending")throw new ApiError(409,"Age review is already in progress.");
@@ -150,7 +154,6 @@ export async function decideVerification(admin:AuthenticatedUser,id:string,decis
   await requireAdmin(admin);
   if(!uuid.safeParse(id).success)throw new ApiError(400,"Invalid verification ID.");
   const db=await pool.connect();
-  let idKey:string|null=null,selfieKey:string|null=null;
   try{
     await db.query("BEGIN");
     await requireAdmin(admin,false,db);
