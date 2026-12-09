@@ -1,12 +1,11 @@
-import { LOCAL_MURATINA_SOURCE } from "./muratina-local";
 import type { ReactNode } from "react";
-import { ImageBackground, Linking, Pressable, Text, View } from "react-native";
+import { ImageBackground, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { getDrinkBanner } from "./drink-photos";
 import { PersonAvatar } from "./person-avatar";
 import { colors, layout, space } from "./theme";
 import { displayCopy } from "./display-copy";
-import type { NativeSession, Category } from "./sessions";
+import type { NativeSession } from "./sessions";
 import { meetupTimeLabel } from "./meetup-time";
 
 const bannerColors:Record<string,string>={
@@ -50,16 +49,6 @@ export function VerifiedBadge({size=19}:{size?:number}){
     <Ionicons name="checkmark-circle" color="#1684E8" size={size}/>
   </View>;
 }
-export function BannerCredit({category}:{category:Category}){
-  if(category!=="Muratina"||LOCAL_MURATINA_SOURCE==="owner-supplied")return null;
-  return <View style={{flexDirection:"row",flexWrap:"wrap",gap:4,marginTop:5}}>
-    <Text accessibilityRole="link" onPress={()=>void Linking.openURL("https://commons.wikimedia.org/wiki/File:%22Mratina%22_drink_served_in_a_calabash.jpg").catch(()=>{})}
-      style={{fontSize:10,color:colors.muted}}>Photo: Re-sendings · cropped to fit ·</Text>
-    <Text accessibilityRole="link" onPress={()=>void Linking.openURL("https://creativecommons.org/licenses/by-sa/4.0/").catch(()=>{})}
-      style={{fontSize:10,color:colors.brand}}>CC BY-SA 4.0</Text>
-  </View>;
-}
-
 export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=>void}){
   const bg=bannerColors[session.category]??colors.brandSoft;
   return <Pressable onPress={onPress} accessibilityRole="button"
@@ -106,7 +95,6 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
         <Ionicons name="navigate-outline" color={colors.brand} size={13}/>
         <Text style={{fontSize:11,fontWeight:"700",color:colors.brand}}>{session.distanceLabel}</Text>
       </View>:null}
-      <BannerCredit category={session.category}/>
     </View>
   </Pressable>;
 }

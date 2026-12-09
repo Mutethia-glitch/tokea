@@ -9,7 +9,7 @@ Most assets use the free [Unsplash License](https://unsplash.com/license) via st
 | Beer | Beer at a table | [Unsplash image](https://images.unsplash.com/photo-1535958636474-b021ee887b13) (existing approved selection) |
 | Wine | **Several glasses at a group wine tasting** | [Julie Sd, Unsplash](https://unsplash.com/photos/a-group-of-wine-glasses-sitting-on-top-of-a-table-fDTv0BqaiFw) |
 | Cocktails | Prepared cocktail | [Unsplash image](https://images.unsplash.com/photo-1544145945-f90425340c7e) (existing) |
-| Muratina | Traditional Kenyan Muratina in a calabash | Owner-supplied 447×447 photograph received 2026-12-09; local JPEG patch provided separately (metadata stripped). Confirm copyright/publication rights before launch. Until that patch is installed, the default fallback remains [Wikimedia Commons, Re-sendings, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:%22Mratina%22_drink_served_in_a_calabash.jpg) with in-app attribution. No longer fetch this image with the preparation script. |
+| Muratina | Traditional Muratina in a calabash | Owner-supplied 447×447 photograph, embedded as metadata-stripped JPEG in `src/muratina-local.ts`. Publication rights must be confirmed before release. No Wikimedia fallback or unrelated credit. |
 | Whiskey | Whisky bottle and serving glass | [Nurlan Isazade, Unsplash](https://unsplash.com/photos/a-bottle-of-whisky-next-to-a-glass-on-a-table-8FhLEwsnloU) |
 | Vodka | Vodka bottle and multiple shot glasses | [Andrey Ilkevich, Unsplash](https://unsplash.com/photos/a-bottle-of-vodka-next-to-three-shot-glasses-Je_kzOFP7RU) |
 | Gin | Two gin and tonic glasses with grapefruit | [Gaby Yerden, Unsplash](https://unsplash.com/photos/a-couple-of-glasses-filled-with-drinks-on-top-of-a-table-qwmdqJdbpiU) |
@@ -23,4 +23,4 @@ Most assets use the free [Unsplash License](https://unsplash.com/license) via st
 
 **Phase 1 rule:** all posts in a category share its stable banner. Phase 2 (explicit banner choice per post, possible `bannerKey`) is intentionally deferred. Do not claim distinct banner assets are packaged for offline use or that remote URLs were visually loaded in the owner's emulator until device QA.
 
-To install the owner-supplied photo, copy the provided muratina-local.ts into src, or run bun run prepare:muratina with a local image path. All three banner surfaces use the same local data URI. The generated file must be committed separately by the owner after verifying display and rights; binary upload from the assistant runtime was unavailable. The owner-provided photograph is not attributed to the Wikimedia photographer.
+The supplied photo is committed and shared by all three banner surfaces. No external fetch is needed. Retain provenance and confirm publication rights before launch.

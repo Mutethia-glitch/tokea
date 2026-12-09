@@ -8,7 +8,7 @@ import { LOCAL_MURATINA } from "./muratina-local";
  * same photo, including after app restart or on another user's device.
  *
  * Most photos: Unsplash License (https://unsplash.com/license).
- * Muratina: owner-supplied local photo when installed, otherwise licensed Wikimedia fallback; see source notes.
+ * Muratina: owner-supplied local photograph; see source notes.
  * Sources and the reason for each selection: ../BANNER_PHOTO_SOURCES.md.
  * Remote image delivery needs connectivity; a category-colored background
  * remains visible if a photo cannot load.
@@ -20,7 +20,7 @@ export const DRINK_PHOTOS:Readonly<Record<Category,string>>={
   // A proper group wine-tasting photo with multiple filled glasses.
   Wine:unsplash("photo-1690986535140-dc095e75b726"),
   Cocktails:unsplash("photo-1544145945-f90425340c7e"),
-  Muratina:LOCAL_MURATINA??"https://upload.wikimedia.org/wikipedia/commons/6/63/%22Mratina%22_drink_served_in_a_calabash.jpg",
+  Muratina:LOCAL_MURATINA??"",
   Whiskey:unsplash("photo-1696182736807-5d21e38056ec"),
   Vodka:unsplash("photo-1649344860373-fd507ac705eb"),
   Gin:unsplash("photo-1633119368937-9993a58cdaaa"),

@@ -5,7 +5,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { EmptyState, GateCard, Heading, Screen } from "@/ui";
 import { colors, layout, space, fieldStyle } from "@/theme";
 import { displayCopy } from "@/display-copy";
-import { Action, MessageBox, Pill, BannerCredit, VerifiedBadge } from "@/native-cards";
+import { Action, MessageBox, Pill, VerifiedBadge } from "@/native-cards";
 import { getDrinkBanner } from "@/drink-photos";
 import { listRequests, loadSession, requestToJoin, takeDownMeetup, type NativeRequest, type NativeSession } from "@/sessions";
 import { getVerificationStatus } from "@/verification";
@@ -84,7 +84,6 @@ export default function SessionDetailsScreen(){
           </Text>
         </View>
       </ImageBackground>
-      <BannerCredit category={session.category}/>
       <Heading title={session.title}
         subtitle={displayCopy(session.category)+" · "+displayCopy(session.neighbourhood)}/>
       {session.bio?.trim()?<Text style={{color:colors.muted,fontSize:14,lineHeight:22,marginBottom:18}}>{displayCopy(session.bio)}</Text>:null}

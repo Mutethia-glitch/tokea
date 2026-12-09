@@ -9,7 +9,7 @@ import { colors, layout, space, fieldStyle } from "@/theme";
 import { getDrinkBanner } from "@/drink-photos";
 import { kenyaTime, todayMeetupStart, durationLabel } from "@/meetup-time";
 import { approximateNamedArea } from "@/device-location";
-import { Action, Pill, BannerCredit } from "@/native-cards";
+import { Action, Pill } from "@/native-cards";
 import { CATEGORIES, publishSession, type Category } from "@/sessions";
 
 const inputStyle=fieldStyle;
@@ -135,7 +135,6 @@ export default function HostScreen(){
               fontSize:17,lineHeight:22}}>{title.trim()||"Your next great meetup"}</Text>
           </View>
         </ImageBackground>
-        <BannerCredit category={category}/>
         <Text style={{fontSize:11,color:colors.muted,marginTop:9,lineHeight:18}}>
           This photo changes with your drink category and appears on your post in Discover.
         </Text>

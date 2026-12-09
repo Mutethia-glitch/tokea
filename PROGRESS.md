@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-09  
-**Current milestone:** Host chat list excluded owned sessions before approval; prior native CI failed TS2322 (FlatList header null). Backend adds authorized /v1/chats, host-only pre-share before first guest, request eligibility/expiry flags and checks; signed HTTP and service regression tests added. Native chat/request lists and composer auto-focus wired, top host location control added; photo patch pending. CI/local device QA pending; no new migration.
+**Current milestone:** Owner reports missing host chat entries and Send location button, obsolete Muratina attribution, requests/accepts and keyboard concerns. Found request-derived Chats list and prior native CI failure (FlatList header null). Added authoritative /v1/chats, host pre-share before first approval, persistent top location action, request eligibility/expiry flags and checks, refresh polling/pull-to-refresh, active composer auto-focus and read-only closed chat. Embedded exact owner photo from delivered patch and removed unrelated credit/remote fallback. Added signed HTTP/service/static regression checks. Prior API CI passed; previous native CI failed. Latest CI/device QA pending; no new migration/native dependency. Publication rights and production privacy/push gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub checked-in approved preview (`src/components/tokea/onboarding.tsx`, `bits.tsx`, `src/styles.css`), not the older Lovable prototype
 
@@ -31,6 +31,9 @@
 | Kenya legal review | **Pre-launch blocker** | Updated draft privacy notice for ID/selfie, restricted admin review, metadata and deletion; mandatory DPIA/ODPC legal review and 24h deletion assurance before live collection |
 
 ## Immediate next steps
+
+- [x] Repair owned chat visibility, private location pre-share, request eligibility/expiry, chat keyboard and obsolete photo credit. Exact owner photo now committed. Correct previous FlatList header type error.
+- [ ] Verify CI, rebuild API and reload Metro; test existing hosted meetups and a separate approved test guest through requests/accept/decline/cancel, earlier history, shared location and keyboard. No live device QA yet.
 
 - [x] Received correct owner Muratina photograph, prepared local JPEG source patch with metadata omitted, updated local preparation/credit wiring; actual asset installation and rendering pending. Confirm publication rights before release.
 - [ ] Verify host/guest history and persistent location controls on emulator, including legacy posts and late joiners. CI pending.
@@ -454,6 +457,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 **CI result:** Commit `122e8f2` completed both push and PR workflows; all native-foundation, API-foundation and build-and-test jobs were successful (runs 44660227149 / 44660233793). These checks do NOT confirm pixel-perfect matching or in-app OTP on an emulator. **Next actions:** User should pull the committed update on same branch (`git pull --ff-only origin feat/kenya-otp-gmail-photos-push-local`; only if local state still compatible), `cd apps/mobile; bun run typecheck`, restart Metro `bunx expo start --dev-client --localhost -c`. Emulator `.env.local`: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4400` and `EXPO_PUBLIC_ALLOW_LOOPBACK_HTTP=true` (local emulator only, NEVER physical/production). Check welcome route from signed-out Discover, logo parity, adult notice and bullets. Actual native OTP login and restricted unverified account flow still require emulator checks. Don't treat an API 200 or push enqueue as actual age verification or device delivery. Continue recording milestone status and handover in this file.
 
 ## Changelog
+
+### 2026-12-09 — supplied photo committed and obsolete credit removed
+- Recovered exact owner-supplied local JPEG TypeScript patch (43,998 bytes), committed it and removed Wikimedia fallback/credit from all three banner surfaces. Publication rights confirmation and device QA pending. No new schema or native dependency.
 
 ### 2026-12-09 — native chat and keyboard repair
 - Chats uses authorized conversation API rather than accepted requests. Requests refresh on focus/poll/pull and reflect eligibility flags. Composer focuses once on active chat entry; tapping remains available, closed chats read-only. Location action above message list, host can pre-share privately. Fixed prior TS2322 FlatList header null. CI/device QA pending.

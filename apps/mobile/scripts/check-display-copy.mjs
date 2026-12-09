@@ -102,7 +102,7 @@ assert.equal(todayMeetupStart("00:01",new Date("2026-12-09T21:00:00Z"))?.toISOSt
 assert.equal(durationLabel(90),"1 hr 30 min");
 assert.ok(host.includes('accessibilityLabel="Meeting place"')&&!host.includes('accessibilityLabel="Session date"'));
 assert.ok(discover.includes("automaticNearbyArea")&&!discover.includes("Use my location")&&nativeCards.includes("distanceLabel"));
-assert.ok(DRINK_PHOTOS.Muratina.startsWith("https://upload.wikimedia.org/")||DRINK_PHOTOS.Muratina.startsWith("data:image/jpeg;base64,"));
+assert.ok(DRINK_PHOTOS.Muratina.startsWith("data:image/jpeg;base64,"));
 assert.ok(profile.includes("My meetups")&&profile.includes("Take down meetup")&&profile.includes("approved?<VerifiedBadge"));
 assert.ok(nativeCards.includes("session.hostVerified===true")&&sessionDetails.includes("session.hostVerified===true"));
 console.log("Same-day hosting, custom places, nearby location, host management and verification badge checks passed.");
@@ -152,7 +152,7 @@ assert.ok(chat.includes("Open shared meeting location")&&chat.includes("Load ear
 
 const {LOCAL_MURATINA_SOURCE}=await import("../src/muratina-local.ts");
 if(LOCAL_MURATINA_SOURCE==="owner-supplied")assert.ok(DRINK_PHOTOS.Muratina.startsWith("data:image/jpeg;base64,"));
-assert.ok(nativeCards.includes('LOCAL_MURATINA_SOURCE==="owner-supplied"'),"Do not misattribute owner-supplied photograph to Wikimedia");
+assert.ok(!nativeCards.includes("Re-sendings")&&!nativeCards.includes("BannerCredit")&&!host.includes("BannerCredit")&&!sessionDetails.includes("BannerCredit"),"No unrelated attribution on supplied photo");
 
 const chatsTab=await readFile(new URL("../app/(tabs)/chats.tsx",import.meta.url),"utf8");
 const requestsTab=await readFile(new URL("../app/(tabs)/requests.tsx",import.meta.url),"utf8");
