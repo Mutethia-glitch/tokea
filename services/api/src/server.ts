@@ -6,6 +6,7 @@ import { checkPushReceipts } from "./push-receipts.js";
 import { prepareStore } from "./private-photos.js";
 import { purgeExpiredVerificationPhotos } from "./verification.js";
 import { purgeFinishedInvitations } from "./admin-invites.js";
+import { purgeEndedMeetupAreas } from "./sessions.js";
 import { purgeFinishedStaffSessions } from "./staff-sessions.js";
 import { drainProfilePhotoDeletions,sweepProfilePhotoOrphans } from "./profile-photos.js";
 
@@ -31,9 +32,10 @@ await purgeExpiredVerificationPhotos().catch(e=>
   console.error("Initial identity-document cleanup needs attention",e));
 photoCleanup=setInterval(()=>void purgeExpiredVerificationPhotos()
   .catch(e=>console.error("Identity document expiration cleanup error",e)),30_000);
+void purgeEndedMeetupAreas().catch(()=>console.error("Meetup area cleanup needs attention"));
 void purgeFinishedInvitations().catch(e=>console.error("Invite cleanup error",e));
 void purgeFinishedStaffSessions().catch(()=>console.error("Staff session cleanup needs attention"));
-const inviteCleanup=setInterval(()=>void Promise.all([purgeFinishedInvitations(),purgeFinishedStaffSessions()])
+const inviteCleanup=setInterval(()=>void Promise.all([purgeFinishedInvitations(),purgeFinishedStaffSessions(),purgeEndedMeetupAreas()])
   .catch(()=>console.error("Invitation or staff session cleanup needs attention")),60_000);
 const avatarCleanup=setInterval(()=>void (async()=>{
   if(process.env.PROFILE_PHOTOS_ENABLED==="true"){

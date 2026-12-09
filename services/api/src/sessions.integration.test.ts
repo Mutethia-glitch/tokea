@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { pool } from "./db.js";
-import { createSession, discoverSessions, getSession } from "./sessions.js";
+import { createSession, createSessionSchema, discoverSessions, getSession, purgeEndedMeetupAreas, distanceLabel, validMeetupTime, takeDownMeetup, myMeetups } from "./sessions.js";
 import { cancelRequest, listRequests, requestToJoin } from "./requests.js";
 import { decideJoinRequest } from "./decisions.js";
 import { getMessages, sendMessage } from "./messages.js";
@@ -20,7 +20,7 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     await insertUser(guest,"Local guest");
     await insertUser(stranger,"No membership");
     await insertUser(other,"Other member");
-    const start=new Date(Date.now()+60*60*1000).toISOString();
+    const start=new Date().toISOString();
     const end=new Date(Date.now()+3*60*60*1000).toISOString();
     const created=await createSession(host,{title:"Muratina meet & greet",category:"Muratina",
       neighbourhood:"Kileleshwa",guestCapacity:2,startsAt:start,endsAt:end});
@@ -32,6 +32,29 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     expect(JSON.stringify(found)).not.toMatch(/latitude|longitude|gps|coordinates/i);
     expect((await getSession(guest,sessionId)).category).toBe("Muratina");
     expect((await discoverSessions(guest,{category:"Vodka"})).some(s=>s.id===sessionId)).toBe(false);
+  });
+  it("ranks custom meetup areas privately and permits only the host to take down a post",async()=>{
+    const startsAt=new Date().toISOString(),endsAt=new Date(Date.now()+3_600_000).toISOString();
+    const input={title:"Local public meetup",category:"Tea" as const,neighbourhood:"Kikuyu",guestCapacity:2,startsAt,endsAt};
+    const near=await createSession(host,createSessionSchema.parse({...input,area:{latitude:-1.25001,longitude:36.66002}}));
+    const far=await createSession(host,createSessionSchema.parse({...input,neighbourhood:"Ruiru",area:{latitude:-1.15,longitude:36.96}}));
+    const listed=await discoverSessions(stranger,{category:"Tea",viewer:{latitude:-1.25,longitude:36.66}});
+    expect(listed.findIndex(s=>s.id===near.id)).toBeLessThan(listed.findIndex(s=>s.id===far.id));
+    expect(listed.find(s=>s.id===near.id)?.distanceLabel).toBe("<0.3km away");
+    expect(listed.find(s=>s.id===near.id)?.hostVerified).toBe(true);
+    expect(JSON.stringify(listed)).not.toMatch(/latitude|longitude|area_lat_cell|area_lon_cell|coordinates|distance_km/i);
+    expect((await myMeetups(host)).some(s=>s.id===near.id)).toBe(true);
+    await expect(takeDownMeetup(stranger,near.id)).rejects.toMatchObject({status:403});
+    const join=await requestToJoin(stranger,near.id,{partySize:1,intro:"Synthetic"});
+    await takeDownMeetup(host,near.id);
+    await takeDownMeetup(host,near.id);
+    expect((await listRequests(stranger)).sent.find(r=>r.id===join.requestId)?.status).toBe("cancelled");
+    expect((await getInbox(stranger)).filter(n=>n.kind==="session_cancelled")).toHaveLength(1);
+    expect((await discoverSessions(stranger,{})).some(s=>s.id===near.id)).toBe(false);
+    expect((await pool.query("SELECT area_lat_cell,area_lon_cell FROM sessions WHERE id=$1",[near.id])).rows[0]).toEqual({area_lat_cell:null,area_lon_cell:null});
+    await pool.query("UPDATE sessions SET starts_at=NOW()-INTERVAL '2 hours',ends_at=NOW()-INTERVAL '1 hour' WHERE id=$1",[far.id]);
+    await purgeEndedMeetupAreas();
+    expect((await pool.query("SELECT area_lat_cell,area_lon_cell FROM sessions WHERE id=$1",[far.id])).rows[0]).toEqual({area_lat_cell:null,area_lon_cell:null});
   });
   it("notifies host on joining; protects the chat until approval",async()=>{
     await registerDevice(host,`ExpoPushToken[host_${host.replaceAll("-","")}]`,"android");
@@ -70,3 +93,12 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
   });
 });
 afterAll(async()=>{if(hasDB)await pool.end();});
+
+describe("EAT meetup boundaries",()=>{
+  it("requires today's start and permits a finish after midnight",()=>{
+    const now=Date.parse("2026-12-09T20:00:00Z");
+    expect(validMeetupTime("2026-12-09T20:30:00Z","2026-12-09T22:00:00Z",now)).toBe(true);
+    expect(validMeetupTime("2026-12-09T21:00:00Z","2026-12-09T22:00:00Z",now)).toBe(false);
+    expect(distanceLabel(0.29)).toBe("<0.3km away");
+  });
+});

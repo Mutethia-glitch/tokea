@@ -11,7 +11,7 @@ import { requestCodeSchema,verifyCodeSchema,refreshSchema,
 import { decideJoinRequest } from "./decisions.js";
 import { getInbox, markInboxRead, markAllInboxRead } from "./inbox.js";
 import { registerDevice, unregisterDevice } from "./devices.js";
-import { createSession, createSessionSchema, discoverSchema, discoverSessions, getSession } from "./sessions.js";
+import { createSession, createSessionSchema, discoverSchema, nearbySchema, discoverSessions, getSession, myMeetups, takeDownMeetup } from "./sessions.js";
 import { cancelRequest, listRequests, requestSchema, requestToJoin } from "./requests.js";
 import { getMessages, messageSchema, sendMessage } from "./messages.js";
 import { decideVerification, decisionSchema as reviewSchema, getVerificationStatus, listReviewQueue,
@@ -174,6 +174,12 @@ export async function route(req:IncomingMessage,res:ServerResponse){
       const filters=discoverSchema.parse(Object.fromEntries(url.searchParams));
       return respond(res,200,{sessions:await discoverSessions(user.id,filters)});
     }
+    if(method==="POST"&&path==="/v1/sessions/nearby"){
+      return respond(res,200,{sessions:await discoverSessions(user.id,nearbySchema.parse(await parseBody(req)))});
+    }
+    if(method==="GET"&&path==="/v1/sessions/mine"){
+      return respond(res,200,{sessions:await myMeetups(user.id)});
+    }
     const sessionPath=new RegExp("^/v1/sessions/"+uuid+"$").exec(path);
     if(method==="GET"&&sessionPath)
       return respond(res,200,{session:await getSession(user.id,sessionPath[1]!)});
@@ -194,6 +200,8 @@ export async function route(req:IncomingMessage,res:ServerResponse){
 
     // All hosting, joining, deciding and messaging are server-side age gated.
     requireVerifiedAdult(user);
+    if(method==="DELETE"&&sessionPath)
+      return respond(res,200,await takeDownMeetup(user.id,sessionPath[1]!));
     if(method==="POST"&&path==="/v1/sessions"){
       const input=createSessionSchema.parse(await parseBody(req));
       return respond(res,201,await createSession(user.id,input));

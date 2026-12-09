@@ -116,7 +116,7 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect(unverified.status).toBe(200);
     const forbiddenHost = await request("/v1/sessions", unverifiedToken, "POST", {
       title: "Should not be created",category:"Tea",neighbourhood:"Westlands",
-      guestCapacity:2,startsAt:new Date(Date.now()+3_600_000).toISOString(),
+      guestCapacity:2,startsAt:new Date().toISOString(),
       endsAt:new Date(Date.now()+7_200_000).toISOString(),
     });
     expect(forbiddenHost.status).toBe(403);
@@ -164,7 +164,7 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
       category: "Muratina",
       neighbourhood: "Kileleshwa",
       guestCapacity: 2,
-      startsAt: new Date(Date.now() + 3_600_000).toISOString(),
+      startsAt:new Date().toISOString(),
       endsAt: new Date(Date.now() + 7_200_000).toISOString(),
     });
     expect(created.status).toBe(201);
@@ -218,7 +218,7 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     const meetup={
       title:"Synthetic tea meetup for approved adults",
       category:"Tea",neighbourhood:"Westlands",guestCapacity:2,
-      startsAt:new Date(Date.now()+2*3_600_000).toISOString(),
+      startsAt:new Date().toISOString(),
       endsAt:new Date(Date.now()+4*3_600_000).toISOString(),
     };
     const joinPath="/v1/sessions/"+sessionId+"/requests";
@@ -282,7 +282,7 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     const status=await request("/v1/verification/status",declinedToken);
     expect(status.json.verified).toBe(false);
     expect(status.json.status).toBe("declined");
-    expect((await request("/v1/sessions",unverifiedToken,"POST",meetup)).status).toBe(201);
+    expect((await request("/v1/sessions",unverifiedToken,"POST",{...meetup,startsAt:new Date().toISOString(),endsAt:new Date(Date.now()+2*3_600_000).toISOString()})).status).toBe(201);
     expect((await request(joinPath,unverifiedToken,"POST",
       {partySize:1,intro:"Synthetic approved participant"})).status).toBe(201);
     expect((await request("/v1/sessions",declinedToken,"POST",meetup)).status).toBe(403);
