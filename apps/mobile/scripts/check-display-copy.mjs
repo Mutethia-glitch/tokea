@@ -246,3 +246,16 @@ assert.ok(!bannerSelectorSource.includes("PREPARED_BANNERS")&&!bannerSelectorSou
 assert.ok(chat.includes('behavior={Platform.OS==="android"?"height":"padding"}')&&chat.includes('keyboardVerticalOffset={insets.top}')&&chat.includes('style={{flex:1,minHeight:0}} maintainVisibleContentPosition')&&chat.includes('{chatOpen?<View style={{flexShrink:0,')&&chat.includes('onLayout={()=>{if(follow.current&&!loadingOlder)list.current?.scrollToEnd'),"Chat composer must remain outside the shrinking message timeline with explicit keyboard avoidance");
 
 assert.ok(design.includes("LOCAL_NIGHTLIFE_HERO")&&!design.includes("LOCAL_WELCOME")&&welcome.includes("Two women smiling together at a Nairobi nightclub")&&welcome.includes("opacity:1"),"Use the owner-selected nightlife photograph without stale cafe overrides or excessive dimming");
+
+// Behavioral regressions: confirmed images cannot become pending after remote deletion.
+const {avatarSyncAction,avatarDisplayOrder}=await import("../src/avatar-sync-policy.ts");
+assert.equal(avatarSyncAction(null,null),"none");
+assert.equal(avatarSyncAction("draft",null),"upload");
+assert.equal(avatarSyncAction("draft","old"),"upload");
+assert.equal(avatarSyncAction("synced","synced"),"reconcile");
+assert.deepEqual(avatarDisplayOrder("synced",null,true,false),[null]);
+assert.deepEqual(avatarDisplayOrder("synced","new-server",true,true),["new-server","synced"]);
+assert.deepEqual(avatarDisplayOrder("draft","old-server",false,true),["draft","old-server"]);
+assert.deepEqual(avatarDisplayOrder(null,"remote",false,true),["remote"]);
+assert.ok(profilePhotoSource.includes('action==="reconcile"')&&profilePhotoSource.includes("await removeLocalProfilePhoto(id)")&&avatarSource.includes("avatarDisplayOrder("));
+console.log("Avatar deletion, draft retry and cross-device display policy passed.");

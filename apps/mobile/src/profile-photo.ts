@@ -2,6 +2,7 @@ import { Directory,File,Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { api } from "./api";
 import { currentUserId,authGeneration } from "./phone-login";
+import { avatarSyncAction } from "./avatar-sync-policy";
 
 export type PublicProfile={id:string;displayName:string;phone:string|null;hasPhoto:boolean;
   photoVersion:string|null;ageVerified:boolean;};
@@ -19,6 +20,13 @@ export async function currentAvatarUri(expectedUserId?:string){
   if(!uri||epoch!==authGeneration())return null;
   const file=new File(uri);
   return file.exists?uri:null;
+}
+/** A confirmed local copy is not a pending upload; check the current account after storage reads. */
+export async function isConfirmedAvatar(uri:string,userId:string){
+  const epoch=authGeneration();
+  if(await currentUserId()!==userId||epoch!==authGeneration())return false;
+  const marker=await SecureStore.getItemAsync(syncedKey(userId));
+  return epoch===authGeneration()&&marker===uri;
 }
 /** Profile pictures survive app restarts. Identity-check images never use this folder. */
 export function persistProfilePhoto(uri:string){
@@ -81,12 +89,19 @@ export function ensureProfilePhotoSynced(){
     if(!id||epoch!==authGeneration())return false;
     const uri=await currentAvatarUri(id);
     if(!uri||epoch!==authGeneration())return false;
-    if(await SecureStore.getItemAsync(syncedKey(id))===uri){
-      const profile=await loadPublicProfile();
-      if(profile.id===id&&profile.hasPhoto)return false;
-    }
+    const action=avatarSyncAction(uri,await SecureStore.getItemAsync(syncedKey(id)));
     if(epoch!==authGeneration())return false;
-    return uploadProfilePhoto(uri,epoch);
+    if(action==="reconcile"){
+      const profile=await loadPublicProfile();
+      if(profile.id!==id||epoch!==authGeneration())return false;
+      // A deletion on another device must not be undone by a previously synced copy.
+      if(!profile.hasPhoto&&await currentAvatarUri(id)===uri&&epoch===authGeneration()){
+        await removeLocalProfilePhoto(id);
+        return true;
+      }
+      return false;
+    }
+    return action==="upload"?uploadProfilePhoto(uri,epoch):false;
   });
   automatic=task;
   void task.finally(()=>{if(automatic===task)automatic=null;}).catch(()=>{});

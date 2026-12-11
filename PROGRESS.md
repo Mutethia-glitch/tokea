@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-11  
-**Current milestone:** Patch 2.4 accepted on physical Samsung by owner after successful CI 48841009756; owner confirms new nightlife welcome hero and keyboard positioning work. Move to pre-launch stabilization and comprehensive codebase audit. Production photo permissions, reproducible native builds/Worklets, production services and release readiness remain outstanding.
+**Current milestone:** Pre-launch audit pass 1: accepted baseline CI verified; fixed confirmed avatar resurrection after remote deletion and stale local precedence; added read-only native dependency baseline report. Full CI and two-device avatar QA pending. Native/API lockfiles, Worklets root cause, comprehensive audit and production gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub native app remains the implementation authority. Owner approved the Tokea Mobile UI Concept in Lovable (project fe9b6fa2-db40-4266-b91e-32d8324444b1) as the exact visual reference for welcome, request-to-join and shared action styling; retain real API and gates, not prototype data.
 
@@ -1183,3 +1183,8 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 - CI run 48841009756: all four jobs passed; Vercel succeeded at 525f4e8. Owner initially reported Metro startup issue; Metro subsequently started after troubleshooting. Exact startup root cause not established.
 - Owner confirms everything works after launching on Samsung, including requested welcome hero load/framing and chat keyboard positioning checks. Close Patch 2.3/2.4 user-facing acceptance. This is owner-reported physical QA, not an exhaustive independently executed device test. No code change in this acceptance entry.
 - Next: stabilize Worklets/native dependency reproducibility, perform comprehensive code audit and critical regression coverage, verify production environment/security/privacy/moderation/push/OTP, obtain photo rights or replace uncleared assets, then release beta. Do not treat development acceptance as production clearance.
+
+
+### 2026-12-11 — Pre-launch audit pass 1
+- Baseline acceptance CI 48842592811 passed. See docs/PRELAUNCH_AUDIT.md for evidence, scope, findings and remaining gates. Mobile/API lack committed Bun/npm/Yarn lockfiles; CI mobile screens resolved 4.31.0 and reports React peer mismatch. No dependency change until the accepted installed graph is captured.
+- Fixed confirmed avatar retry resurrecting another-device deletion and server-vs-local display precedence; retain pending drafts, refresh Profile local state after reconciliation. Added behavioral policy tests and read-only native-baseline script. New CI and cross-device testing pending. No claim of full-file audit or Worklets resolution.

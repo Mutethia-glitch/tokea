@@ -32,12 +32,12 @@ export default function ProfileScreen(){
     let active=true;const epoch=authGeneration();
     void currentUserId().then(id=>{if(active&&epoch===authGeneration())setCurrentId(id);});
     void refreshMeetups();
-    void currentAvatarUri().then(uri=>{if(active&&epoch===authGeneration())setAvatar(uri);});
+    void currentAvatarUri().then(uri=>{if(active&&epoch===authGeneration())setAvatar(uri);}).catch(()=>{});
     void getVerificationStatus().then(v=>{if(active&&epoch===authGeneration())setVerification(v);}).catch(()=>{if(active)setVerification(null);});
     void loadPublicProfile().then(data=>{
       if(active&&epoch===authGeneration()){setProfile(data);setName(data.displayName);}
     }).catch(()=>{if(active)setProfile(null);});
-    void ensureProfilePhotoSynced().then(async()=>{if(active&&epoch===authGeneration()){const next=await loadPublicProfile();if(active&&epoch===authGeneration()){setProfile(next);if(next.hasPhoto)setSyncFailed(false);}}}).catch(()=>{if(active&&epoch===authGeneration())setSyncFailed(true);});
+    void ensureProfilePhotoSynced().then(async()=>{if(active&&epoch===authGeneration()){const next=await loadPublicProfile();const local=await currentAvatarUri();if(active&&epoch===authGeneration()){setProfile(next);setAvatar(local);if(next.hasPhoto||!local)setSyncFailed(false);}}}).catch(()=>{if(active&&epoch===authGeneration())setSyncFailed(true);});
     return()=>{active=false;};
   },[refreshMeetups]));
   async function chooseAvatar(){
