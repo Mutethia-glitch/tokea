@@ -93,7 +93,7 @@ export default function JoinRequestScreen(){
         {!busy&&session&&verified&&!session.isHost&&!submitted&&session.seatsLeft===0?<EmptyState icon="people-outline" title="This meetup is full" description="There are no open seats." action="Back to Discover" onPress={()=>router.replace("/(tabs)")}/>:null}
         {!busy&&session&&verified&&!session.isHost&&!submitted&&session.seatsLeft>0?<View style={{gap:16}}>
           <View style={{flexDirection:"row",gap:12,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.card,padding:16}}>
-            <Image source={{uri:banner.uri}} onError={banner.onError} resizeMode="cover" style={{width:80,height:80,borderRadius:16,backgroundColor:c.lilac}}/>
+            <Image source={{uri:banner.uri}} onError={banner.onError} resizeMode={banner.resizeMode} style={{width:80,height:80,borderRadius:16,backgroundColor:c.lilac}}/>
             <View style={{flex:1,justifyContent:"center",gap:4}}>
               <Text style={{...textBase,fontSize:10,fontWeight:"800",letterSpacing:.7,color:c.primary}}>{(session.category+" · "+session.neighbourhood).toUpperCase()}</Text>
               <Text style={{...textBase,fontSize:13,lineHeight:20,fontWeight:"800"}} numberOfLines={2}>{displayCopy(session.title)}</Text>

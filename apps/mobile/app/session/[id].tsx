@@ -6,7 +6,7 @@ import { EmptyState, GateCard, Heading, Screen } from "@/ui";
 import { colors, layout, space } from "@/theme";
 import { displayCopy } from "@/display-copy";
 import { Action, MessageBox, VerifiedBadge } from "@/native-cards";
-import { getDrinkBanner } from "@/drink-photos";
+import { getDrinkBanner,BANNER_ASPECT_RATIO } from "@/drink-photos";
 import { chooseMeetupBanner, useMeetupBanner } from "@/meetup-banner";
 import { listRequests, loadSession, takeDownMeetup, updateMeetupBanner, type NativeRequest, type NativeSession } from "@/sessions";
 import { getVerificationStatus } from "@/verification";
@@ -73,8 +73,8 @@ export default function SessionDetailsScreen(){
     {error?<MessageBox text={error}/>:null}
     {session?<>
       <ImageBackground source={{uri:banner.uri}} onError={banner.onError}
-        imageStyle={{resizeMode:"cover"}}
-        style={{height:186,backgroundColor:colors.brandSoft,
+        resizeMode={banner.resizeMode}
+        style={{aspectRatio:BANNER_ASPECT_RATIO,backgroundColor:colors.brandSoft,
           justifyContent:"flex-end",overflow:"hidden",borderRadius:layout.cardRadius,marginBottom:space.md}}>
         <View style={{padding:19,backgroundColor:"rgba(31,22,52,.58)"}}>
           <Text style={{color:"#F4EAFF",fontSize:11,fontWeight:"800",

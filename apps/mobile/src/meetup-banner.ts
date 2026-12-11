@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { api } from "./api";
 import { authGeneration } from "./phone-login";
 import type { NativeSession,Category } from "./sessions";
-import { DRINK_FALLBACKS,getDrinkBanner } from "./drink-photos";
+import { DRINK_FALLBACKS,getDrinkBanner,bannerFit,DRINK_PHOTOS } from "./drink-photos";
 
 const MAX_BASE64=4*Math.ceil(2*1024*1024/3);
 export type BannerDraft={uri:string;base64:string};
@@ -45,10 +45,14 @@ export function useMeetupBanner(session:NativeSession|null,fallback:string){
     return()=>{active=false;};
   },[id,version,generation,key]));
   const custom=loaded?.key===key&&failed!==key;
-  return {uri:custom?loaded.uri:categoryImage.uri||fallback,onError:()=>custom?setFailed(key):categoryImage.onError()};
+  return {uri:custom?loaded.uri:categoryImage.uri||fallback,resizeMode:custom?"cover" as const:categoryImage.resizeMode,onError:()=>custom?setFailed(key):categoryImage.onError()};
 }
 
 export function useDefaultDrinkBanner(category?:Category){
-  const [failedCategory,setFailedCategory]=useState<Category|null>(null);
-  return {uri:category?(failedCategory===category?DRINK_FALLBACKS[category]??getDrinkBanner(category):getDrinkBanner(category)):"",onError:()=>{if(category)setFailedCategory(category);}};
+  const [failed,setFailed]=useState<{category:Category;uri:string}|null>(null);
+  const primary=category?getDrinkBanner(category):"";
+  const options=category?[...new Set([primary,DRINK_PHOTOS[category],DRINK_FALLBACKS[category]].filter((u):u is string=>!!u))]:[];
+  const index=failed?.category===category?options.indexOf(failed?.uri??"")+1:0;
+  const uri=options[Math.min(index,Math.max(0,options.length-1))]??"";
+  return {uri,resizeMode:bannerFit(category,uri),onError:()=>{if(category&&index<options.length-1)setFailed({category,uri});}};
 }

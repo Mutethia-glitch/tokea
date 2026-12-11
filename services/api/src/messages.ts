@@ -7,7 +7,7 @@ import { enqueueNotice } from "./notice.js";
 
 export const messageSchema=z.object({text:z.string().trim().min(1).max(500)}).strict();
 export const shareLocationSchema=z.object({venueName:z.string().trim().min(2).max(120).optional(),latitude:z.number().min(-5).max(5.5).optional(),longitude:z.number().min(33.5).max(42.5).optional()}).strict().refine(v=>(v.latitude===undefined)===(v.longitude===undefined)&&(v.latitude===undefined||v.venueName!==undefined),{message:"Choose a complete meeting pin."});
-type MessageRow={id:string;session_id:string;author_user_id:string;author_name:string;message_text:string;created_at:Date;venue_name?:string|null;venue_area?:string|null;latitude?:number|null;longitude?:number|null};
+type MessageRow={id:string;session_id:string;author_user_id:string;author_name:string;author_has_photo?:boolean;author_photo_version?:Date|null;message_text:string;created_at:Date;venue_name?:string|null;venue_area?:string|null;latitude?:number|null;longitude?:number|null};
 
 async function canAccess(db:PoolClient,actorId:string,sessionId:string,write:boolean) {
   if(!uuidPattern.test(sessionId))throw new ApiError(400,"Invalid session ID.");
@@ -34,7 +34,7 @@ async function canAccess(db:PoolClient,actorId:string,sessionId:string,write:boo
   return session.host_user_id;
 }
 const asDto=(m:MessageRow)=>({id:m.id,sessionId:m.session_id,authorId:m.author_user_id,
-  authorName:m.author_name,text:m.message_text,createdAt:m.created_at,
+  authorName:m.author_name,authorHasPhoto:m.author_has_photo??false,authorPhotoVersion:m.author_photo_version??null,text:m.message_text,createdAt:m.created_at,
   ...(m.venue_name!=null?{location:m.latitude!=null&&m.longitude!=null?{name:m.venue_name,latitude:m.latitude,longitude:m.longitude}:{name:m.venue_name,areaLabel:m.venue_area??""}}:{})});
 
 export async function getMessages(actorId:string,sessionId:string,before?:string) {
@@ -43,7 +43,7 @@ export async function getMessages(actorId:string,sessionId:string,before?:string
   try {
     await canAccess(db,actorId,sessionId,false);
     const result=await db.query<MessageRow>(`SELECT * FROM (
-      SELECT m.id,m.session_id,m.author_user_id,u.display_name AS author_name,
+      SELECT m.id,m.session_id,m.author_user_id,u.display_name AS author_name,(u.avatar_file_key IS NOT NULL AND u.is_active) AS author_has_photo,u.avatar_updated_at AS author_photo_version,
         m.message_text,m.created_at,p.venue_name,p.latitude,p.longitude,s.neighbourhood AS venue_area
       FROM session_messages m JOIN users u ON u.id=m.author_user_id
       JOIN sessions s ON s.id=m.session_id
@@ -69,10 +69,11 @@ export async function sendMessage(actorId:string,sessionId:string,text:string) {
   try {
     await db.query("BEGIN");
     const hostId=await canAccess(db,actorId,sessionId,true);
+    const author=(await db.query<{display_name:string;avatar_file_key:string|null;avatar_updated_at:Date|null}>("SELECT display_name,avatar_file_key,avatar_updated_at FROM users WHERE id=$1",[actorId])).rows[0];
     const created=await db.query<MessageRow>(`INSERT INTO session_messages(session_id,author_user_id,message_text)
       VALUES($1,$2,$3)
       RETURNING id,session_id,author_user_id,$4::text AS author_name,message_text,created_at`,
-      [sessionId,actorId,text,"You"]);
+      [sessionId,actorId,text,author?.display_name??"You"]);
     const recipients=await db.query<{id:string}>(`SELECT candidate.id FROM (
         SELECT $2::uuid AS id UNION SELECT applicant_user_id AS id FROM join_requests
         WHERE session_id=$1 AND status='accepted'
@@ -92,7 +93,7 @@ export async function sendMessage(actorId:string,sessionId:string,text:string) {
         ON CONFLICT(notification_id,device_id) DO NOTHING`,[notice.rows[0]!.id,recipient.id]);
     }
     await db.query("COMMIT");
-    return asDto(created.rows[0]!);
+    return asDto({...created.rows[0]!,author_has_photo:!!author?.avatar_file_key,author_photo_version:author?.avatar_updated_at??null});
   } catch(error) {await db.query("ROLLBACK");throw error;} finally {db.release();}
 }
 
@@ -103,8 +104,8 @@ export async function getChatLocationState(actorId:string,sessionId:string){
   const db=await pool.connect();
   try{
     const host=await canAccess(db,actorId,sessionId,false);
-    const result=await db.query<{active:boolean;venue_name:string|null;latitude:number|null;longitude:number|null;neighbourhood:string;shared_message_id:string|null;has_guests:boolean}>(`SELECT
-      (s.status='open' AND s.ends_at>NOW()) AS active,p.venue_name,p.latitude,p.longitude,s.neighbourhood,p.shared_message_id,
+    const result=await db.query<{active:boolean;title:string;venue_name:string|null;latitude:number|null;longitude:number|null;neighbourhood:string;shared_message_id:string|null;has_guests:boolean}>(`SELECT
+      (s.status='open' AND s.ends_at>NOW()) AS active,s.title,p.venue_name,p.latitude,p.longitude,s.neighbourhood,p.shared_message_id,
       EXISTS(SELECT 1 FROM join_requests r JOIN users a ON a.id=r.applicant_user_id
         WHERE r.session_id=s.id AND r.status='accepted' AND a.is_active AND a.age_verified_at IS NOT NULL
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE
@@ -122,7 +123,7 @@ export async function getChatLocationState(actorId:string,sessionId:string){
       ...(row.latitude!==null&&row.longitude!==null?{latitude:row.latitude,longitude:row.longitude}:{})
     }:null;
     const locationStatus=!isHost?"guest":!row.active?"closed":sharedLocation?"shared":row.venue_name?"ready":"missing";
-    return {isHost,locationStatus,chatOpen:row.active,hasGuests:row.has_guests,sharedLocation,sharedMessageId:sharedLocation?row.shared_message_id:null,canShareLocation:isHost&&row.active};
+    return {title:row.title,isHost,locationStatus,chatOpen:row.active,hasGuests:row.has_guests,sharedLocation,sharedMessageId:sharedLocation?row.shared_message_id:null,canShareLocation:isHost&&row.active};
   }finally{db.release();}
 }
 

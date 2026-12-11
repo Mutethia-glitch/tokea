@@ -1,6 +1,7 @@
 import type { Category } from "./sessions";
 import { LOCAL_MURATINA } from "./muratina-local";
 import { LOCAL_BEER } from "./kenya-local";
+import { PREPARED_BANNERS } from "./prepared-banners";
 
 /** Phase 1 — one curated, photorealistic, stable category banner.
  *
@@ -38,7 +39,7 @@ export const DRINK_PHOTOS:Readonly<Record<Category,string>>={
  * Does not save banner URLs, and never substitutes an unrelated drink.
  */
 export function getDrinkBanner(category:Category):string {
-  return DRINK_PHOTOS[category];
+  return PREPARED_BANNERS[category]??DRINK_PHOTOS[category];
 }
 
 /** Same-category alternatives; never replace an unavailable beer with another drink. */
@@ -48,3 +49,9 @@ export const DRINK_FALLBACKS:Readonly<Partial<Record<Category,string>>>={
   Gin:unsplash("photo-1633119368937-9993a58cdaaa"),Rum:unsplash("photo-1771962525106-260fbe4930f4"),
   Brandy:unsplash("photo-1757694906450-39d43a74bba3"),Spirits:unsplash("photo-1757889693050-e38bccb50ae9"),Tea:unsplash("photo-1544787219-7f47ccb76574"),
 };
+
+export const BANNER_ASPECT_RATIO=2;
+export function bannerFit(category:Category|undefined,uri:string):"cover"|"contain"{
+  if(!category||uri===PREPARED_BANNERS[category])return "cover";
+  return ["Wine","Vodka","Gin","Rum","Brandy","Spirits"].includes(category)&&uri===DRINK_PHOTOS[category]?"contain":"cover";
+}

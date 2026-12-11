@@ -7,9 +7,9 @@ import { getVerificationStatus, type VerificationStatus } from "@/verification";
 import { Eyebrow, Heading, Paper, Screen, SectionHeading } from "@/ui";
 import { colors, layout, space, fieldStyle } from "@/theme";
 import { Action, MessageBox, VerifiedBadge } from "@/native-cards";
-import { currentUserId,signOut } from "@/phone-login";
+import { currentUserId,signOut,authGeneration } from "@/phone-login";
 import { changeDisplayName,currentAvatarUri,loadPublicProfile,persistProfilePhoto,
-  removeLocalProfilePhoto,removeSyncedPhoto,syncProfilePhoto,type PublicProfile } from "@/profile-photo";
+  ensureProfilePhotoSynced,removeSyncedPhoto,syncProfilePhoto,type PublicProfile } from "@/profile-photo";
 import { PersonAvatar } from "@/person-avatar";
 import { listMyMeetups,takeDownMeetup,type NativeSession } from "@/sessions";
 import { meetupTimeLabel } from "@/meetup-time";
@@ -29,13 +29,16 @@ export default function ProfileScreen(){
   const [editing,setEditing]=useState(false);
   const refreshMeetups=useCallback(async()=>{try{setMeetups((await listMyMeetups()).sessions);setMeetupError("");}catch{setMeetupError("Unable to load your meetups. Reopen Profile to retry.");}},[]);
   useFocusEffect(useCallback(()=>{
-    void currentUserId().then(setCurrentId);
+    let active=true;const epoch=authGeneration();
+    void currentUserId().then(id=>{if(active&&epoch===authGeneration())setCurrentId(id);});
     void refreshMeetups();
-    void currentAvatarUri().then(setAvatar);
-    void getVerificationStatus().then(setVerification).catch(()=>setVerification(null));
+    void currentAvatarUri().then(uri=>{if(active&&epoch===authGeneration())setAvatar(uri);});
+    void getVerificationStatus().then(v=>{if(active&&epoch===authGeneration())setVerification(v);}).catch(()=>{if(active)setVerification(null);});
     void loadPublicProfile().then(data=>{
-      setProfile(data);setName(data.displayName);
-    }).catch(()=>setProfile(null));
+      if(active&&epoch===authGeneration()){setProfile(data);setName(data.displayName);}
+    }).catch(()=>{if(active)setProfile(null);});
+    void ensureProfilePhotoSynced().then(async()=>{if(active&&epoch===authGeneration()){const next=await loadPublicProfile();if(active&&epoch===authGeneration()){setProfile(next);if(next.hasPhoto)setSyncFailed(false);}}}).catch(()=>{if(active&&epoch===authGeneration())setSyncFailed(true);});
+    return()=>{active=false;};
   },[refreshMeetups]));
   async function chooseAvatar(){
     const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -54,25 +57,15 @@ export default function ProfileScreen(){
         setNotice("Photo synced. Other members can see it on your meetups.");
       }catch(e){
         setSyncFailed(true);
-        setNotice("Photo saved on this phone only. "+(e instanceof Error?e.message:"Server sync failed.")+" Use Sync photo to retry.");
+        setNotice("Photo saved on this phone only. "+(e instanceof Error?e.message:"Server sync failed.")+" It will retry automatically.");
       }
     }catch(e){Alert.alert("Couldn't save photo",e instanceof Error?e.message:"Please choose another photo.");}
-    finally{setBusy(false);}
-  }
-  async function retryPhotoSync(){
-    if(!avatar||busy)return;
-    setBusy(true);setNotice(null);
-    try{
-      await syncProfilePhoto(avatar);setProfile(await loadPublicProfile());setSyncFailed(false);
-      setNotice("Photo synced. Other members can see it on your meetups.");
-    }catch(e){setSyncFailed(true);setNotice(e instanceof Error?e.message:"Photo sync failed. Try again.");}
     finally{setBusy(false);}
   }
   async function removePhoto(){
     setBusy(true);
     try{
       await removeSyncedPhoto();
-      await removeLocalProfilePhoto();
       setAvatar(null);setSyncFailed(false);
       setProfile(await loadPublicProfile().catch(()=>null));
       setNotice("Profile photo removed.");
@@ -137,10 +130,7 @@ export default function ProfileScreen(){
           <Action compact label="Save changes" disabled={busy||name.trim().length<2} onPress={()=>void saveName()}/>
           <Action compact secondary icon="image-outline" label={busy?"Saving photo…":"Change profile photo"} disabled={busy} onPress={()=>void chooseAvatar()}/>
           {avatar||profile?.hasPhoto?<Action compact secondary label="Remove photo" disabled={busy} onPress={()=>void removePhoto()}/>:null}
-          {avatar?<View style={{gap:space.sm}}>
-            <Text style={{color:colors.muted,fontSize:12,lineHeight:19}}>{profile?.hasPhoto&&!syncFailed?"A public photo is synced. Sync again if the phone photo is newer.":"Your phone photo is not confirmed on the server."}</Text>
-            <Action compact secondary icon="cloud-upload-outline" label="Sync photo" disabled={busy} onPress={()=>void retryPhotoSync()}/>
-          </View>:null}
+          {avatar?<Text style={{color:colors.muted,fontSize:12,lineHeight:19}}>{profile?.hasPhoto&&!syncFailed?"Profile photo synced.":"Photo saved on this phone. Sync retries automatically."}</Text>:null}
           <Text style={{color:colors.subtle,fontSize:11,lineHeight:18}}>Your public profile photo is separate from private verification images.</Text>
         </View>:null}
         {notice?<View style={{marginTop:12}}><MessageBox text={notice}/></View>:null}

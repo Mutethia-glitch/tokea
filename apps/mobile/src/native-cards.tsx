@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ImageBackground, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { getDrinkBanner } from "./drink-photos";
+import { getDrinkBanner,BANNER_ASPECT_RATIO } from "./drink-photos";
 import { useMeetupBanner } from "./meetup-banner";
 import { PremiumButton, type ButtonIcon } from "./premium-button";
 import { PersonAvatar } from "./person-avatar";
@@ -49,7 +49,7 @@ export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=
     style={({pressed})=>({backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
       borderRadius:layout.cardRadius,overflow:"hidden",marginBottom:layout.cardGap,opacity:pressed?.93:1})}>
     <ImageBackground source={{uri:banner.uri}} onError={banner.onError}
-      imageStyle={{resizeMode:"cover"}} style={{backgroundColor:bg,height:164,justifyContent:"space-between"}}>
+      resizeMode={banner.resizeMode} style={{backgroundColor:bg,aspectRatio:BANNER_ASPECT_RATIO,justifyContent:"space-between"}}>
       <View style={{alignSelf:"flex-start",margin:14,backgroundColor:"rgba(24,19,40,.78)",
         borderRadius:50,paddingVertical:7,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:6}}>
         <Ionicons name="wine-outline" color="#FFF" size={13}/>

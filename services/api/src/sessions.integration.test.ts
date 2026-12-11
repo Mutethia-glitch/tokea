@@ -186,6 +186,10 @@ describe.skipIf(!hasDB)("Native app session/request/chat API service integration
     expect(sent.text).toBe("Meeting at a public venue.");
     const messages=await getMessages(host,sessionId);
     expect(messages.map(m=>m.id)).toContain(sent.id);
+    const received=messages.find(m=>m.id===sent.id);
+    expect(received?.authorName).toBe(sent.authorName);
+    expect(received?.authorHasPhoto).toBe(false);
+    expect(received?.authorPhotoVersion).toBeNull();
     await expect(getMessages(stranger,sessionId)).rejects.toMatchObject({status:403});
     const inbox=await getInbox(host);
     expect(inbox.some(n=>n.kind==="new_message"&&n.body==="You have a new message in Tokea.")).toBe(true);

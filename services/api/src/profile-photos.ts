@@ -4,6 +4,7 @@ import { join,resolve } from "node:path";
 import sharp from "sharp";
 import { pool } from "./db.js";
 import { ApiError } from "./auth.js";
+import { permitsLocalAvatarSetup,localAvatarKey,validProfileKey } from "./profile-photo-config.js";
 
 const directory=resolve(process.env.PROFILE_PHOTO_DIR??".profile-photos");
 const validKey=/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
@@ -11,6 +12,23 @@ const filePath=(key:string)=> {
   if(!validKey.test(key))throw new ApiError(400,"Invalid profile image.");
   return join(directory,key+".enc");
 };
+export async function prepareProfilePhotos(){
+  if(process.env.PROFILE_PHOTOS_ENABLED==="true"&&process.env.PROFILE_PHOTO_KEY_BASE64){
+    cryptoKey();await mkdir(directory,{recursive:true,mode:0o700});return true;
+  }
+  if(!permitsLocalAvatarSetup(process.env))return false;
+  if(process.env.PROFILE_PHOTO_KEY_BASE64){
+    if(!validProfileKey(process.env.PROFILE_PHOTO_KEY_BASE64))throw Error("Invalid configured profile encryption key.");
+  }else{
+    process.env.PROFILE_PHOTO_KEY_BASE64=await localAvatarKey(resolve(".local-secrets/profile-photo.key"),directory,async()=>{
+      const r=await pool.query("SELECT 1 FROM users WHERE avatar_file_key IS NOT NULL LIMIT 1");
+      return !!r.rowCount;
+    });
+  }
+  await mkdir(directory,{recursive:true,mode:0o700});
+  process.env.PROFILE_PHOTOS_ENABLED="true";
+  return true;
+}
 function cryptoKey(){
   if(process.env.PROFILE_PHOTOS_ENABLED!=="true")throw new ApiError(503,"Profile photo sync is not configured.");
   const key=Buffer.from(process.env.PROFILE_PHOTO_KEY_BASE64??"","base64");

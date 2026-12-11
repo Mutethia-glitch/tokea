@@ -6,7 +6,7 @@ import { getVerificationStatus } from "@/verification";
 import { getAccessToken } from "@/api";
 import { Eyebrow, Heading, Paper, Screen } from "@/ui";
 import { colors, layout, space, fieldStyle } from "@/theme";
-import { getDrinkBanner } from "@/drink-photos";
+import { getDrinkBanner,BANNER_ASPECT_RATIO } from "@/drink-photos";
 import { kenyaTime, todayMeetupStart, durationLabel } from "@/meetup-time";
 import { publicAreaForPlace } from "@/meeting-maps";
 import { approximateNamedArea } from "@/device-location";
@@ -136,17 +136,12 @@ export default function HostScreen(){
         <ImageBackground key={banner?.uri??category}
           accessibilityLabel={category+" meetup banner preview"}
           source={{uri:banner?.uri??defaultBanner.uri??getDrinkBanner(category)}} onError={()=>{if(!banner)defaultBanner.onError();}}
-          resizeMode="cover"
+          resizeMode={banner?"cover":defaultBanner.resizeMode}
           imageStyle={{borderRadius:17}}
-          style={{height:170,borderRadius:17,overflow:"hidden",
+          style={{aspectRatio:BANNER_ASPECT_RATIO,borderRadius:17,overflow:"hidden",
             backgroundColor:colors.brandSoft,justifyContent:"flex-end"}}>
-          <View style={{padding:15,backgroundColor:"rgba(32,24,49,.63)"}}>
-            <Text style={{color:"#E8DBFF",fontSize:10,fontWeight:"800",
-              letterSpacing:1.2,marginBottom:4}}>{category.toUpperCase()} MEETUP</Text>
-            <Text numberOfLines={2} style={{color:"#FFFFFF",fontWeight:"800",
-              fontSize:17,lineHeight:22}}>{title.trim()||"Your next great meetup"}</Text>
-          </View>
         </ImageBackground>
+        <Text numberOfLines={2} style={{color:colors.ink,fontWeight:"800",fontSize:16,marginTop:8}}>{title.trim()||"Your next great meetup"}</Text>
         <Text style={{fontSize:11,color:colors.muted,marginTop:9,lineHeight:18}}>
           {banner?"Your photo appears to signed-in members on this meetup.":"The default photo changes with your drink category."}
         </Text>

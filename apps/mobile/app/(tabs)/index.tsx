@@ -13,6 +13,7 @@ import { syncPhoneNotificationPermissions } from "@/push";
 import { automaticNearbyArea } from "@/device-location";
 import { refreshAccessToken } from "@/phone-login";
 import { getDrinkBanner } from "@/drink-photos";
+import { ensureProfilePhotoSynced } from "@/profile-photo";
 
 // Start warming a small set of distinct public banners without blocking the UI.
 const warming=new Set<string>();
@@ -63,6 +64,7 @@ export default function DiscoverScreen(){
       setSignedIn(true);
       void syncPhoneNotificationPermissions();
       void refresh();
+      void ensureProfilePhotoSynced().then(synced=>{if(synced&&active)void refresh();}).catch(()=>{});
       void fetchInbox().then(items=>{
         if(active)setUnreadCount(items.filter(item=>item.readAt===null).length);
       }).catch(()=>{});

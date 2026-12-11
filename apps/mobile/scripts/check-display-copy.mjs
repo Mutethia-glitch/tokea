@@ -72,8 +72,8 @@ assert.deepEqual(Object.keys(DRINK_PHOTOS).sort(),[...expectedCategories].sort()
 assert.equal(new Set(Object.values(DRINK_PHOTOS)).size,expectedCategories.length,
   "Each category must have its own distinct photo");
 for(const category of expectedCategories){
-  assert.ok(getDrinkBanner(category).startsWith("https://")||((category==="Muratina"||category==="Beer")&&getDrinkBanner(category).startsWith("data:image/jpeg;base64,")),category+" banner needs a valid image source");
-  assert.equal(getDrinkBanner(category),DRINK_PHOTOS[category],
+  assert.ok(getDrinkBanner(category).startsWith("https://")||getDrinkBanner(category).startsWith("data:image/jpeg;base64,"),category+" banner needs a valid image source");
+  assert.equal(getDrinkBanner(category),(await import("../src/prepared-banners.ts")).PREPARED_BANNERS[category]??DRINK_PHOTOS[category],
     "Category banner selection must be stable after revisits");
 }
 assert.ok(DRINK_PHOTOS.Wine.includes("leleshwa.com"),
@@ -151,7 +151,7 @@ assert.ok(sharedUI.includes("padding:layout.cardPadding")&&sharedUI.includes("pa
 assert.ok(nativeCards.includes("PremiumButton")&&nativeCards.includes('flexWrap:"wrap",alignItems:"center",columnGap:space.lg'));
 assert.ok(host.includes("const inputStyle=fieldStyle")&&host.includes("gap:layout.chipGap"));
 assert.ok(!nativeCards.includes("marginRight:8"),"Chip groups own spacing");
-assert.ok(chat.includes("style={[fieldStyle")&&profile.includes("style={fieldStyle}"));
+assert.ok(chat.includes("maxLength={500}")&&profile.includes("style={fieldStyle}"));
 console.log("Shared spacing, controls and card wrapping checks passed.");
 
 assert.ok(chat.includes('isHost&&locationStatus!=="closed"')&&chat.includes("Send current location")&&!chat.includes("Choose on Google Maps")&&!chat.includes("Meeting place to share"),"Host location action remains visible, including legacy posts and after share");
@@ -174,7 +174,7 @@ assert.ok(nativeCards.includes("hostHasPhoto")&&nativeCards.includes("hostPhotoV
 const avatarSource=await readFile(new URL("../src/person-avatar.tsx",import.meta.url),"utf8");
 assert.ok(avatarSource.includes("currentAvatarUri(userId)")&&avatarSource.includes("authGeneration()")&&avatarSource.includes("format=base64")&&avatarSource.includes("data:image/jpeg;base64,"));
 const profilePhotoSource=await readFile(new URL("../src/profile-photo.ts",import.meta.url),"utf8");
-assert.ok(profilePhotoSource.includes("id!==expectedUserId")&&profilePhotoSource.includes("await photo.base64()")&&profile.includes('label="Sync photo"'));
+assert.ok(profilePhotoSource.includes("id!==expectedUserId")&&profilePhotoSource.includes("await photo.base64()")&&profile.includes("ensureProfilePhotoSynced")&&!profile.includes('label="Sync photo"'));
 assert.ok(!chat.includes("Send saved meeting place")&&!chat.includes("Send selected place")&&chat.includes("await currentMeetingPosition()")&&chat.includes("one-time position"));
 assert.ok(discover.includes("Image.prefetch(url)")&&discover.includes("warmVisibleBanners(next)")&&discover.includes(".slice(0,4)"));
 assert.ok((DRINK_PHOTOS.Beer.includes("Tusker_Lager.jpg")||DRINK_PHOTOS.Beer.startsWith("data:image/jpeg;base64,"))&&DRINK_PHOTOS.Whiskey.includes("photo-1759673953885-ed55f5d382de")&&DRINK_PHOTOS.Vodka.includes("chrome-vodka"));
@@ -204,3 +204,14 @@ console.log("Lovable welcome and real request-to-join screen contracts passed.")
 assert.ok(joinScreen.includes('<EmptyState icon="people-outline" title="This is your meetup"')&&joinScreen.includes('<EmptyState icon="people-outline" title="This meetup is full"'),"Join empty states must supply their icon");
 
 assert.ok(customBanner.includes("DRINK_FALLBACKS")&&customBanner.includes("useDefaultDrinkBanner")&&host.includes("defaultBanner.onError()"));
+
+const {startsMessageGroup,chatDay}=await import("../src/chat-timeline.ts");
+const a={id:"a",sessionId:"s",authorId:"u",authorName:"U",text:"Hi",createdAt:"2026-12-11T20:50:00Z"};
+assert.equal(startsMessageGroup(undefined,a),true);
+assert.equal(startsMessageGroup(a,{...a,id:"b",createdAt:"2026-12-11T20:52:00Z"}),false);
+assert.equal(startsMessageGroup(a,{...a,id:"b",authorId:"v"}),true);
+assert.equal(startsMessageGroup(a,{...a,id:"b",createdAt:"2026-12-11T20:56:00Z"}),true);
+assert.notEqual(chatDay(a.createdAt),chatDay("2026-12-11T21:00:00Z"));
+assert.ok(chat.includes("PersonAvatar")&&chat.includes("startsMessageGroup")&&chat.includes("chatDateLabel")&&chat.includes("scrollToEnd")&&chat.includes("dark.panel"));
+assert.ok(nativeCards.includes("aspectRatio:BANNER_ASPECT_RATIO")&&host.includes("aspectRatio:BANNER_ASPECT_RATIO")&&sessionDetails.includes("aspectRatio:BANNER_ASPECT_RATIO"));
+console.log("Grouped chat timeline, automatic avatar sync and uniform banner framing checks passed.");

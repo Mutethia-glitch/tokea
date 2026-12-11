@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, StatusBar, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { EmptyState } from "@/ui";
 import { MessageBox } from "@/native-cards";
-import { colors, layout, space, fieldStyle } from "@/theme";
+import { layout, space } from "@/theme";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { PersonAvatar } from "@/person-avatar";
+import { chatDay,chatDateLabel,chatTimeLabel,startsMessageGroup } from "@/chat-timeline";
+const dark={bg:"#1B1B20",panel:"#27272D",line:"#393940",text:"#F5F5F7",muted:"#A8A8B2",accent:"#B9A3FF"} as const;
 import { displayCopy } from "@/display-copy";
 import { authGeneration, currentUserId } from "@/phone-login";
 import { ApiRequestError } from "@/api";
@@ -15,6 +18,9 @@ import { loadChat, shareMeetupLocation, sendMessage, type NativeMessage, type Sh
 export default function SessionChat(){
   const {id}=useLocalSearchParams<{id:string}>();
   const [messages,setMessages]=useState<NativeMessage[]>([]);
+  const [title,setTitle]=useState("Meetup chat");
+  const list=useRef<FlatList<NativeMessage>>(null);
+  const follow=useRef(true);
   const [myId,setMyId]=useState<string|null>(null);
   const [input,setInput]=useState("");
   const [error,setError]=useState<string|null>(null);
@@ -40,11 +46,11 @@ export default function SessionChat(){
   const accessDenied=(e:unknown)=>e instanceof ApiRequestError&&[401,403,404].includes(e.status);
   const merge=(first:NativeMessage[],second:NativeMessage[])=>Array.from(new Map([...first,...second].map(m=>[m.id,m])).values()).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
   const applyLocation=useCallback((data:ChatPage)=>{
-    setCanShare(data.canShareLocation===true);setIsHost(data.isHost===true);setChatOpen(data.chatOpen===true);setHasGuests(data.hasGuests===true);
+    setTitle(data.title??"Meetup chat");setCanShare(data.canShareLocation===true);setIsHost(data.isHost===true);setChatOpen(data.chatOpen===true);setHasGuests(data.hasGuests===true);
     setLocationStatus(data.locationStatus??"guest");setSharedPlace(data.sharedLocation??null);setSharedMessageId(data.sharedMessageId??null);
   },[]);
   const clearChat=useCallback(()=>{
-    setMessages([]);setCanShare(false);setIsHost(false);setChatOpen(false);setHasGuests(false);setSharedPlace(null);setSharedMessageId(null);
+    setTitle("Meetup chat");setMessages([]);setCanShare(false);setIsHost(false);setChatOpen(false);setHasGuests(false);setSharedPlace(null);setSharedMessageId(null);
     setLocationStatus("guest");setOlderBefore(null);olderLoaded.current=false;
   },[]);
   const refresh=useCallback(async()=>{
@@ -67,7 +73,7 @@ export default function SessionChat(){
     }finally{if(current===epoch.current&&sequence===refreshSequence.current)setBusy(false);}
   },[id,applyLocation,clearChat]);
   useFocusEffect(useCallback(()=>{
-    epoch.current++;focused.current=true;accountEpoch.current=authGeneration();mutation.current=false;setSending(false);setInput("");setError(null);setMyId(null);autoFocused.current=false;clearChat();setLoadingOlder(false);setBusy(true);const current=epoch.current;void currentUserId().then(value=>{if(current===epoch.current)setMyId(value);}).catch(()=>{});void refresh();
+    epoch.current++;follow.current=true;focused.current=true;accountEpoch.current=authGeneration();mutation.current=false;setSending(false);setInput("");setError(null);setMyId(null);autoFocused.current=false;clearChat();setLoadingOlder(false);setBusy(true);const current=epoch.current;void currentUserId().then(value=>{if(current===epoch.current)setMyId(value);}).catch(()=>{});void refresh();
     const interval=setInterval(()=>void refresh(),10_000);
     return()=>{focused.current=false;epoch.current++;clearInterval(interval);Keyboard.dismiss();};
   },[refresh,clearChat]));
@@ -93,7 +99,7 @@ export default function SessionChat(){
   }
   async function submit(){
     if(!id||!chatOpen||mutation.current||!input.trim()||error)return;
-    const current=epoch.current;mutation.current=true;refreshSequence.current++;setSending(true);
+    const current=epoch.current;follow.current=true;mutation.current=true;refreshSequence.current++;setSending(true);
     try{const sent=await sendMessage(id,input.trim());if(current===epoch.current&&accountEpoch.current===authGeneration()){setMessages(old=>merge(old,[sent]));setInput("");}}
     catch(e){if(current===epoch.current){if(accessDenied(e)||accountEpoch.current!==authGeneration())clearChat();setError(e instanceof Error?e.message:"Unable to send message.");}}
     finally{if(current===epoch.current){mutation.current=false;setSending(false);void refresh();}}
@@ -121,90 +127,75 @@ export default function SessionChat(){
       {text:"Cancel",style:"cancel"},{text:"Send location",onPress:()=>{if(current===epoch.current)void shareCurrentLocation();}}
     ]);
   }
-  return <KeyboardAvoidingView style={{flex:1,backgroundColor:colors.background}}
-    behavior={Platform.OS==="ios"?"padding":undefined}>
-    <View style={{width:"100%",maxWidth:layout.maxWidth,alignSelf:"center",flex:1,
-      paddingHorizontal:layout.contentPadding}}>
-      <View style={{flexDirection:"row",alignItems:"center",gap:13,
-        paddingTop:layout.contentTop,paddingBottom:space.lg,borderBottomColor:colors.border,borderBottomWidth:1}}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back to chats"
-          onPress={()=>router.back()} style={{height:42,width:42,
-            borderRadius:14,backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
-            justifyContent:"center",alignItems:"center"}}>
-          <Ionicons name="arrow-back" size={20} color={colors.ink}/>
+  return <SafeAreaView edges={["top","bottom"]} style={{flex:1,backgroundColor:dark.bg}}>
+    <StatusBar barStyle="light-content" backgroundColor={dark.bg}/>
+    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined}>
+    <View style={{width:"100%",maxWidth:layout.maxWidth,alignSelf:"center",flex:1}}>
+      <View style={{flexDirection:"row",alignItems:"center",gap:10,paddingHorizontal:12,paddingVertical:8,borderBottomColor:dark.line,borderBottomWidth:1}}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to chats" onPress={()=>router.back()} style={{height:44,width:44,justifyContent:"center",alignItems:"center"}}>
+          <Ionicons name="arrow-back" size={24} color={dark.muted}/>
         </Pressable>
-        <View style={{height:43,width:43,borderRadius:15,backgroundColor:colors.brandSoft,
-          alignItems:"center",justifyContent:"center"}}>
-          <Ionicons name="chatbubbles-outline" color={colors.brand} size={23}/>
+        <View style={{height:40,width:40,borderRadius:20,backgroundColor:"#39304F",alignItems:"center",justifyContent:"center"}}>
+          <Ionicons name="people-outline" color={dark.accent} size={21}/>
         </View>
-        <View style={{flex:1}}>
-          <Text style={{fontSize:17,fontWeight:"800",color:colors.ink}}>Meetup chat</Text>
-          <View style={{flexDirection:"row",alignItems:"center",gap:5,marginTop:2}}>
-            <Ionicons name="lock-closed-outline" color={colors.success} size={12}/>
-            <Text style={{color:colors.muted,fontSize:11}}>Confirmed members only</Text>
-          </View>
+        <View style={{flex:1,gap:2}}>
+          <Text numberOfLines={1} style={{fontSize:16,fontWeight:"700",color:dark.text}}>{displayCopy(title)}</Text>
+          <Text style={{color:dark.muted,fontSize:11}}>Confirmed members only</Text>
         </View>
+        <Ionicons name="lock-closed-outline" size={17} color={dark.muted}/>
       </View>
-      {busy?<ActivityIndicator color={colors.brand} style={{marginTop:17}}/>:null}
-      {error?<View style={{marginTop:12}}><MessageBox text={error}/><Pressable accessibilityRole="button" onPress={()=>void refresh()}><Text style={{color:colors.brand,padding:space.md}}>Retry chat</Text></Pressable></View>:null}
+      {busy?<ActivityIndicator color={dark.accent} style={{margin:12}}/>:null}
+      {error?<View style={{margin:12}}><MessageBox text={error}/><Pressable accessibilityRole="button" onPress={()=>void refresh()}><Text style={{color:dark.accent,padding:space.md}}>Retry chat</Text></Pressable></View>:null}
       {sharedPlace?<Pressable accessibilityRole="button" accessibilityLabel="Open shared meeting location" onPress={()=>openPin(sharedPlace)}
-        style={{marginTop:space.md,padding:space.md,borderRadius:layout.controlRadius,backgroundColor:colors.brandPale,flexDirection:"row",alignItems:"center",gap:space.sm}}>
-        <Ionicons name="location" color={colors.brand} size={23}/><View style={{flex:1,gap:space.xs}}><Text style={{color:colors.ink,fontWeight:"800"}}>{sharedPlace.name}</Text><Text style={{color:colors.muted,fontSize:12}}>{sharedPlace.areaLabel?sharedPlace.areaLabel+" · ":""}Open in Google Maps</Text></View><Ionicons name="open-outline" color={colors.brand} size={18}/>
+        style={{margin:12,padding:12,borderRadius:12,backgroundColor:dark.panel,flexDirection:"row",alignItems:"center",gap:8}}>
+        <Ionicons name="location" color={dark.accent} size={22}/><View style={{flex:1}}><Text style={{color:dark.text,fontWeight:"700"}}>{sharedPlace.name}</Text><Text style={{color:dark.muted,fontSize:12}}>Open in Google Maps</Text></View><Ionicons name="open-outline" color={dark.accent} size={18}/>
       </Pressable>:null}
-      {isHost&&locationStatus!=="closed"&&chatOpen?<View style={{gap:space.sm,marginBottom:space.sm}}>
-      <Pressable accessibilityRole="button" disabled={sending||!!error||!canShare} onPress={confirmShare}
-        style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:space.sm,padding:space.md,minHeight:layout.tapHeight,backgroundColor:colors.brandSoft,borderRadius:layout.controlRadius,opacity:sending||!!error||!canShare?.6:1}}>
-        <Ionicons name="location-outline" color={colors.brand} size={19}/><Text style={{color:colors.brand,fontWeight:"800"}}>{sending?"Sharing…":"Send current location"}</Text>
-      </Pressable>
-      {!hasGuests?<Text style={{color:colors.muted,fontSize:12,textAlign:"center"}}>Only approved guests will see this location.</Text>:null}</View>:null}
-      <FlatList scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
-        style={{flex:1}}
-        maintainVisibleContentPosition={{minIndexForVisible:0}}
-        ListHeaderComponent={olderBefore?<Pressable accessibilityRole="button" disabled={loadingOlder} onPress={()=>void loadOlder()} style={{minHeight:layout.tapHeight,alignItems:"center",justifyContent:"center"}}><Text style={{color:colors.brand,fontWeight:"700"}}>{loadingOlder?"Loading earlier messages…":"Load earlier messages"}</Text></Pressable>:undefined}
-        contentContainerStyle={{paddingVertical:space.lg,gap:space.md,flexGrow:1}}
-        ListEmptyComponent={!busy&&!error?<EmptyState icon="chatbubble-ellipses-outline"
-          title="Say hello to your group"
-          description="This is your space to make plans. Keep the conversation respectful and meet in public."/>:undefined}
-        renderItem={({item})=>{
+      {isHost&&locationStatus!=="closed"&&chatOpen?<View style={{paddingHorizontal:12,paddingTop:4}}>
+        <Pressable accessibilityRole="button" disabled={sending||!!error||!canShare} onPress={confirmShare}
+          style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:10,minHeight:44,opacity:sending||!!error||!canShare?.5:1}}>
+          <Ionicons name="location-outline" color={dark.accent} size={18}/><Text style={{color:dark.accent,fontWeight:"700",fontSize:13}}>{sending?"Sharing…":"Send current location"}</Text>
+        </Pressable>
+        {!hasGuests?<Text style={{color:dark.muted,fontSize:11,paddingBottom:6}}>Only approved guests will see this location.</Text>:null}
+      </View>:null}
+      <FlatList ref={list} scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
+        style={{flex:1}} maintainVisibleContentPosition={{minIndexForVisible:0}}
+        onScroll={event=>{const {contentOffset,contentSize,layoutMeasurement}=event.nativeEvent;follow.current=contentSize.height-layoutMeasurement.height-contentOffset.y<100;}}
+        scrollEventThrottle={32}
+        onContentSizeChange={()=>{if(follow.current&&!loadingOlder)list.current?.scrollToEnd({animated:false});}}
+        ListHeaderComponent={olderBefore?<Pressable accessibilityRole="button" disabled={loadingOlder} onPress={()=>{follow.current=false;void loadOlder();}} style={{minHeight:44,alignItems:"center",justifyContent:"center"}}><Text style={{color:dark.accent,fontWeight:"700"}}>{loadingOlder?"Loading earlier messages…":"Load earlier messages"}</Text></Pressable>:undefined}
+        contentContainerStyle={{paddingHorizontal:12,paddingVertical:14,flexGrow:1}}
+        ListEmptyComponent={!busy&&!error?<View style={{alignItems:"center",padding:24,gap:8}}><Ionicons name="chatbubble-ellipses-outline" size={32} color={dark.accent}/><Text style={{color:dark.text,fontWeight:"700"}}>Say hello to your group</Text><Text style={{color:dark.muted,textAlign:"center"}}>Make plans and meet in public.</Text></View>:undefined}
+        renderItem={({item,index})=>{
+          const previous=messages[index-1],group=startsMessageGroup(previous,item);
+          const newDay=!previous||chatDay(previous.createdAt)!==chatDay(item.createdAt);
           const mine=!!myId&&item.authorId===myId;
-          const location=item.id===sharedMessageId?sharedPlace:null; // latest authorized projection, even on an older page
-          return <View style={{alignSelf:mine?"flex-end":"flex-start",
-            maxWidth:"88%",paddingHorizontal:space.lg,paddingVertical:space.md,borderRadius:18,
-            borderBottomRightRadius:mine?5:19,borderBottomLeftRadius:mine?19:5,
-            backgroundColor:mine?colors.brand:colors.card,
-            borderColor:mine?colors.brand:colors.border,borderWidth:1}}>
-            {!mine?<Text style={{color:colors.brand,fontWeight:"800",fontSize:11}}>
-              {displayCopy(item.authorName)}
-            </Text>:null}
-            {location?<Pressable accessibilityRole="button" accessibilityLabel="Open meeting location" onPress={()=>openPin(location)}
-              style={{width:200,maxWidth:"100%",gap:space.sm,paddingVertical:space.xs}}>
-              <View style={{flexDirection:"row",gap:7,alignItems:"center"}}><Ionicons name="location" size={22} color={mine?"#FFFFFF":colors.brand}/><Text style={{fontWeight:"800",color:mine?"#FFFFFF":colors.ink}}>Meeting location</Text></View>
-              <Text style={{color:mine?"#FFFFFF":colors.ink,fontSize:15,lineHeight:22,fontWeight:"700"}}>{location.name}</Text>
-              {location.areaLabel?<Text style={{color:mine?"#E5D7FF":colors.muted,fontSize:12}}>{location.areaLabel}</Text>:null}
-              <Text style={{color:mine?"#E5D7FF":colors.brand,fontWeight:"700",fontSize:12}}>Open in Google Maps ›</Text>
-            </Pressable>:<Text style={{color:mine?"#FFFFFF":colors.ink,marginTop:mine?0:6,
-              fontSize:14,lineHeight:21}}>{displayCopy(item.text)}</Text>}
-            <Text style={{fontSize:10,color:mine?"#E5D7FF":colors.subtle,marginTop:9,
-              alignSelf:"flex-end"}}>
-              {new Date(item.createdAt).toLocaleTimeString("en-KE",
-                {hour:"numeric",minute:"2-digit"})}
-            </Text>
+          const location=item.id===sharedMessageId?sharedPlace:null;
+          return <View>
+            {newDay?<View style={{flexDirection:"row",alignItems:"center",gap:10,marginVertical:16}}><View style={{height:1,flex:1,backgroundColor:dark.line}}/><Text style={{color:dark.muted,fontSize:11,fontWeight:"600"}}>{chatDateLabel(item.createdAt)}</Text><View style={{height:1,flex:1,backgroundColor:dark.line}}/></View>:null}
+            <View style={{flexDirection:"row",gap:12,marginTop:group?12:3}}>
+              {group?<PersonAvatar userId={item.authorId} name={item.authorName} hasPhoto={item.authorHasPhoto} photoVersion={item.authorPhotoVersion} size={40}/>:<View style={{width:40}}/>}
+              <View style={{flex:1,gap:4,paddingBottom:3}}>
+                {group?<View style={{flexDirection:"row",alignItems:"baseline",flexWrap:"wrap",gap:8}}><Text style={{color:dark.text,fontSize:14,fontWeight:"700"}}>{displayCopy(item.authorName)}{mine?" · You":""}</Text><Text style={{color:dark.muted,fontSize:10}}>{chatTimeLabel(item.createdAt)}</Text></View>:null}
+                {location?<Pressable accessibilityRole="button" accessibilityLabel="Open meeting location" onPress={()=>openPin(location)} style={{backgroundColor:dark.panel,borderRadius:12,padding:12,gap:6}}>
+                  <Text style={{color:dark.accent,fontWeight:"700"}}>Meeting location</Text><Text style={{color:dark.text}}>{location.name}</Text><Text style={{color:dark.accent,fontSize:12}}>Open in Google Maps ›</Text>
+                </Pressable>:<Text style={{fontSize:15,color:dark.text,lineHeight:22}}>{displayCopy(item.text)}</Text>}
+              </View>
+            </View>
           </View>;
         }}/>
-      {chatOpen?<View style={{flexDirection:"row",alignItems:"center",gap:9,
-        paddingVertical:space.md,borderTopColor:colors.border,borderTopWidth:1}}>
-        <TextInput ref={composer} accessibilityLabel="Message" showSoftInputOnFocus={true} editable={chatOpen} value={input} onChangeText={setInput}
-          placeholder="Write a message…" placeholderTextColor={colors.subtle}
-          maxLength={500} multiline
-          style={[fieldStyle,{flex:1,maxHeight:112,fontSize:14}]}/>
-        <Pressable accessibilityRole="button" accessibilityLabel="Send message"
-          onPress={()=>void submit()} disabled={!chatOpen||sending||!input.trim()||!!error}
-          style={{width:layout.controlHeight,height:layout.controlHeight,borderRadius:layout.controlRadius,backgroundColor:colors.brand,
-            alignItems:"center",justifyContent:"center",
-            opacity:sending||!input.trim()||!!error?.45:1}}>
-          <Ionicons name="send" size={20} color="#FFFFFF"/>
-        </Pressable>
-      </View>:!busy&&!error?<Text style={{color:colors.muted,textAlign:"center",padding:space.lg}}>This chat is closed. History is read-only.</Text>:null}
+      {chatOpen?<View style={{paddingHorizontal:12,paddingVertical:10,borderTopColor:dark.line,borderTopWidth:1}}>
+        <View style={{flexDirection:"row",alignItems:"flex-end",gap:8,backgroundColor:dark.panel,borderRadius:22,paddingHorizontal:8,paddingVertical:4}}>
+          {isHost&&canShare?<Pressable accessibilityRole="button" accessibilityLabel="Send current location" onPress={confirmShare} disabled={sending||!!error} style={{width:44,height:44,alignItems:"center",justifyContent:"center"}}><Ionicons name="add" size={26} color={dark.muted}/></Pressable>:null}
+          <TextInput ref={composer} accessibilityLabel="Message" showSoftInputOnFocus={true} editable={chatOpen&&!sending} value={input} onChangeText={setInput}
+            placeholder="Message your group…" placeholderTextColor={dark.muted} maxLength={500} multiline
+            style={{flex:1,minHeight:44,maxHeight:112,fontSize:15,color:dark.text,paddingHorizontal:8,paddingVertical:10}}/>
+          <Pressable accessibilityRole="button" accessibilityLabel="Send message" onPress={()=>void submit()} disabled={!chatOpen||sending||!input.trim()||!!error}
+            style={{width:44,height:44,borderRadius:22,backgroundColor:input.trim()?"#7444D8":"transparent",alignItems:"center",justifyContent:"center",opacity:sending||!input.trim()||!!error?.45:1}}>
+            <Ionicons name="send" size={19} color="#FFFFFF"/>
+          </Pressable>
+        </View>
+      </View>:!busy&&!error?<Text style={{color:dark.muted,textAlign:"center",padding:16}}>This chat is closed. History is read-only.</Text>:null}
     </View>
-  </KeyboardAvoidingView>;
+    </KeyboardAvoidingView>
+  </SafeAreaView>;
 }

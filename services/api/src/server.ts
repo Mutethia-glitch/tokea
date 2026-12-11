@@ -8,10 +8,14 @@ import { purgeExpiredVerificationPhotos } from "./verification.js";
 import { purgeFinishedInvitations } from "./admin-invites.js";
 import { purgeEndedMeetupAreas } from "./sessions.js";
 import { purgeFinishedStaffSessions } from "./staff-sessions.js";
-import { drainProfilePhotoDeletions,sweepProfilePhotoOrphans } from "./profile-photos.js";
+import { drainProfilePhotoDeletions,sweepProfilePhotoOrphans,prepareProfilePhotos } from "./profile-photos.js";
 
 const port=Number(process.env.PORT||"4400");
 if(process.env.VERIFICATION_UPLOADS_ENABLED==="true")await prepareStore();
+try{
+  if(await prepareProfilePhotos())console.log("Profile photo sync ready.");
+  else console.log("Profile photo sync disabled; production requires managed configuration.");
+}catch{console.error("Profile photo setup unavailable. Preserve the original key and check server configuration.");process.env.PROFILE_PHOTOS_ENABLED="false";}
 const server=createServer((req,res)=>{void route(req,res);});
 server.requestTimeout=10_000;
 server.headersTimeout=15_000;

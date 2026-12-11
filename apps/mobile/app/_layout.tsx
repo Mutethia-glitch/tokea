@@ -4,13 +4,14 @@ import { Stack, router } from "expo-router";
 import * as Notifications from "expo-notifications";
 import { listenForPushTap, syncPhoneNotificationPermissions } from "@/push";
 import { colors } from "@/theme";
+import { ensureProfilePhotoSynced } from "@/profile-photo";
 
 export default function RootLayout() {
   useEffect(() => {
     const sub = listenForPushTap(() => router.push("/notifications"));
     // Detect permission changes made in the phone's Settings app.
     const foreground = AppState.addEventListener("change", (state) => {
-      if (state === "active") void syncPhoneNotificationPermissions();
+      if (state === "active"){void syncPhoneNotificationPermissions();void ensureProfilePhotoSynced().catch(()=>{});}
     });
     // Handles tapping a notification when Tokea was closed.
     void Notifications.getLastNotificationResponseAsync().then((response) => {
