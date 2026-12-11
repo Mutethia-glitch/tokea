@@ -1,0 +1,49 @@
+name: Frozen dependency validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  frozen-dependencies:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Frozen mobile install
+        working-directory: apps/mobile
+        run: bun install --frozen-lockfile
+      - name: Frozen API install
+        working-directory: services/api
+        run: bun install --frozen-lockfile
+      - name: Mobile typecheck
+        working-directory: apps/mobile
+        run: bun run typecheck
+      - name: Native display and avatar tests
+        working-directory: apps/mobile
+        run: bun run test:copy
+      - name: Generate icons
+        working-directory: apps/mobile
+        run: bun run generate:icons
+      - name: Export Android JS bundle
+        if: runner.os == 'Linux'
+        working-directory: apps/mobile
+        run: bunx --no-install expo export --platform android --output-dir .expo-dist
+      - name: API typecheck
+        working-directory: services/api
+        run: bun run typecheck
+      - name: API compile
+        working-directory: services/api
+        run: bun run build
+      - name: Confirm lockfiles were not modified
+        run: git diff --exit-code -- apps/mobile/bun.lock services/api/bun.lock
