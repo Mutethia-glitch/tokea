@@ -1,0 +1,43 @@
+{
+  "capturedAt": "2026-12-11",
+  "source": "Owner-reported installed package versions from native-baseline.mjs, accepted Samsung environment; not a resolved lockfile",
+  "commit": "9b127018aa358889e2d47e1b89f843b670b98b9b",
+  "node": "v24.19.0",
+  "bun": null,
+  "packages": {
+    "expo": "58.0.26",
+    "expo-router": "58.0.32",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-screens": "4.30.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-reanimated": "4.8.0",
+    "react-native-worklets": "0.14.0",
+    "react-native-gesture-handler": "3.5.0",
+    "expo-dev-client": "58.0.22",
+    "expo-notifications": "58.1.9",
+    "expo-image-picker": "58.0.10",
+    "expo-file-system": "58.0.14",
+    "expo-location": "58.0.24",
+    "expo-constants": "58.0.16",
+    "expo-secure-store": "58.0.3",
+    "expo-font": "58.0.12",
+    "@react-native-vector-icons/ionicons": "14.0.0",
+    "typescript": "5.9.3",
+    "sharp": "0.35.6"
+  },
+  "unobservedDirect": [
+    "@types/react"
+  ],
+  "lockfiles": {
+    "mobile": {},
+    "api": {},
+    "root": {
+      "bun.lock": "3b05c8666c510ed3b175399afebed500fc9d02845c7a68464fae232975060239"
+    }
+  },
+  "notes": [
+    "Bun executable did not resolve from Node child process; verify directly in PowerShell.",
+    "Peer animation packages observed but not newly declared or overridden pending full graph capture."
+  ]
+}
