@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-11  
-**Current milestone:** Pre-launch audit pass 4: pass 3 CI 48846768435 passed; owner lockfile candidates reviewed, zero critical runtime changes but mixed Metro/codegen toolchain found. Four targeted tooling pins and stricter comparator added; candidate lockfiles not yet committed. New CI, regenerated mobile candidate, frozen installs, Worklets root cause, security audit and release gates remain open.
+**Current milestone:** Pre-launch audit pass 4 follow-up: CI 48849168257 and Vercel passed; regenerated mobile candidate lockfile inspected and matches all 17 critical runtime and 13 tooling version sets in original inventory. Await installed candidate comparison/frozen-install evidence before committing lockfiles. React DOM peer mismatch, Worklets root cause and production gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub native app remains the implementation authority. Owner approved the Tokea Mobile UI Concept in Lovable (project fe9b6fa2-db40-4266-b91e-32d8324444b1) as the exact visual reference for welcome, request-to-join and shared action styling; retain real API and gates, not prototype data.
 
@@ -1203,3 +1203,8 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 ### 2026-12-11 — Pre-launch audit pass 4: review real lockfile candidates
 - Verified Pass 3 CI 48846768435 and Vercel successful. Owner uploaded Bun v2 mobile/API lockfiles and dependency diff. 672/150 lock entries; direct versions match manifests, integrity strings present. Mobile 164 changed names, API 11; zero critical runtime version changes in reported comparator, but toolchain omitted. Recorded hashes and evidence in docs/lock-candidate-review.json.
 - Mobile candidate mixed Metro 0.87.1/0.88.2, RN codegen 0.88.1/0.88.2/0.89.0 and RN Metro Config 0.89.0. Targeted four overrides to measured working versions; add tooling version-set gate. React DOM peer mismatch and Worklets cause remain unresolved. Lockfiles not yet committed; no dependency install in owner working checkout, no APK or database change. New CI, isolated regeneration and frozen tests pending. See docs/PRELAUNCH_AUDIT.md.
+
+
+### 2026-12-11 — Pass 4 follow-up: corrected mobile lockfile
+- Pass 4 CI 48849168257 passed all four jobs; Vercel succeeded. Owner uploaded regenerated mobile Bun lockfile (154884 bytes, SHA-256 5be2b7b988728fc857ca74bf844813241aa1fe0cb766084dd7ea3e27a3c67a98) and a duplicate original baseline at 5b1f601, not the new installed candidate report.
+- Parsed 582 lock records, all with SHA-512 integrity strings; no direct workspace resolution mismatches. All 17 critical runtime and 13 tracked build-tool version sets in lockfile match original installed inventory, including Metro 0.87.1 and RN codegen/config 0.88.1. This checks recorded resolutions, not tarball integrity, actual frozen install or APK. React DOM 19.3.1 still requires React ^19.3.1 while React 19.3.0 is pinned. No lockfiles committed; no app or dependency changes in this documentation update. Await installed candidate JSON and frozen install confirmation before adoption.
