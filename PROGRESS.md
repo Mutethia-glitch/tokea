@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-11  
-**Current milestone:** Owner reports the restored-banner build works except the chat composer is hidden behind the Android keyboard. Patch 2.3 adds explicit Android keyboard avoidance, preserves fixed composer and flexible message timeline. CI and Samsung keyboard QA pending; Worklets stabilization and pre-launch audit outstanding.
+**Current milestone:** Patch 2.3 keyboard fix CI 48838374184 passed; physical keyboard acceptance unconfirmed. Owner selected real Nairobi nightlife hero Option 2 (Dwayne Joe); welcome-only update pending CI and device visual QA. Model-release/publication review, Worklets stabilization and comprehensive pre-launch audit outstanding.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub native app remains the implementation authority. Owner approved the Tokea Mobile UI Concept in Lovable (project fe9b6fa2-db40-4266-b91e-32d8324444b1) as the exact visual reference for welcome, request-to-join and shared action styling; retain real API and gates, not prototype data.
 
@@ -1172,3 +1172,8 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 ### 2026-12-11 — Chat keyboard overlap fix
 - Owner reports everything works except the message field is obscured while typing on Android. Found KeyboardAvoidingView had undefined Android behavior, relying on system resize. Set Android height avoidance and iOS padding with top safe-area offset; allow message list to shrink and preserve the composer height; keep latest messages in view on list layout changes only when following the bottom. Existing keyboard focus, history pagination, host GPS and dark chat remain. Original drink photos untouched.
 - Added source regression checks for explicit keyboard avoidance and flexible list/fixed composer. No native dependency, manifest, API or schema changes; current APK can test JS patch via Metro. Actual Android IME behavior, Samsung keyboard and Gboard, multiline text, keyboard dismissal, history position and send need device validation. If keyboard events/resize remain faulty, inspect native soft-input mode and window insets before considering a native rebuild.
+
+
+### 2026-12-11 — Welcome nightlife hero (Patch 2.4)
+- Verified Patch 2.3 all four CI jobs and Vercel passed. Owner selected Option 2, Dwayne Joe's Nairobi nightclub photograph (Unsplash 1kZTCkKcoj0, July 18, 2025). Source page verified free copyright license and Nairobi location; exact source image link identified but image bytes not fetched here; commercial likeness releases not confirmed. Development-only preview pending rights review.
+- Replaced welcome photo selector and accessibility description, preserved original Lovable layout and real OTP, reduced dark overlays to keep colors vivid. Dedicated optional local image preparation script avoids stale generated cafe and beer overrides. Original category photos, custom banners, photo sync, chat and keyboard patch unchanged. No schema, API, native dependency or APK changes. CI and physical rendering pending.

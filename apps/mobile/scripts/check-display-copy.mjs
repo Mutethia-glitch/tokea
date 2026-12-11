@@ -199,7 +199,7 @@ assert.ok(profile.includes('<Action compact label="Host meetup"')&&profile.inclu
 
 const design=await readFile(new URL("../src/lovable-design.ts",import.meta.url),"utf8");
 const joinScreen=await readFile(new URL("../app/join/[id].tsx",import.meta.url),"utf8");
-assert.ok(welcome.includes("Find your people. Share a drink.")&&welcome.includes("SOCIAL DISCOVERY, REIMAGINED")&&welcome.includes("Public venues · Mutual requests · Accepted chats")&&design.includes("33523254")&&design.includes("InstrumentSerif-Regular.ttf"));
+assert.ok(welcome.includes("Find your people. Share a drink.")&&welcome.includes("SOCIAL DISCOVERY, REIMAGINED")&&welcome.includes("Public venues · Mutual requests · Accepted chats")&&design.includes("photo-1752850280336-ce9e9b3fa4bf")&&design.includes("InstrumentSerif-Regular.ttf"));
 assert.ok(sessionDetails.includes('pathname:"/join/[id]"')&&!sessionDetails.includes("await requestToJoin("));
 assert.ok(joinScreen.includes("await requestToJoin(session.id,partySize,note.trim())")&&joinScreen.includes("getVerificationStatus()")&&joinScreen.includes("loadPublicProfile()")&&joinScreen.includes("PersonAvatar")&&joinScreen.includes("NOTE_LIMIT=240")&&joinScreen.includes("Now it’s over to")&&joinScreen.includes('tab:"sent"')&&!joinScreen.includes("sample request")&&joinScreen.includes("scrollsChildToFocus={false}"));
 assert.ok(requestsTab.includes('initialTab==="sent"'));
@@ -244,3 +244,5 @@ assert.ok(!bannerSelectorSource.includes("PREPARED_BANNERS")&&!bannerSelectorSou
 
 // Keyboard avoidance must be active on Android as well as iOS; timeline shrinks, composer does not.
 assert.ok(chat.includes('behavior={Platform.OS==="android"?"height":"padding"}')&&chat.includes('keyboardVerticalOffset={insets.top}')&&chat.includes('style={{flex:1,minHeight:0}} maintainVisibleContentPosition')&&chat.includes('{chatOpen?<View style={{flexShrink:0,')&&chat.includes('onLayout={()=>{if(follow.current&&!loadingOlder)list.current?.scrollToEnd'),"Chat composer must remain outside the shrinking message timeline with explicit keyboard avoidance");
+
+assert.ok(design.includes("LOCAL_NIGHTLIFE_HERO")&&!design.includes("LOCAL_WELCOME")&&welcome.includes("Two women smiling together at a Nairobi nightclub")&&welcome.includes("opacity:1"),"Use the owner-selected nightlife photograph without stale cafe overrides or excessive dimming");

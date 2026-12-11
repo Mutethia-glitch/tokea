@@ -24,10 +24,10 @@ export default function WelcomeScreen(){
       contentContainerStyle={{flexGrow:1,alignItems:"center"}}>
       <View style={{width:"100%",maxWidth:490,backgroundColor:c.card}}>
         <View style={{height:heroHeight,borderBottomLeftRadius:32,borderBottomRightRadius:32,overflow:"hidden",backgroundColor:c.ink}}>
-          <Image source={{uri:WELCOME_HERO,cache:"force-cache"}} resizeMode="cover" accessibilityLabel="Friends sharing a relaxed moment at a Nairobi cafe"
-            style={{position:"absolute",top:0,left:0,right:0,bottom:0,width:"100%",height:"100%",opacity:.8}}/>
-          <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,height:heroHeight*.24,backgroundColor:"rgba(41,26,67,.15)"}}/>
-          {Array.from({length:16},(_,i)=><View key={i} pointerEvents="none" style={{position:"absolute",left:0,right:0,bottom:i*heroHeight*.55/16,height:heroHeight*.55/16+1,backgroundColor:`rgba(41,26,67,${.75*(1-i/16)**1.7})`}}/>)}
+          <Image source={{uri:WELCOME_HERO,cache:"force-cache"}} resizeMode="cover" accessibilityLabel="Two women smiling together at a Nairobi nightclub"
+            style={{position:"absolute",top:0,left:0,right:0,bottom:0,width:"100%",height:"100%",opacity:1}}/>
+          <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,height:heroHeight*.24,backgroundColor:"rgba(41,26,67,.06)"}}/>
+          {Array.from({length:16},(_,i)=><View key={i} pointerEvents="none" style={{position:"absolute",left:0,right:0,bottom:i*heroHeight*.55/16,height:heroHeight*.55/16+1,backgroundColor:`rgba(41,26,67,${.58*(1-i/16)**1.7})`}}/>)}
           <View accessible accessibilityLabel="Tokea" style={{position:"absolute",left:24,top:24,borderRadius:24,backgroundColor:"rgba(255,255,255,.96)",paddingHorizontal:16,paddingVertical:10,flexDirection:"row",alignItems:"center",gap:10}}>
             <Image source={require("../assets/brand-mark.png")} resizeMode="contain" style={{width:36,height:32}}/>
             <Text style={{fontFamily:fonts.display,fontSize:32,letterSpacing:-1.1,color:c.primary,includeFontPadding:false}}>tokea</Text>
