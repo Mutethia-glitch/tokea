@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-11  
-**Current milestone:** Patch 2.3 keyboard fix CI 48838374184 passed; physical keyboard acceptance unconfirmed. Owner selected real Nairobi nightlife hero Option 2 (Dwayne Joe); welcome-only update pending CI and device visual QA. Model-release/publication review, Worklets stabilization and comprehensive pre-launch audit outstanding.
+**Current milestone:** Patch 2.4 accepted on physical Samsung by owner after successful CI 48841009756; owner confirms new nightlife welcome hero and keyboard positioning work. Move to pre-launch stabilization and comprehensive codebase audit. Production photo permissions, reproducible native builds/Worklets, production services and release readiness remain outstanding.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub native app remains the implementation authority. Owner approved the Tokea Mobile UI Concept in Lovable (project fe9b6fa2-db40-4266-b91e-32d8324444b1) as the exact visual reference for welcome, request-to-join and shared action styling; retain real API and gates, not prototype data.
 
@@ -1177,3 +1177,9 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 ### 2026-12-11 — Welcome nightlife hero (Patch 2.4)
 - Verified Patch 2.3 all four CI jobs and Vercel passed. Owner selected Option 2, Dwayne Joe's Nairobi nightclub photograph (Unsplash 1kZTCkKcoj0, July 18, 2025). Source page verified free copyright license and Nairobi location; exact source image link identified but image bytes not fetched here; commercial likeness releases not confirmed. Development-only preview pending rights review.
 - Replaced welcome photo selector and accessibility description, preserved original Lovable layout and real OTP, reduced dark overlays to keep colors vivid. Dedicated optional local image preparation script avoids stale generated cafe and beer overrides. Original category photos, custom banners, photo sync, chat and keyboard patch unchanged. No schema, API, native dependency or APK changes. CI and physical rendering pending.
+
+
+### 2026-12-11 — Patch 2.4 device acceptance
+- CI run 48841009756: all four jobs passed; Vercel succeeded at 525f4e8. Owner initially reported Metro startup issue; Metro subsequently started after troubleshooting. Exact startup root cause not established.
+- Owner confirms everything works after launching on Samsung, including requested welcome hero load/framing and chat keyboard positioning checks. Close Patch 2.3/2.4 user-facing acceptance. This is owner-reported physical QA, not an exhaustive independently executed device test. No code change in this acceptance entry.
+- Next: stabilize Worklets/native dependency reproducibility, perform comprehensive code audit and critical regression coverage, verify production environment/security/privacy/moderation/push/OTP, obtain photo rights or replace uncleared assets, then release beta. Do not treat development acceptance as production clearance.
