@@ -104,6 +104,14 @@ export async function route(req:IncomingMessage,res:ServerResponse){
       return respond(res,200,await updateMyName(user.id,update.displayName));
     }
     if(method==="POST"&&path==="/v1/me/photo"){
+      if(req.headers["content-type"]?.split(";")[0]==="application/json"){
+        const max=4*Math.ceil(5*1024*1024/3);
+        const {image}=z.object({image:z.string().min(4).max(max)}).strict().parse(await parseBody(req,max+1024));
+        if(!/^[A-Za-z0-9+/]+={0,2}$/.test(image))throw new ApiError(400,"Invalid profile photo.");
+        const bytes=Buffer.from(image,"base64");
+        if(bytes.length>5*1024*1024||bytes.toString("base64")!==image)throw new ApiError(400,"Invalid profile photo.");
+        return respond(res,200,await saveMyAvatar(user.id,bytes));
+      }
       if(!["image/jpeg","image/png","image/webp"].includes(req.headers["content-type"]?.split(";")[0]??""))
         throw new ApiError(415,"Use a JPG, PNG or WebP picture.");
       return respond(res,200,await saveMyAvatar(user.id,await readBody(req,5*1024*1024)));
@@ -112,7 +120,8 @@ export async function route(req:IncomingMessage,res:ServerResponse){
       return respond(res,200,await removeMyAvatar(user.id));
     const avatarPath=new RegExp("^/v1/users/"+uuid+"/photo$").exec(path);
     if(method==="GET"&&avatarPath){
-      const file=await readUserAvatar(avatarPath[1]!);
+      const file=await readUserAvatar(avatarPath[1]!,user.id);
+      if(url.searchParams.get("format")==="base64")return respond(res,200,{image:file.toString("base64")});
       res.writeHead(200,{...normalHeaders,"content-type":"image/jpeg","content-security-policy":"default-src 'none'","cross-origin-resource-policy":"same-origin"});
       res.end(file);return;
     }

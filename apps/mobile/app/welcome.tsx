@@ -14,7 +14,7 @@ export default function WelcomeScreen(){
   useEffect(()=>{
     let active=true;
     void getAccessToken().then(t=>{if(active&&t)router.replace("/(tabs)");}).catch(()=>{});
-    void Image.prefetch(WELCOME_HERO).catch(()=>{});
+    if(WELCOME_HERO.startsWith("https://"))void Image.prefetch(WELCOME_HERO).catch(()=>{});
     return()=>{active=false;};
   },[]);
   const signIn=()=>router.push("/sign-in");
@@ -24,7 +24,7 @@ export default function WelcomeScreen(){
       contentContainerStyle={{flexGrow:1,alignItems:"center"}}>
       <View style={{width:"100%",maxWidth:490,backgroundColor:c.card}}>
         <View style={{height:heroHeight,borderBottomLeftRadius:32,borderBottomRightRadius:32,overflow:"hidden",backgroundColor:c.ink}}>
-          <Image source={{uri:WELCOME_HERO,cache:"force-cache"}} resizeMode="cover" accessibilityLabel="Friends sharing a relaxed moment together outdoors"
+          <Image source={{uri:WELCOME_HERO,cache:"force-cache"}} resizeMode="cover" accessibilityLabel="Friends sharing a relaxed moment at a Nairobi cafe"
             style={{position:"absolute",top:0,left:0,right:0,bottom:0,width:"100%",height:"100%",opacity:.8}}/>
           <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,height:heroHeight*.24,backgroundColor:"rgba(41,26,67,.15)"}}/>
           {Array.from({length:16},(_,i)=><View key={i} pointerEvents="none" style={{position:"absolute",left:0,right:0,bottom:i*heroHeight*.55/16,height:heroHeight*.55/16+1,backgroundColor:`rgba(41,26,67,${.75*(1-i/16)**1.7})`}}/>)}

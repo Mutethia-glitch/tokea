@@ -74,10 +74,13 @@ export async function saveMyAvatar(userId:string,image:Buffer){
   if(committed)await drainProfilePhotoDeletions().catch(()=>{});
   return {saved:true};
 }
-export async function readUserAvatar(userId:string){
+export async function readUserAvatar(userId:string,actorId=userId){
   if(!validKey.test(userId))throw new ApiError(400,"Invalid user ID.");
   const r=await pool.query<{avatar_file_key:string|null}>(
-    "SELECT avatar_file_key FROM users WHERE id=$1 AND is_active=true",[userId]);
+    `SELECT avatar_file_key FROM users WHERE id=$1 AND is_active=true
+      AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE
+        (b.blocker_user_id=$1 AND b.blocked_user_id=$2) OR
+        (b.blocker_user_id=$2 AND b.blocked_user_id=$1))`,[userId,actorId]);
   if(!r.rows[0]?.avatar_file_key)throw new ApiError(404,"No profile photo yet.");
   return readEncrypted(r.rows[0].avatar_file_key);
 }

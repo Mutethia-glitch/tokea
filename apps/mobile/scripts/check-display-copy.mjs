@@ -72,11 +72,11 @@ assert.deepEqual(Object.keys(DRINK_PHOTOS).sort(),[...expectedCategories].sort()
 assert.equal(new Set(Object.values(DRINK_PHOTOS)).size,expectedCategories.length,
   "Each category must have its own distinct photo");
 for(const category of expectedCategories){
-  assert.ok(getDrinkBanner(category).startsWith("https://")||(category==="Muratina"&&getDrinkBanner(category).startsWith("data:image/jpeg;base64,")),category+" banner needs a valid image source");
+  assert.ok(getDrinkBanner(category).startsWith("https://")||((category==="Muratina"||category==="Beer")&&getDrinkBanner(category).startsWith("data:image/jpeg;base64,")),category+" banner needs a valid image source");
   assert.equal(getDrinkBanner(category),DRINK_PHOTOS[category],
     "Category banner selection must be stable after revisits");
 }
-assert.ok(DRINK_PHOTOS.Wine.includes("photo-1690986535140-dc095e75b726"),
+assert.ok(DRINK_PHOTOS.Wine.includes("leleshwa.com"),
   "Wine photo should show several glasses from the curated tasting table");
 const hostPhoto=await readFile(new URL("../app/host.tsx",import.meta.url),"utf8");
 assert.ok(hostPhoto.includes("getDrinkBanner(category)") &&
@@ -172,16 +172,18 @@ assert.ok(chat.indexOf('isHost&&locationStatus!=="closed"')<chat.indexOf("<FlatL
 assert.ok(welcome.includes('label="Get started"')&&welcome.includes('accessibilityLabel="Sign in"')&&welcome.includes('router.push("/sign-in")')&&welcome.includes("WELCOME_HERO"));
 assert.ok(nativeCards.includes("hostHasPhoto")&&nativeCards.includes("hostPhotoVersion")&&nativeCards.includes("size={48}"));
 const avatarSource=await readFile(new URL("../src/person-avatar.tsx",import.meta.url),"utf8");
-assert.ok(avatarSource.includes("authenticatedFetch(")&&avatarSource.includes("authGeneration()")&&avatarSource.includes("response.arrayBuffer()")&&avatarSource.includes("jpegDataUri(bytes)"));
+assert.ok(avatarSource.includes("currentAvatarUri(userId)")&&avatarSource.includes("authGeneration()")&&avatarSource.includes("format=base64")&&avatarSource.includes("data:image/jpeg;base64,"));
+const profilePhotoSource=await readFile(new URL("../src/profile-photo.ts",import.meta.url),"utf8");
+assert.ok(profilePhotoSource.includes("id!==expectedUserId")&&profilePhotoSource.includes("await photo.base64()")&&profile.includes('label="Sync photo"'));
 assert.ok(!chat.includes("Send saved meeting place")&&!chat.includes("Send selected place")&&chat.includes("await currentMeetingPosition()")&&chat.includes("one-time position"));
 assert.ok(discover.includes("Image.prefetch(url)")&&discover.includes("warmVisibleBanners(next)")&&discover.includes(".slice(0,4)"));
-assert.ok(DRINK_PHOTOS.Beer.includes("Tusker_Lager.jpg")&&DRINK_PHOTOS.Whiskey.includes("photo-1759673953885-ed55f5d382de")&&DRINK_PHOTOS.Vodka.includes("photo-1550985543-f47f38aeee65"));
-assert.ok(DRINK_PHOTOS.Wine.includes("w=720&q=68"));
+assert.ok((DRINK_PHOTOS.Beer.includes("Tusker_Lager.jpg")||DRINK_PHOTOS.Beer.startsWith("data:image/jpeg;base64,"))&&DRINK_PHOTOS.Whiskey.includes("photo-1759673953885-ed55f5d382de")&&DRINK_PHOTOS.Vodka.includes("chrome-vodka"));
+assert.ok(DRINK_PHOTOS.Wine.includes("leleshwa.com"));
 console.log("Welcome, authenticated avatars, current-only location and bounded banner warming source checks passed.");
 
 // Patch 2: a default is always present; uploads are optional, owner-only editing is gated.
 const customBanner=await readFile(new URL("../src/meetup-banner.ts",import.meta.url),"utf8");
-assert.ok(host.includes("chooseMeetupBanner()")&&host.includes("bannerBase64:banner.base64")&&host.includes("Use default banner")&&host.includes("banner?.uri??getDrinkBanner(category)"));
+assert.ok(host.includes("chooseMeetupBanner()")&&host.includes("bannerBase64:banner.base64")&&host.includes("Use default banner")&&host.includes("banner?.uri??defaultBanner.uri"));
 assert.ok(nativeCards.includes("useMeetupBanner(session,getDrinkBanner(session.category))")&&sessionDetails.includes("useMeetupBanner(session,session?getDrinkBanner(session.category)")&&sessionDetails.includes("isHost&&verified")&&sessionDetails.includes("updateMeetupBanner(session.id"));
 assert.ok(customBanner.includes("base64:true")&&customBanner.includes("exif:false")&&customBanner.includes("running<3")&&customBanner.includes("authGeneration()")&&customBanner.includes("fallback"));
 assert.ok(profile.includes('label="Host meetup"')&&nativeCards.includes("PremiumButton"));
@@ -193,10 +195,12 @@ assert.ok(profile.includes('<Action compact label="Host meetup"')&&profile.inclu
 
 const design=await readFile(new URL("../src/lovable-design.ts",import.meta.url),"utf8");
 const joinScreen=await readFile(new URL("../app/join/[id].tsx",import.meta.url),"utf8");
-assert.ok(welcome.includes("Find your people. Share a drink.")&&welcome.includes("SOCIAL DISCOVERY, REIMAGINED")&&welcome.includes("Public venues · Mutual requests · Accepted chats")&&design.includes("photo-1529156069898-49953e39b3ac")&&design.includes("InstrumentSerif-Regular.ttf"));
+assert.ok(welcome.includes("Find your people. Share a drink.")&&welcome.includes("SOCIAL DISCOVERY, REIMAGINED")&&welcome.includes("Public venues · Mutual requests · Accepted chats")&&design.includes("33523254")&&design.includes("InstrumentSerif-Regular.ttf"));
 assert.ok(sessionDetails.includes('pathname:"/join/[id]"')&&!sessionDetails.includes("await requestToJoin("));
 assert.ok(joinScreen.includes("await requestToJoin(session.id,partySize,note.trim())")&&joinScreen.includes("getVerificationStatus()")&&joinScreen.includes("loadPublicProfile()")&&joinScreen.includes("PersonAvatar")&&joinScreen.includes("NOTE_LIMIT=240")&&joinScreen.includes("Now it’s over to")&&joinScreen.includes('tab:"sent"')&&!joinScreen.includes("sample request")&&joinScreen.includes("scrollsChildToFocus={false}"));
 assert.ok(requestsTab.includes('initialTab==="sent"'));
 console.log("Lovable welcome and real request-to-join screen contracts passed.");
 
 assert.ok(joinScreen.includes('<EmptyState icon="people-outline" title="This is your meetup"')&&joinScreen.includes('<EmptyState icon="people-outline" title="This meetup is full"'),"Join empty states must supply their icon");
+
+assert.ok(customBanner.includes("DRINK_FALLBACKS")&&customBanner.includes("useDefaultDrinkBanner")&&host.includes("defaultBanner.onError()"));

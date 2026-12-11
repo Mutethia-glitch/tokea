@@ -1,17 +1,17 @@
 import { Directory,File,Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
-import { api,authenticatedFetch } from "./api";
-import { currentUserId } from "./phone-login";
+import { api } from "./api";
+import { currentUserId,authGeneration } from "./phone-login";
 
 export type PublicProfile={id:string;displayName:string;phone:string|null;hasPhoto:boolean;
   photoVersion:string|null;ageVerified:boolean;};
 const keyFor=(userId:string)=>"tokea_local_avatar_"+userId;
 
-export async function currentAvatarUri(){
-  const id=await currentUserId();
-  if(!id)return null;
+export async function currentAvatarUri(expectedUserId?:string){
+  const epoch=authGeneration(),id=await currentUserId();
+  if(!id||(expectedUserId&&id!==expectedUserId)||epoch!==authGeneration())return null;
   const uri=await SecureStore.getItemAsync(keyFor(id));
-  if(!uri)return null;
+  if(!uri||epoch!==authGeneration())return null;
   const file=new File(uri);
   return file.exists?uri:null;
 }
@@ -49,8 +49,13 @@ export async function removeLocalProfilePhoto(){
 export function loadPublicProfile(){return api<PublicProfile>("/v1/me");}
 export async function changeDisplayName(name:string){await api("/v1/me","PATCH",{displayName:name.trim()});}
 export async function syncProfilePhoto(uri:string){
+  const epoch=authGeneration(),id=await currentUserId();
+  if(!id||await currentAvatarUri(id)!==uri||epoch!==authGeneration())throw Error("Account or selected photo changed.");
   const photo=new File(uri);
-  await authenticatedFetch("/v1/me/photo","POST",await photo.arrayBuffer(),{"Content-Type":"image/jpeg"});
+  if(photo.size>5*1024*1024)throw Error("Use a photo smaller than 5 MB.");
+  const image=await photo.base64();
+  if(epoch!==authGeneration()||await currentAvatarUri(id)!==uri||epoch!==authGeneration())throw Error("Account or selected photo changed.");
+  await api<{saved:boolean}>("/v1/me/photo","POST",{image});
   return true;
 }
 export async function removeSyncedPhoto(){await api("/v1/me/photo","DELETE");}

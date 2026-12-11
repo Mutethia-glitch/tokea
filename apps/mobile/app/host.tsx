@@ -12,7 +12,7 @@ import { publicAreaForPlace } from "@/meeting-maps";
 import { approximateNamedArea } from "@/device-location";
 import { Action, Pill } from "@/native-cards";
 import { CATEGORIES, publishSession, type Category } from "@/sessions";
-import { chooseMeetupBanner, type BannerDraft } from "@/meetup-banner";
+import { chooseMeetupBanner, useDefaultDrinkBanner, type BannerDraft } from "@/meetup-banner";
 
 const inputStyle=fieldStyle;
 const featuredDrinks:Category[]=["Coffee","Beer","Wine","Cocktails","Muratina","Tea"];
@@ -47,6 +47,7 @@ export default function HostScreen(){
   const [busy,setBusy]=useState(false);
   const [allDrinks,setAllDrinks]=useState(false);
   const [banner,setBanner]=useState<BannerDraft|null>(null);
+  const defaultBanner=useDefaultDrinkBanner(category);
   const [picking,setPicking]=useState(false);
   async function pickBanner(){
     if(picking||busy)return;setPicking(true);
@@ -134,7 +135,7 @@ export default function HostScreen(){
         </View>
         <ImageBackground key={banner?.uri??category}
           accessibilityLabel={category+" meetup banner preview"}
-          source={{uri:banner?.uri??getDrinkBanner(category)}}
+          source={{uri:banner?.uri??defaultBanner.uri??getDrinkBanner(category)}} onError={()=>{if(!banner)defaultBanner.onError();}}
           resizeMode="cover"
           imageStyle={{borderRadius:17}}
           style={{height:170,borderRadius:17,overflow:"hidden",

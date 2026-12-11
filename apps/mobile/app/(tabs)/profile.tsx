@@ -22,6 +22,7 @@ export default function ProfileScreen(){
   const [currentId,setCurrentId]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
+  const [syncFailed,setSyncFailed]=useState(false);
   const [meetups,setMeetups]=useState<NativeSession[]>([]);
   const [meetupError,setMeetupError]=useState("");
   const [takingDown,setTakingDown]=useState<string|null>(null);
@@ -49,22 +50,34 @@ export default function ProfileScreen(){
       setAvatar(saved);
       try{
         await syncProfilePhoto(saved);
-        setNotice("Photo saved! Other members can see it on your sessions.");
-      }catch{
-        setNotice("Photo saved on this phone. It'll appear to others when profile sync is connected.");
+        setProfile(await loadPublicProfile());setSyncFailed(false);
+        setNotice("Photo synced. Other members can see it on your meetups.");
+      }catch(e){
+        setSyncFailed(true);
+        setNotice("Photo saved on this phone only. "+(e instanceof Error?e.message:"Server sync failed.")+" Use Sync photo to retry.");
       }
     }catch(e){Alert.alert("Couldn't save photo",e instanceof Error?e.message:"Please choose another photo.");}
+    finally{setBusy(false);}
+  }
+  async function retryPhotoSync(){
+    if(!avatar||busy)return;
+    setBusy(true);setNotice(null);
+    try{
+      await syncProfilePhoto(avatar);setProfile(await loadPublicProfile());setSyncFailed(false);
+      setNotice("Photo synced. Other members can see it on your meetups.");
+    }catch(e){setSyncFailed(true);setNotice(e instanceof Error?e.message:"Photo sync failed. Try again.");}
     finally{setBusy(false);}
   }
   async function removePhoto(){
     setBusy(true);
     try{
+      await removeSyncedPhoto();
       await removeLocalProfilePhoto();
-      setAvatar(null);
-      await removeSyncedPhoto().catch(()=>{});
+      setAvatar(null);setSyncFailed(false);
       setProfile(await loadPublicProfile().catch(()=>null));
-      setNotice("Profile photo removed from this phone.");
-    }finally{setBusy(false);}
+      setNotice("Profile photo removed.");
+    }catch(e){setNotice(e instanceof Error?e.message:"Could not remove profile photo. Try again.");}
+    finally{setBusy(false);}
   }
   async function saveName(){
     setBusy(true);
@@ -124,6 +137,10 @@ export default function ProfileScreen(){
           <Action compact label="Save changes" disabled={busy||name.trim().length<2} onPress={()=>void saveName()}/>
           <Action compact secondary icon="image-outline" label={busy?"Saving photo…":"Change profile photo"} disabled={busy} onPress={()=>void chooseAvatar()}/>
           {avatar||profile?.hasPhoto?<Action compact secondary label="Remove photo" disabled={busy} onPress={()=>void removePhoto()}/>:null}
+          {avatar?<View style={{gap:space.sm}}>
+            <Text style={{color:colors.muted,fontSize:12,lineHeight:19}}>{profile?.hasPhoto&&!syncFailed?"A public photo is synced. Sync again if the phone photo is newer.":"Your phone photo is not confirmed on the server."}</Text>
+            <Action compact secondary icon="cloud-upload-outline" label="Sync photo" disabled={busy} onPress={()=>void retryPhotoSync()}/>
+          </View>:null}
           <Text style={{color:colors.subtle,fontSize:11,lineHeight:18}}>Your public profile photo is separate from private verification images.</Text>
         </View>:null}
         {notice?<View style={{marginTop:12}}><MessageBox text={notice}/></View>:null}

@@ -3,7 +3,8 @@ import { useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { api } from "./api";
 import { authGeneration } from "./phone-login";
-import type { NativeSession } from "./sessions";
+import type { NativeSession,Category } from "./sessions";
+import { DRINK_FALLBACKS,getDrinkBanner } from "./drink-photos";
 
 const MAX_BASE64=4*Math.ceil(2*1024*1024/3);
 export type BannerDraft={uri:string;base64:string};
@@ -30,6 +31,7 @@ export function useMeetupBanner(session:NativeSession|null,fallback:string){
   const key=JSON.stringify([generation,id,version]);
   const [loaded,setLoaded]=useState<{key:string;uri:string}|null>(null);
   const [failed,setFailed]=useState<string|null>(null);
+  const categoryImage=useDefaultDrinkBanner(session?.category);
   useFocusEffect(useCallback(()=>{
     let active=true;setLoaded(null);setFailed(null);
     if(id&&version)schedule(async()=>{
@@ -42,5 +44,11 @@ export function useMeetupBanner(session:NativeSession|null,fallback:string){
     });
     return()=>{active=false;};
   },[id,version,generation,key]));
-  return {uri:loaded?.key===key&&failed!==key?loaded.uri:fallback,onError:()=>setFailed(key)};
+  const custom=loaded?.key===key&&failed!==key;
+  return {uri:custom?loaded.uri:categoryImage.uri||fallback,onError:()=>custom?setFailed(key):categoryImage.onError()};
+}
+
+export function useDefaultDrinkBanner(category?:Category){
+  const [failedCategory,setFailedCategory]=useState<Category|null>(null);
+  return {uri:category?(failedCategory===category?DRINK_FALLBACKS[category]??getDrinkBanner(category):getDrinkBanner(category)):"",onError:()=>{if(category)setFailedCategory(category);}};
 }

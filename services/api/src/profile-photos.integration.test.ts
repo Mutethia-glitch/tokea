@@ -34,6 +34,12 @@ describe.skipIf(!enabled)("Persistent encrypted profile image",()=>{
     expect(data.hasPhoto).toBe(true);
     expect(data.photoVersion).toBeTruthy();
     expect((await profile.readUserAvatar(id)).subarray(0,2).toString("hex")).toBe("ffd8");
+    const viewer=randomUUID();
+    await pool.query("INSERT INTO users(id,display_name) VALUES($1,'Synthetic viewer')",[viewer]);
+    expect((await profile.readUserAvatar(id,viewer)).subarray(0,2).toString("hex")).toBe("ffd8");
+    await pool.query("INSERT INTO user_blocks(blocker_user_id,blocked_user_id) VALUES($1,$2)",[viewer,id]);
+    await expect(profile.readUserAvatar(id,viewer)).rejects.toMatchObject({status:404});
+    await pool.query("DELETE FROM users WHERE id=$1",[viewer]);
     const oldKey=await pool.query<{avatar_file_key:string}>(
       "SELECT avatar_file_key FROM users WHERE id=$1",[id]);
     await profile.saveMyAvatar(id,img);
