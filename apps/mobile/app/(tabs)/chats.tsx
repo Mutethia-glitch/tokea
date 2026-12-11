@@ -1,49 +1,75 @@
-import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, Text } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect } from "expo-router";
-import { Heading, Paper, Screen } from "@/ui";
-import { colors } from "@/theme";
-import { Action, MessageBox } from "@/native-cards";
-import { listRequests, type NativeRequest } from "@/sessions";
+import { EmptyState, GateCard, Heading, Paper, Screen, SectionHeading } from "@/ui";
+import { colors, layout, space } from "@/theme";
+import { displayCopy } from "@/display-copy";
+import { listConversations, type Conversation } from "@/sessions";
+import { ApiRequestError } from "@/api";
+import { authGeneration } from "@/phone-login";
 import { getVerificationStatus } from "@/verification";
 
-export default function ChatsScreen() {
-  const [chats,setChats]=useState<NativeRequest[]>([]);
+export default function ChatsScreen(){
+  const [chats,setChats]=useState<Conversation[]>([]);
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState<string|null>(null);
   const [needsVerification,setNeedsVerification]=useState(false);
+  const sequence=useRef(0);
   const load=useCallback(async()=>{
-    setBusy(true);setError(null);
-    try {
+    const id=++sequence.current,account=authGeneration();
+    setBusy(true);
+    try{
       const status=await getVerificationStatus();
+      if(id!==sequence.current)return;
       setNeedsVerification(!status.verified);
-      if(!status.verified){setChats([]);return;}
-      const r=await listRequests();
-      const unique=new Map<string,NativeRequest>();
-      for(const item of [...r.incoming,...r.sent]) {
-        if(item.status==="accepted"&&!unique.has(item.sessionId))unique.set(item.sessionId,item);
-      }
-      setChats([...unique.values()]);
-    }catch(e){setChats([]);setError(e instanceof Error?e.message:"Unable to load chats.");}
-    finally {setBusy(false);}
+      if(!status.verified){setChats([]);setError(null);return;}
+      const data=await listConversations();
+      if(id===sequence.current){setChats(data.chats);setError(null);}
+    }catch(e){if(id===sequence.current){if(account!==authGeneration()||(e instanceof ApiRequestError&&[401,403,404].includes(e.status)))setChats([]);setError(e instanceof Error?e.message:"Unable to load chats.");}}
+    finally{if(id===sequence.current)setBusy(false);}
   },[]);
-  useFocusEffect(useCallback(()=>{void load();},[load]));
-  return <Screen><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:50}}>
-    <Heading title="Chats" subtitle="Private conversations for sessions you host or have been accepted into."/>
-    {busy?<ActivityIndicator color={colors.brand}/>:null}
-    {needsVerification?<Paper>
-      <Text style={{color:colors.text,fontWeight:"700",fontSize:16,marginBottom:8}}>Chats open after approval</Text>
-      <Text style={{color:colors.muted,lineHeight:21,marginBottom:16}}>You can keep exploring Tokea while your photos are being reviewed. Once approved, you can join sessions and chat with your group.</Text>
-      <Action label="Check age verification" onPress={()=>router.push("/verification")}/>
-    </Paper>:null}
-    {error?<MessageBox text={error}/>:null}
-    {!busy&&!error&&!needsVerification&&chats.length===0?<MessageBox text="When a host accepts a join request, its private chat appears here."/>:null}
-    {chats.map(item=><Paper key={item.sessionId}>
-      <Text style={{fontWeight:"700",fontSize:15,color:colors.text}}>{item.title}</Text>
-      <Text style={{fontSize:12,color:colors.muted,marginTop:8,marginBottom:14}}>
-        {item.category} · {item.neighbourhood} · Approved members only
-      </Text>
-      <Action label="Open chat" onPress={()=>router.push({pathname:"/chats/[id]",params:{id:item.sessionId}})}/>
-    </Paper>)}
+  useFocusEffect(useCallback(()=>{setChats([]);void load();const timer=setInterval(()=>void load(),10_000);return()=>{sequence.current++;clearInterval(timer);};},[load]));
+  return <Screen><ScrollView scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+    refreshControl={<RefreshControl refreshing={busy} onRefresh={()=>void load()} colors={[colors.brand]}/>} contentContainerStyle={{paddingBottom:layout.scrollBottom}}>
+    <Heading title="Conversations" subtitle="Real plans begin with good conversation."/>
+    {needsVerification?<GateCard title="Chats are for verified members"
+      description="Chats open after your age is approved and a host accepts your request. You can still discover meetups now."
+      onPress={()=>router.push("/(tabs)/profile")}/>:null}
+    {busy&&chats.length===0?<ActivityIndicator color={colors.brand} style={{marginTop:space.lg}}/>:null}
+    {error?<View style={{backgroundColor:colors.brandPale,
+      padding:layout.cardPadding,borderRadius:layout.cardRadius,marginBottom:layout.cardGap}}>
+      <Text style={{color:colors.ink,fontSize:13}}>{error}</Text>
+    </View>:null}
+    {!busy&&!error&&!needsVerification&&chats.length===0?<EmptyState
+      icon="chatbubbles-outline"
+      title="Your chats will appear here"
+      description="Your hosted meetups and accepted join requests will appear here."
+      action="Browse meetups" onPress={()=>router.navigate("/(tabs)")}/>:null}
+    {chats.length>0?<SectionHeading title="Your conversations" caption="Hosted meetups and approved conversations"/>:null}
+    {chats.map(item=><Pressable key={item.sessionId}
+      accessibilityRole="button" accessibilityLabel={"Open chat for "+displayCopy(item.title)}
+      onPress={()=>router.push({pathname:"/chats/[id]",params:{id:item.sessionId}})}>
+      <Paper>
+        <View style={{flexDirection:"row",alignItems:"center",gap:space.md}}>
+          <View style={{height:50,width:50,borderRadius:16,alignItems:"center",
+            justifyContent:"center",backgroundColor:colors.brandSoft}}>
+            <Ionicons name="chatbubbles-outline" size={23} color={colors.brand}/>
+          </View>
+          <View style={{flex:1}}>
+            <Text style={{fontSize:15,fontWeight:"800",color:colors.ink}}
+              numberOfLines={2}>{displayCopy(item.title)}</Text>
+            <Text style={{fontSize:12,color:colors.muted,marginTop:space.xs}}>
+              {displayCopy(item.category)} · {displayCopy(item.neighbourhood)}
+            </Text>
+            <Text style={{fontSize:11,color:colors.success,marginTop:space.xs}}>
+              {item.isHost?"You host this meetup":"Approved guest"}{item.chatOpen?"":" · Ended"}
+            </Text>
+            {item.lastMessage?<Text numberOfLines={1} style={{fontSize:12,color:colors.muted,marginTop:space.xs}}>{displayCopy(item.lastMessage)}</Text>:null}
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.brand}/>
+        </View>
+      </Paper>
+    </Pressable>)}
   </ScrollView></Screen>;
 }

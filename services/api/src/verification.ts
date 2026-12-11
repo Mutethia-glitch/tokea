@@ -1,6 +1,7 @@
 import { pool } from "./db.js";
 import { ApiError, type AuthenticatedUser, requireAdmin } from "./auth.js";
-import { savePhoto, removePhoto, readPhoto, sweepUnreferencedPhotos } from "./private-photos.js";
+import { savePhoto, removePhoto, readPhoto, sweepUnreferencedPhotos,
+  requireExistingPhotoStore } from "./private-photos.js";
 import { enqueueNotice } from "./notice.js";
 import { z } from "zod";
 
@@ -26,7 +27,9 @@ export async function getVerificationStatus(userId:string) {
     status:account.rows[0]?.age_verified_at?"verified":latest?.status??"not_submitted",
     submittedAt:latest?.submitted_at??null,expiresAt:latest?.expires_at??null,
     reason:latest?.decline_reason??null,
-    canUpload:!account.rows[0]?.age_verified_at&&(!latest||["draft","declined","expired"].includes(latest.status)),
+    canUpload:process.env.VERIFICATION_UPLOADS_ENABLED==="true" &&
+      !account.rows[0]?.age_verified_at &&
+      (!latest||["draft","declined","expired"].includes(latest.status)),
     reviewTarget:"We aim to review within 5 minutes during staffed hours. This is not guaranteed.",
   };
 }
@@ -45,6 +48,10 @@ export async function uploadDocument(user:AuthenticatedUser,kind:"id"|"selfie",b
   let old:string|null=null;
   try {
     await db.query("BEGIN");
+    // Serialize initial uploads, including when no case exists yet.
+    await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["age-upload:"+user.id]);
+    const account=await db.query("SELECT 1 FROM users WHERE id=$1 AND is_active AND age_verified_at IS NULL",[user.id]);
+    if(!account.rowCount)throw new ApiError(409,"Account no longer eligible for review.");
     const recent=await db.query<ReviewCase>("SELECT * FROM age_verification_cases WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[user.id]);
     let row=recent.rows[0];
     if(row?.status==="pending")throw new ApiError(409,"Age review is already in progress.");
@@ -118,15 +125,38 @@ export async function viewReviewPhoto(admin:AuthenticatedUser,id:string,kind:"id
   if(!row)throw new ApiError(404,"Review is no longer available.");
   const file=kind==="id"?row.id_file_key:row.selfie_file_key;
   if(!file)throw new ApiError(404,"Photo missing.");
-  return readPhoto(file);
+  const bytes=await readPhoto(file);
+  await requireAdmin(admin); // recheck after disk I/O before audit and response
+  // The photo is not returned if this access cannot be recorded.
+  await pool.query(
+    "INSERT INTO review_audit_events(case_id,reviewer_user_id,action) VALUES($1,$2,$3)",
+    [id,admin.id,kind==="id"?"id_view":"selfie_view"]);
+  return bytes;
+}
+
+/** Owner-only operational audit. Identifiers and actions only; no images,
+ * ID data, birth dates, review notes, or application display names.
+ */
+export async function listReviewAudit(admin:AuthenticatedUser,limit=30) {
+  await requireAdmin(admin,true);
+  const rows=await pool.query<{
+    id:string;case_id:string;reviewer_user_id:string;action:string;created_at:Date;
+  }>(
+    "SELECT id,case_id,reviewer_user_id,action,created_at "+
+    "FROM review_audit_events ORDER BY created_at DESC,id DESC LIMIT $1",
+    [Math.min(100,Math.max(1,limit))]);
+  return rows.rows.map(x=>({
+    id:x.id,caseId:x.case_id,reviewerId:x.reviewer_user_id,
+    action:x.action,createdAt:x.created_at,
+  }));
 }
 export async function decideVerification(admin:AuthenticatedUser,id:string,decision:z.infer<typeof decisionSchema>) {
   await requireAdmin(admin);
   if(!uuid.safeParse(id).success)throw new ApiError(400,"Invalid verification ID.");
   const db=await pool.connect();
-  let idKey:string|null=null,selfieKey:string|null=null;
   try{
     await db.query("BEGIN");
+    await requireAdmin(admin,false,db);
     const r=await db.query<ReviewCase>("SELECT * FROM age_verification_cases WHERE id=$1 FOR UPDATE",[id]);
     const c=r.rows[0];
     if(!c)throw new ApiError(404,"Submission not found.");
@@ -138,16 +168,24 @@ export async function decideVerification(admin:AuthenticatedUser,id:string,decis
       WHERE id=$4 AND status='pending' RETURNING id`,
       [decision.decision,admin.id,decision.reason??null,id]);
     if(!result.rowCount)throw new ApiError(409,"Already reviewed.");
-    if(decision.decision==="verified")
+    if(decision.decision==="verified"){
       await db.query("UPDATE users SET age_verified_at=NOW() WHERE id=$1 AND age_verified_at IS NULL",[c.user_id]);
+      // Preserve inbox history but remove the obsolete unread age reminder.
+      await db.query(`UPDATE notifications SET read_at=COALESCE(read_at,NOW())
+        WHERE recipient_user_id=$1 AND kind='age_verification_required' AND read_at IS NULL`,[c.user_id]);
+    }
     const approved=decision.decision==="verified";
     await enqueueNotice(db,c.user_id,approved?"verification_approved":"verification_declined",
       approved?"Your age is verified":"Age verification not approved",
-      approved?"Your account is verified. You can now host and join drinks.":"Your submission could not be verified. Check your profile for details.",
-      "/verification");
+      approved?"You earned your blue age-verified badge! You can now host and join meetups.":"Your submission could not be verified. Check your profile for details.",
+      approved?"/profile":"/verification");
     for(const file of [c.id_file_key,c.selfie_file_key]){
       if(file)await db.query("INSERT INTO verification_photo_deletions(file_key) VALUES($1) ON CONFLICT DO NOTHING",[file]);
     }
+    // Commit the audit and the decision together, or neither.
+    await db.query(
+      "INSERT INTO review_audit_events(case_id,reviewer_user_id,action) VALUES($1,$2,$3)",
+      [id,admin.id,approved?"approved":"declined"]);
     await db.query("COMMIT");
   }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}
   // A transient file-system failure cannot reverse a committed final decision.
@@ -157,9 +195,11 @@ export async function decideVerification(admin:AuthenticatedUser,id:string,decis
 }
 /** Persisted deletion jobs are retried after service restart. */
 export async function drainPhotoDeletionQueue(){
-  if(process.env.VERIFICATION_UPLOADS_ENABLED!=="true")return 0;
+  // Disabling new ID uploads must NOT disable previously queued deletions.
   const r=await pool.query<{file_key:string}>(`SELECT file_key FROM verification_photo_deletions
     WHERE deleted_at IS NULL ORDER BY created_at ASC LIMIT 300`);
+  // Never report success against an accidentally missing/moved private store.
+  if(r.rows.length>0)await requireExistingPhotoStore();
   let done=0;
   for(const row of r.rows){
     try{
@@ -175,8 +215,8 @@ export async function drainPhotoDeletionQueue(){
   return done;
 }
 /** Expire all pending/draft images at 24 hours and queue secure deletion atomically. */
-export async function purgeExpiredVerificationPhotos(){
-  if(process.env.VERIFICATION_UPLOADS_ENABLED!=="true")return 0;
+export async function purgeExpiredVerificationPhotos(strict=false){
+  // Expiration/deletion continues even when the intake feature flag is off.
   const db=await pool.connect();let expired=0;
   try{
     await db.query("BEGIN");
@@ -202,6 +242,7 @@ export async function purgeExpiredVerificationPhotos(){
       WHERE status IN ('draft','pending') AND id_file_key IS NOT NULL
     UNION ALL SELECT selfie_file_key AS file_key FROM age_verification_cases
       WHERE status IN ('draft','pending') AND selfie_file_key IS NOT NULL`);
-  await sweepUnreferencedPhotos(new Set(current.rows.map(r=>r.file_key)),10*60*1000);
+  if(strict&&current.rows.length>0)await requireExistingPhotoStore();
+  await sweepUnreferencedPhotos(new Set(current.rows.map(r=>r.file_key)),10*60*1000,strict);
   return expired;
 }

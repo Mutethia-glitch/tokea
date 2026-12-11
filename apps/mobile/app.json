@@ -8,11 +8,16 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.tokea.social"
+      "bundleIdentifier": "com.tokea.social",
+      "icon": "./assets/icon.png"
     },
     "android": {
       "package": "com.tokea.social",
-      "edgeToEdgeEnabled": true
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#7048D9",
+        "monochromeImage": "./assets/monochrome-icon.png"
+      }
     },
     "plugins": [
       [
@@ -30,12 +35,24 @@
           "cameraPermission": "Take a clear ID photo or selfie for age verification.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Tokea to find nearby public meetups or attach an approximate meetup area you choose.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
       ]
     ],
     "extra": {
       "eas": {
         "projectId": "SET_REAL_EAS_PROJECT_ID_BEFORE_PUSH_TESTING"
       }
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }

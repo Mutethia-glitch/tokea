@@ -8,24 +8,29 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config ./vitest.config.mts",
     "start": "node dist/server.js",
-    "cleanup:verification": "bun scripts/cleanup-verification.mjs"
+    "cleanup:verification": "bun scripts/cleanup-verification.mjs",
+    "identity:keygen": "bun scripts/create-local-identity.mjs",
+    "admin:bootstrap": "bun scripts/bootstrap-owner.mjs",
+    "admin:check": "bun scripts/check-admin-readiness.mjs",
+    "test:synthetic-age-review": "bun scripts/run-synthetic-age-review.mjs",
+    "demo:review": "bun scripts/run-interactive-review-demo.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "jose": "^6.1.0",
-    "pg": "^8.16.3",
-    "zod": "^4.1.9",
-    "sharp": "^0.34.4",
-    "nodemailer": "^7.0.10"
+    "jose": "6.2.18",
+    "pg": "8.23.1",
+    "zod": "4.6.7",
+    "sharp": "0.34.5",
+    "nodemailer": "7.0.13"
   },
   "devDependencies": {
-    "@types/node": "^22.16.5",
-    "@types/pg": "^8.15.5",
-    "@types/nodemailer": "^7.0.3",
-    "tsx": "^4.20.5",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.10"
+    "@types/node": "22.20.5",
+    "@types/pg": "8.23.1",
+    "@types/nodemailer": "7.0.12",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
   }
 }

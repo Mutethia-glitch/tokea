@@ -24,3 +24,9 @@ export async function markInboxRead(userId: string, notificationId: string) {
   if (!result.rowCount) throw new ApiError(404, "Notification not found.");
   return { updated: true };
 }
+
+/** Mark only the signed-in member's current unread inbox items read. */
+export async function markAllInboxRead(userId:string) {
+  const result=await pool.query("UPDATE notifications SET read_at=NOW() WHERE recipient_user_id=$1 AND read_at IS NULL",[userId]);
+  return {updated:result.rowCount??0};
+}
