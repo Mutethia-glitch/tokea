@@ -166,7 +166,11 @@ const requestsTab=await readFile(new URL("../app/(tabs)/requests.tsx",import.met
 assert.ok(chatsTab.includes("listConversations()")&&!chatsTab.includes("listRequests"),"Hosted conversations must not depend on accepted requests");
 assert.ok(requestsTab.includes("r.canAccept")&&requestsTab.includes("r.chatAvailable")&&requestsTab.includes("RefreshControl"));
 assert.ok(chat.includes("composer.current?.focus()")&&chat.includes("showSoftInputOnFocus={true}")&&chat.includes("{chatOpen?<View"),"Focus active composer only, closed chat read-only");
-assert.ok(chat.indexOf('isHost&&locationStatus!=="closed"')<chat.indexOf("<FlatList"),"Location action stays above keyboard/composer");
+// Match the rendered JSX, not the FlatList<NativeMessage> ref type argument.
+const locationControlIndex=chat.indexOf('{isHost&&locationStatus!=="closed"&&chatOpen?');
+const messageListIndex=chat.search(/<FlatList(?=\s|>)/);
+const composerIndex=chat.indexOf('{chatOpen?<View');
+assert.ok(locationControlIndex>=0&&messageListIndex>locationControlIndex&&composerIndex>messageListIndex,"Host location controls must render before the message list and composer");
 
 // UX polish: keep the welcome local-first and location sharing single-purpose.
 assert.ok(welcome.includes('label="Get started"')&&welcome.includes('accessibilityLabel="Sign in"')&&welcome.includes('router.push("/sign-in")')&&welcome.includes("WELCOME_HERO"));
