@@ -1,9 +1,9 @@
 {
   "capturedAt": "2026-12-11",
   "source": "Owner-reported installed package versions from native-baseline.mjs, accepted Samsung environment; not a resolved lockfile",
-  "commit": "9b127018aa358889e2d47e1b89f843b670b98b9b",
+  "commit": "5b1f601f90940927bb8ef4a13f765fdbc68bd687",
   "node": "v24.19.0",
-  "bun": null,
+  "bun": "1.4.4",
   "packages": {
     "expo": "58.0.26",
     "expo-router": "58.0.32",
@@ -24,11 +24,10 @@
     "expo-font": "58.0.12",
     "@react-native-vector-icons/ionicons": "14.0.0",
     "typescript": "5.9.3",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "@types/react": "19.3.0"
   },
-  "unobservedDirect": [
-    "@types/react"
-  ],
+  "unobservedDirect": [],
   "lockfiles": {
     "mobile": {},
     "api": {},
@@ -37,7 +36,43 @@
     }
   },
   "notes": [
-    "Bun executable did not resolve from Node child process; verify directly in PowerShell.",
-    "Peer animation packages observed but not newly declared or overridden pending full graph capture."
-  ]
+    "Bun 1.4.4 confirmed by owner in PowerShell; Node subprocess probe still null.",
+    "Three observed native peers now explicit exact dependencies; this changes manifest declarations, not the existing device installation. React DOM mismatch remains to investigate against actual peer requirements.",
+    "Inventory contains names, versions and paths, not dependency edges, registry integrity hashes or optional packages for all platforms. Not a lockfile."
+  ],
+  "apiPackages": {
+    "jose": "6.2.18",
+    "pg": "8.23.1",
+    "zod": "4.6.7",
+    "sharp": "0.34.5",
+    "nodemailer": "7.0.13",
+    "@types/node": "22.20.5",
+    "@types/pg": "8.23.1",
+    "@types/nodemailer": "7.0.12",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  },
+  "observedAdditional": {
+    "react-dom": "19.3.1",
+    "metro": "0.87.1",
+    "metro-config": "0.87.1",
+    "@expo/cli": "58.1.21",
+    "expo-modules-core": "58.1.0",
+    "hermes-compiler": "260318099.0.5"
+  },
+  "inventoryCounts": {
+    "mobile": {
+      "entries": 539,
+      "names": 472
+    },
+    "api": {
+      "entries": 73,
+      "names": 73
+    },
+    "root": {
+      "entries": 0,
+      "names": 0
+    }
+  }
 }

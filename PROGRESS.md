@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-11  
-**Current milestone:** Pre-launch audit pass 2: pass 1 CI 48843879037 passed; owner supplied installed mobile baseline. Exact observed direct versions pinned, baseline recorded, read-only full installed package inventory added. No existing installation modified. New CI pending; full graphs/lockfiles, native rebuild validation, Worklets root cause and production gates remain open.
+**Current milestone:** Pre-launch audit pass 3: pass 2 CI 48844600023 and Vercel passed; owner inventory analyzed (539 mobile / 73 API records), Bun 1.4.4 confirmed. Pin remaining measured direct dependencies and explicit native peers; add inventory comparison. New CI and isolated real lockfile generation/frozen install pending; no change to owner installation. Worklets, comprehensive audit and production gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub native app remains the implementation authority. Owner approved the Tokea Mobile UI Concept in Lovable (project fe9b6fa2-db40-4266-b91e-32d8324444b1) as the exact visual reference for welcome, request-to-join and shared action styling; retain real API and gates, not prototype data.
 
@@ -1193,3 +1193,8 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 ### 2026-12-11 — Pre-launch audit pass 2: capture accepted native dependencies
 - Owner report confirms Node 24.19.0 and observed versions in apps/mobile/native-baseline.json. Pin 17 measured direct mobile dependencies to accepted installation, including Expo Router 58.0.32, screens 4.30.1, notifications 58.1.9, file-system 58.0.14 and secure-store 58.0.3. Keep unmeasured @types/react range; do not add/override native peers before full graph evidence. No install or native build performed on owner machine.
 - Add --full inventory to native-baseline script for mobile, API and root. New CI, true transitive lockfiles, vulnerability review, cold-start regression testing and owner avatar QA outstanding. See docs/PRELAUNCH_AUDIT.md.
+
+
+### 2026-12-11 — Pre-launch audit pass 3
+- Owner full inventory captured at 5b1f601: 539 mobile entries, 472 names; 73 API entries, 73 names; root inventory empty. React DOM 19.3.1 vs React 19.3.0 is a possible peer mismatch; actual range and native APK match unverified. Bun 1.4.4 confirmed directly.
+- Pin @types/react and 11 measured API direct dependencies/devDependencies, declare three observed native peers exactly, update native-baseline.json and add compare-native-baseline.mjs. No app logic or UI changes. New CI and isolated genuine Bun lockfiles/frozen installs pending. See docs/PRELAUNCH_AUDIT.md.
