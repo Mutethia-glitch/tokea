@@ -215,3 +215,5 @@ assert.notEqual(chatDay(a.createdAt),chatDay("2026-12-11T21:00:00Z"));
 assert.ok(chat.includes("PersonAvatar")&&chat.includes("startsMessageGroup")&&chat.includes("chatDateLabel")&&chat.includes("scrollToEnd")&&chat.includes("dark.panel"));
 assert.ok(nativeCards.includes("aspectRatio:BANNER_ASPECT_RATIO")&&host.includes("aspectRatio:BANNER_ASPECT_RATIO")&&sessionDetails.includes("aspectRatio:BANNER_ASPECT_RATIO"));
 console.log("Grouped chat timeline, automatic avatar sync and uniform banner framing checks passed.");
+
+assert.ok(chat.includes('<StatusBar barStyle="light-content"/>')&&!/<StatusBar[^>]*backgroundColor=/.test(chat),"React Native status bar must use supported edge-to-edge properties");

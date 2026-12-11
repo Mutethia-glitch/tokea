@@ -128,7 +128,7 @@ export default function SessionChat(){
     ]);
   }
   return <SafeAreaView edges={["top","bottom"]} style={{flex:1,backgroundColor:dark.bg}}>
-    <StatusBar barStyle="light-content" backgroundColor={dark.bg}/>
+    <StatusBar barStyle="light-content"/>
     <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined}>
     <View style={{width:"100%",maxWidth:layout.maxWidth,alignSelf:"center",flex:1}}>
       <View style={{flexDirection:"row",alignItems:"center",gap:10,paddingHorizontal:12,paddingVertical:8,borderBottomColor:dark.line,borderBottomWidth:1}}>
