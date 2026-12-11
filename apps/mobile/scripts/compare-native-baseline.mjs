@@ -16,7 +16,9 @@ function group(rows){
   }
   return map;
 }
-const result={critical:[],scopes:{}};
+// Native build tooling matters even when the JS runtime package versions match.
+const tooling=["@expo/cli","@expo/metro","@expo/metro-config","babel-preset-expo","@react-native/metro-config","@react-native/metro-babel-transformer","@react-native/babel-preset","@react-native/babel-plugin-codegen","@react-native/codegen","metro","metro-config","metro-transform-worker","metro-babel-transformer"];
+const result={critical:[],tooling:[],scopes:{}};
 for(const scope of ["mobile","api","root"]){
   const a=group(before.installed?.[scope]),b=group(after.installed?.[scope]);
   const diff=[];
@@ -31,5 +33,10 @@ for(const name of critical){
   const versions=[...(group(after.installed.mobile).get(name)??[])].sort();
   if(!expected||actual!==expected||versions.length!==1||versions[0]!==expected)result.critical.push({name,expected:expected??null,actual:actual??null,versions});
 }
+const originalMobile=group(before.installed.mobile),candidateMobile=group(after.installed.mobile);
+for(const name of tooling){
+  const expected=[...(originalMobile.get(name)??[])].sort(),actual=[...(candidateMobile.get(name)??[])].sort();
+  if(!expected.length||JSON.stringify(expected)!==JSON.stringify(actual))result.tooling.push({name,expected,actual});
+}
 console.log(JSON.stringify(result,null,2));
-if(result.critical.length)process.exitCode=1;
+if(result.critical.length||result.tooling.length)process.exitCode=1;

@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-11  
-**Current milestone:** Pre-launch audit pass 3: pass 2 CI 48844600023 and Vercel passed; owner inventory analyzed (539 mobile / 73 API records), Bun 1.4.4 confirmed. Pin remaining measured direct dependencies and explicit native peers; add inventory comparison. New CI and isolated real lockfile generation/frozen install pending; no change to owner installation. Worklets, comprehensive audit and production gates remain open.
+**Current milestone:** Pre-launch audit pass 4: pass 3 CI 48846768435 passed; owner lockfile candidates reviewed, zero critical runtime changes but mixed Metro/codegen toolchain found. Four targeted tooling pins and stricter comparator added; candidate lockfiles not yet committed. New CI, regenerated mobile candidate, frozen installs, Worklets root cause, security audit and release gates remain open.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub native app remains the implementation authority. Owner approved the Tokea Mobile UI Concept in Lovable (project fe9b6fa2-db40-4266-b91e-32d8324444b1) as the exact visual reference for welcome, request-to-join and shared action styling; retain real API and gates, not prototype data.
 
@@ -1198,3 +1198,8 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 ### 2026-12-11 — Pre-launch audit pass 3
 - Owner full inventory captured at 5b1f601: 539 mobile entries, 472 names; 73 API entries, 73 names; root inventory empty. React DOM 19.3.1 vs React 19.3.0 is a possible peer mismatch; actual range and native APK match unverified. Bun 1.4.4 confirmed directly.
 - Pin @types/react and 11 measured API direct dependencies/devDependencies, declare three observed native peers exactly, update native-baseline.json and add compare-native-baseline.mjs. No app logic or UI changes. New CI and isolated genuine Bun lockfiles/frozen installs pending. See docs/PRELAUNCH_AUDIT.md.
+
+
+### 2026-12-11 — Pre-launch audit pass 4: review real lockfile candidates
+- Verified Pass 3 CI 48846768435 and Vercel successful. Owner uploaded Bun v2 mobile/API lockfiles and dependency diff. 672/150 lock entries; direct versions match manifests, integrity strings present. Mobile 164 changed names, API 11; zero critical runtime version changes in reported comparator, but toolchain omitted. Recorded hashes and evidence in docs/lock-candidate-review.json.
+- Mobile candidate mixed Metro 0.87.1/0.88.2, RN codegen 0.88.1/0.88.2/0.89.0 and RN Metro Config 0.89.0. Targeted four overrides to measured working versions; add tooling version-set gate. React DOM peer mismatch and Worklets cause remain unresolved. Lockfiles not yet committed; no dependency install in owner working checkout, no APK or database change. New CI, isolated regeneration and frozen tests pending. See docs/PRELAUNCH_AUDIT.md.
