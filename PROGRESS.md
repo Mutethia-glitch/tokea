@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-11  
-**Current milestone:** Patch 2.2 CI 48835900950 passed; owner confirmed local profile photo configuration, automatic sync, own/other Discover avatars, chat avatars and replacement via acceptance checklist. Owner requests original drink photographs restored; rollback only changes the default banner catalogue and associated checks/docs. Replacement CI and device visual verification pending. Worklets and pre-launch audit remain outstanding.
+**Current milestone:** Owner reports the restored-banner build works except the chat composer is hidden behind the Android keyboard. Patch 2.3 adds explicit Android keyboard avoidance, preserves fixed composer and flexible message timeline. CI and Samsung keyboard QA pending; Worklets stabilization and pre-launch audit outstanding.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub native app remains the implementation authority. Owner approved the Tokea Mobile UI Concept in Lovable (project fe9b6fa2-db40-4266-b91e-32d8324444b1) as the exact visual reference for welcome, request-to-join and shared action styling; retain real API and gates, not prototype data.
 
@@ -1167,3 +1167,8 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 ### 2026-12-11 — Restore original drink photographs
 - Patch 2.2 corrected CI run 48835900950 passed all four jobs and Vercel. Owner checked six photo sync/avatar acceptance items, including cross-account visibility and chat photos; other device tests remain unconfirmed.
 - Owner requested reverting to the first drink banners. Restored the pre-Patch-1 native catalogue from 492dcf6 (13 Unsplash IDs at original 960px/q82 plus owner-supplied Muratina). Removed active prepared-banners and local Tusker overrides; retained uniform 2:1 cover frame, same-photo beer retry, custom user banners, Kenyan welcome hero, automatic profile sync and dark chat. Existing local generated files need not be deleted or regenerated. Updated source provenance and exact ID regression checks for all categories. No API changes, new dependencies, native rebuild or migration. New CI and actual photo delivery/visual QA pending.
+
+
+### 2026-12-11 — Chat keyboard overlap fix
+- Owner reports everything works except the message field is obscured while typing on Android. Found KeyboardAvoidingView had undefined Android behavior, relying on system resize. Set Android height avoidance and iOS padding with top safe-area offset; allow message list to shrink and preserve the composer height; keep latest messages in view on list layout changes only when following the bottom. Existing keyboard focus, history pagination, host GPS and dark chat remain. Original drink photos untouched.
+- Added source regression checks for explicit keyboard avoidance and flexible list/fixed composer. No native dependency, manifest, API or schema changes; current APK can test JS patch via Metro. Actual Android IME behavior, Samsung keyboard and Gboard, multiline text, keyboard dismissal, history position and send need device validation. If keyboard events/resize remain faulty, inspect native soft-input mode and window insets before considering a native rebuild.

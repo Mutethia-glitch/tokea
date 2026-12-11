@@ -4,7 +4,7 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { MessageBox } from "@/native-cards";
 import { layout, space } from "@/theme";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView,useSafeAreaInsets } from "react-native-safe-area-context";
 import { PersonAvatar } from "@/person-avatar";
 import { chatDay,chatDateLabel,chatTimeLabel,startsMessageGroup } from "@/chat-timeline";
 const dark={bg:"#1B1B20",panel:"#27272D",line:"#393940",text:"#F5F5F7",muted:"#A8A8B2",accent:"#B9A3FF"} as const;
@@ -17,6 +17,7 @@ import { loadChat, shareMeetupLocation, sendMessage, type NativeMessage, type Sh
 
 export default function SessionChat(){
   const {id}=useLocalSearchParams<{id:string}>();
+  const insets=useSafeAreaInsets();
   const [messages,setMessages]=useState<NativeMessage[]>([]);
   const [title,setTitle]=useState("Meetup chat");
   const list=useRef<FlatList<NativeMessage>>(null);
@@ -129,8 +130,9 @@ export default function SessionChat(){
   }
   return <SafeAreaView edges={["top","bottom"]} style={{flex:1,backgroundColor:dark.bg}}>
     <StatusBar barStyle="light-content"/>
-    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==="ios"?"padding":undefined}>
-    <View style={{width:"100%",maxWidth:layout.maxWidth,alignSelf:"center",flex:1}}>
+    {/* Android edge-to-edge can leave the window full-height under the IME. Explicit avoidance shrinks the timeline instead of covering the composer. */}
+    <KeyboardAvoidingView style={{flex:1,minHeight:0}} behavior={Platform.OS==="android"?"height":"padding"} keyboardVerticalOffset={insets.top}>
+    <View style={{width:"100%",maxWidth:layout.maxWidth,alignSelf:"center",flex:1,minHeight:0}}>
       <View style={{flexDirection:"row",alignItems:"center",gap:10,paddingHorizontal:12,paddingVertical:8,borderBottomColor:dark.line,borderBottomWidth:1}}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back to chats" onPress={()=>router.back()} style={{height:44,width:44,justifyContent:"center",alignItems:"center"}}>
           <Ionicons name="arrow-back" size={24} color={dark.muted}/>
@@ -158,7 +160,8 @@ export default function SessionChat(){
         {!hasGuests?<Text style={{color:dark.muted,fontSize:11,paddingBottom:6}}>Only approved guests will see this location.</Text>:null}
       </View>:null}
       <FlatList ref={list} scrollsChildToFocus={false} removeClippedSubviews={false} keyboardShouldPersistTaps="handled" data={messages} keyExtractor={item=>item.id}
-        style={{flex:1}} maintainVisibleContentPosition={{minIndexForVisible:0}}
+        style={{flex:1,minHeight:0}} maintainVisibleContentPosition={{minIndexForVisible:0}}
+        onLayout={()=>{if(follow.current&&!loadingOlder)list.current?.scrollToEnd({animated:false});}}
         onScroll={event=>{const {contentOffset,contentSize,layoutMeasurement}=event.nativeEvent;follow.current=contentSize.height-layoutMeasurement.height-contentOffset.y<100;}}
         scrollEventThrottle={32}
         onContentSizeChange={()=>{if(follow.current&&!loadingOlder)list.current?.scrollToEnd({animated:false});}}
@@ -183,7 +186,7 @@ export default function SessionChat(){
             </View>
           </View>;
         }}/>
-      {chatOpen?<View style={{paddingHorizontal:12,paddingVertical:10,borderTopColor:dark.line,borderTopWidth:1}}>
+      {chatOpen?<View style={{flexShrink:0,paddingHorizontal:12,paddingVertical:10,borderTopColor:dark.line,borderTopWidth:1}}>
         <View style={{flexDirection:"row",alignItems:"flex-end",gap:8,backgroundColor:dark.panel,borderRadius:22,paddingHorizontal:8,paddingVertical:4}}>
           {isHost&&canShare?<Pressable accessibilityRole="button" accessibilityLabel="Send current location" onPress={confirmShare} disabled={sending||!!error} style={{width:44,height:44,alignItems:"center",justifyContent:"center"}}><Ionicons name="add" size={26} color={dark.muted}/></Pressable>:null}
           <TextInput ref={composer} accessibilityLabel="Message" showSoftInputOnFocus={true} editable={chatOpen&&!sending} value={input} onChangeText={setInput}

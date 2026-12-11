@@ -241,3 +241,6 @@ const originalBannerIds={
 for(const [category,id] of Object.entries(originalBannerIds))assert.equal(getDrinkBanner(category),`https://images.unsplash.com/${id}?auto=format&fit=crop&w=960&q=82`);
 const bannerSelectorSource=await readFile(new URL("../src/drink-photos.ts",import.meta.url),"utf8");
 assert.ok(!bannerSelectorSource.includes("PREPARED_BANNERS")&&!bannerSelectorSource.includes("LOCAL_BEER"),"Locally generated newer drink photos cannot override the original selection");
+
+// Keyboard avoidance must be active on Android as well as iOS; timeline shrinks, composer does not.
+assert.ok(chat.includes('behavior={Platform.OS==="android"?"height":"padding"}')&&chat.includes('keyboardVerticalOffset={insets.top}')&&chat.includes('style={{flex:1,minHeight:0}} maintainVisibleContentPosition')&&chat.includes('{chatOpen?<View style={{flexShrink:0,')&&chat.includes('onLayout={()=>{if(follow.current&&!loadingOlder)list.current?.scrollToEnd'),"Chat composer must remain outside the shrinking message timeline with explicit keyboard avoidance");
