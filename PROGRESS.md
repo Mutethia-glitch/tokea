@@ -2,7 +2,7 @@
 
 **Project:** Tokea (formerly named Explore in early blueprint)  
 **Last updated:** 2026-12-11  
-**Current milestone:** Patch 2.1 CI 48830793272 passed; owner reports profile photo server not configured and requests better image framing and screenshot-style chat. Patch 2.2 implements automatic local avatar configuration/retry, 2:1 default photo framing and dark grouped chat. CI/device QA pending; no native dependency or schema changes.
+**Current milestone:** Patch 2.2 CI 48835900950 passed; owner confirmed local profile photo configuration, automatic sync, own/other Discover avatars, chat avatars and replacement via acceptance checklist. Owner requests original drink photographs restored; rollback only changes the default banner catalogue and associated checks/docs. Replacement CI and device visual verification pending. Worklets and pre-launch audit remain outstanding.
 **Repository:** https://github.com/Mutethia-glitch/tokea  
 **Design source:** GitHub native app remains the implementation authority. Owner approved the Tokea Mobile UI Concept in Lovable (project fe9b6fa2-db40-4266-b91e-32d8324444b1) as the exact visual reference for welcome, request-to-join and shared action styling; retain real API and gates, not prototype data.
 
@@ -1162,3 +1162,8 @@ This status is **the owner's reported local snapshot, before this GitHub documen
 - Patch 2.2 CI run 48834685748: API foundation, build-and-test and Windows task launcher passed; native-foundation failed TypeScript TS2769 at chats/[id].tsx:131 because StatusBar no longer accepts backgroundColor. Removed unsupported prop, retained light-content status bar and dark SafeAreaView; added source regression assertion. Replacement CI and device rendering pending. No dependency changes, migration or APK rebuild.
 
 - Replacement CI 48835446667: native TypeScript passed; native display-copy test failed at line 169 because a textual search for `<FlatList` matched the new `useRef<FlatList<NativeMessage>>` type before the actual JSX. Corrected the assertion to match rendered JSX and explicitly verify all three control/list/composer indices exist in the required order. Independently checked relevant remaining avatar, sync, GPS, custom/default banner, profile, chat and status-bar source assertions against commit 5ad1143; all evaluated true. API foundation, build-and-test and Windows task launcher passed. New full CI pending; no app runtime changes.
+
+
+### 2026-12-11 — Restore original drink photographs
+- Patch 2.2 corrected CI run 48835900950 passed all four jobs and Vercel. Owner checked six photo sync/avatar acceptance items, including cross-account visibility and chat photos; other device tests remain unconfirmed.
+- Owner requested reverting to the first drink banners. Restored the pre-Patch-1 native catalogue from 492dcf6 (13 Unsplash IDs at original 960px/q82 plus owner-supplied Muratina). Removed active prepared-banners and local Tusker overrides; retained uniform 2:1 cover frame, same-photo beer retry, custom user banners, Kenyan welcome hero, automatic profile sync and dark chat. Existing local generated files need not be deleted or regenerated. Updated source provenance and exact ID regression checks for all categories. No API changes, new dependencies, native rebuild or migration. New CI and actual photo delivery/visual QA pending.

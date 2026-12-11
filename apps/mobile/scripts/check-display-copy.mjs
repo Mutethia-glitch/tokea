@@ -73,10 +73,10 @@ assert.equal(new Set(Object.values(DRINK_PHOTOS)).size,expectedCategories.length
   "Each category must have its own distinct photo");
 for(const category of expectedCategories){
   assert.ok(getDrinkBanner(category).startsWith("https://")||getDrinkBanner(category).startsWith("data:image/jpeg;base64,"),category+" banner needs a valid image source");
-  assert.equal(getDrinkBanner(category),(await import("../src/prepared-banners.ts")).PREPARED_BANNERS[category]??DRINK_PHOTOS[category],
+  assert.equal(getDrinkBanner(category),DRINK_PHOTOS[category],
     "Category banner selection must be stable after revisits");
 }
-assert.ok(DRINK_PHOTOS.Wine.includes("leleshwa.com"),
+assert.ok(DRINK_PHOTOS.Wine.includes("photo-1690986535140-dc095e75b726"),
   "Wine photo should show several glasses from the curated tasting table");
 const hostPhoto=await readFile(new URL("../app/host.tsx",import.meta.url),"utf8");
 assert.ok(hostPhoto.includes("getDrinkBanner(category)") &&
@@ -181,8 +181,8 @@ const profilePhotoSource=await readFile(new URL("../src/profile-photo.ts",import
 assert.ok(profilePhotoSource.includes("id!==expectedUserId")&&profilePhotoSource.includes("await photo.base64()")&&profile.includes("ensureProfilePhotoSynced")&&!profile.includes('label="Sync photo"'));
 assert.ok(!chat.includes("Send saved meeting place")&&!chat.includes("Send selected place")&&chat.includes("await currentMeetingPosition()")&&chat.includes("one-time position"));
 assert.ok(discover.includes("Image.prefetch(url)")&&discover.includes("warmVisibleBanners(next)")&&discover.includes(".slice(0,4)"));
-assert.ok((DRINK_PHOTOS.Beer.includes("Tusker_Lager.jpg")||DRINK_PHOTOS.Beer.startsWith("data:image/jpeg;base64,"))&&DRINK_PHOTOS.Whiskey.includes("photo-1759673953885-ed55f5d382de")&&DRINK_PHOTOS.Vodka.includes("chrome-vodka"));
-assert.ok(DRINK_PHOTOS.Wine.includes("leleshwa.com"));
+assert.ok(DRINK_PHOTOS.Beer.includes("photo-1535958636474-b021ee887b13")&&DRINK_PHOTOS.Whiskey.includes("photo-1696182736807-5d21e38056ec")&&DRINK_PHOTOS.Vodka.includes("photo-1649344860373-fd507ac705eb"));
+assert.ok(DRINK_PHOTOS.Wine.includes("photo-1690986535140-dc095e75b726"));
 console.log("Welcome, authenticated avatars, current-only location and bounded banner warming source checks passed.");
 
 // Patch 2: a default is always present; uploads are optional, owner-only editing is gated.
@@ -221,3 +221,23 @@ assert.ok(nativeCards.includes("aspectRatio:BANNER_ASPECT_RATIO")&&host.includes
 console.log("Grouped chat timeline, automatic avatar sync and uniform banner framing checks passed.");
 
 assert.ok(chat.includes('<StatusBar barStyle="light-content"/>')&&!/<StatusBar[^>]*backgroundColor=/.test(chat),"React Native status bar must use supported edge-to-edge properties");
+
+// Owner-requested rollback: pin every original remote photo, not just a sample.
+const originalBannerIds={
+  "Beer": "photo-1535958636474-b021ee887b13",
+  "Wine": "photo-1690986535140-dc095e75b726",
+  "Cocktails": "photo-1544145945-f90425340c7e",
+  "Whiskey": "photo-1696182736807-5d21e38056ec",
+  "Vodka": "photo-1649344860373-fd507ac705eb",
+  "Gin": "photo-1633119368937-9993a58cdaaa",
+  "Rum": "photo-1771962525106-260fbe4930f4",
+  "Tequila": "photo-1772651955828-0eca2fec737a",
+  "Brandy": "photo-1757694906450-39d43a74bba3",
+  "Spirits": "photo-1757889693050-e38bccb50ae9",
+  "Coffee": "photo-1509042239860-f550ce710b93",
+  "Soft drinks": "photo-1574706226623-e5cc0da928c6",
+  "Tea": "photo-1544787219-7f47ccb76574"
+};
+for(const [category,id] of Object.entries(originalBannerIds))assert.equal(getDrinkBanner(category),`https://images.unsplash.com/${id}?auto=format&fit=crop&w=960&q=82`);
+const bannerSelectorSource=await readFile(new URL("../src/drink-photos.ts",import.meta.url),"utf8");
+assert.ok(!bannerSelectorSource.includes("PREPARED_BANNERS")&&!bannerSelectorSource.includes("LOCAL_BEER"),"Locally generated newer drink photos cannot override the original selection");
