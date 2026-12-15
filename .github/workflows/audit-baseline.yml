@@ -1,0 +1,65 @@
+name: Static and dependency audit
+on:
+  push:
+    branches: [main, feat/kenya-otp-gmail-photos-push-local]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: web
+            directory: .
+          - scope: mobile
+            directory: apps/mobile
+          - scope: api
+            directory: services/api
+    name: Dependency audit (${{ matrix.scope }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Scan committed lockfile
+        working-directory: ${{ matrix.directory }}
+        shell: bash
+        run: |
+          set -o pipefail
+          test -f bun.lock
+          bun audit 2>&1 | tee "$RUNNER_TEMP/audit-${{ matrix.scope }}.txt"
+      - name: Upload advisory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit-${{ matrix.scope }}
+          path: ${{ runner.temp }}/audit-${{ matrix.scope }}.txt
+          if-no-files-found: warn
+          retention-days: 7
+  eslint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Install web tooling
+        run: bun install --frozen-lockfile
+      - name: Run configured ESLint
+        shell: bash
+        run: |
+          set -o pipefail
+          bun run lint 2>&1 | tee "$RUNNER_TEMP/eslint.txt"
+      - name: Upload ESLint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eslint-report
+          path: ${{ runner.temp }}/eslint.txt
+          if-no-files-found: warn
+          retention-days: 7
