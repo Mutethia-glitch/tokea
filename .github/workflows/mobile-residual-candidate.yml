@@ -1,0 +1,87 @@
+name: Mobile residual security candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/kenya-otp-gmail-photos-push-local]
+    paths:
+      - '.github/workflows/mobile-residual-candidate.yml'
+      - 'scripts/prepare-mobile-residual-candidate.mjs'
+permissions:
+  contents: read
+env:
+  TOKEA_DISPOSABLE_CANDIDATE: '1'
+jobs:
+  mobile-residual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Capture unchanged baseline dependency inventory
+        run: |
+          mkdir -p "$RUNNER_TEMP/mobile-residual"
+          bun install --frozen-lockfile
+          node scripts/native-baseline.mjs --full > "$RUNNER_TEMP/mobile-residual/baseline.json"
+          git diff --exit-code -- package.json bun.lock
+      - name: Prepare scoped Expo fingerprint experiment
+        run: node ../../scripts/prepare-mobile-residual-candidate.mjs
+      - name: Generate authentic candidate lockfile
+        run: bun install --lockfile-only
+      - name: Save exact generated manifest and lockfile
+        run: |
+          cp package.json bun.lock "$RUNNER_TEMP/mobile-residual/"
+          sha256sum package.json bun.lock | tee "$RUNNER_TEMP/mobile-residual/SHA256SUMS"
+          git diff -- package.json bun.lock > "$RUNNER_TEMP/mobile-residual/changes.patch"
+      - name: Verify clean frozen candidate install
+        run: |
+          rm -rf node_modules
+          bun install --frozen-lockfile
+      - name: Compare critical runtime and native build tooling
+        run: |
+          node scripts/native-baseline.mjs --full > "$RUNNER_TEMP/mobile-residual/candidate.json"
+          node scripts/compare-native-baseline.mjs "$RUNNER_TEMP/mobile-residual/baseline.json" "$RUNNER_TEMP/mobile-residual/candidate.json" | tee "$RUNNER_TEMP/mobile-residual/comparison.json"
+        shell: bash
+      - name: Verify dependency changes are limited to expected package names
+        run: |
+          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const allowed=new Set(["minimatch","brace-expansion","balanced-match","@isaacs/nonrecursive-glob-match"]);const unexpected=r.scopes.mobile.differences.filter(d=>!allowed.has(d.name));if(unexpected.length){console.error(unexpected);process.exitCode=1}console.log("Unexpected dependency version-set changes:",unexpected.length)' "$RUNNER_TEMP/mobile-residual/comparison.json"
+          bun why minimatch
+          bun why brace-expansion
+      - name: Scan experimental lockfile
+        id: audit
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          bun audit 2>&1 | tee "$RUNNER_TEMP/mobile-residual/audit.txt"
+      - name: Native source checks and Android bundle export
+        run: |
+          bun run typecheck
+          bun run test:copy
+          bun run generate:icons
+          node -e 'require("@expo/fingerprint").createFingerprintAsync(process.cwd()).then(x=>{if(!x.hash)throw Error("Fingerprint missing");console.log("Fingerprint computed")}).catch(e=>{console.error(e);process.exitCode=1})'
+          bunx --no-install expo export --platform android --output-dir .expo-dist
+      - name: Verify candidate bytes and unrelated dependencies unchanged
+        run: |
+          sha256sum -c "$RUNNER_TEMP/mobile-residual/SHA256SUMS"
+          git diff --exit-code -- ../../package.json ../../bun.lock ../../services/api/package.json ../../services/api/bun.lock
+      - name: Upload candidate for separate Windows and device QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-residual-candidate
+          path: ${{ runner.temp }}/mobile-residual/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Require successful advisory scan
+        if: always() && steps.audit.outcome != 'success'
+        run: exit 1
