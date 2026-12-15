@@ -15,7 +15,15 @@
     "typecheck": "tsc --noEmit"
   },
   "overrides": {
-    "rolldown": "1.2.1"
+    "rolldown": "1.2.1",
+    "cross-spawn": "7.1.1",
+    "shell-quote": "1.11.0",
+    "js-yaml": "4.3.2",
+    "launch-editor": "2.14.2",
+    "nanoid": "3.3.18",
+    "seroval": "1.6.11",
+    "source-map-js": "1.2.2",
+    "ws": "8.23.0"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -91,7 +99,7 @@
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "8.1.5",
-    "vitest": "^4.1.10"
+    "vite": "8.1.6",
+    "vitest": "4.1.12"
   }
 }
