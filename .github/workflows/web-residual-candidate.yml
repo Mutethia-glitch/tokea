@@ -1,0 +1,90 @@
+name: Web residual security candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/kenya-otp-gmail-photos-push-local]
+    paths:
+      - '.github/workflows/web-residual-candidate.yml'
+      - 'scripts/prepare-web-residual-candidate.mjs'
+permissions:
+  contents: read
+env:
+  TOKEA_DISPOSABLE_CANDIDATE: '1'
+jobs:
+  web-residual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Prepare scoped web dependency candidate
+        run: node scripts/prepare-web-residual-candidate.mjs
+      - name: Generate authentic lockfile
+        run: bun install --lockfile-only
+      - name: Save exact generated manifest and lockfile
+        run: |
+          mkdir -p "$RUNNER_TEMP/web-residual"
+          cp package.json bun.lock "$RUNNER_TEMP/web-residual/"
+          sha256sum package.json bun.lock | tee "$RUNNER_TEMP/web-residual/SHA256SUMS"
+          git diff -- package.json bun.lock > "$RUNNER_TEMP/web-residual/changes.patch"
+      - name: Verify frozen install
+        run: bun install --frozen-lockfile
+      - name: Inspect resolved dependency paths
+        run: |
+          bun why brace-expansion
+          bun why minimatch
+          bun why zod
+      - name: Scan candidate lockfile
+        id: audit
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          bun audit 2>&1 | tee "$RUNNER_TEMP/web-residual/audit.txt"
+      - name: Typecheck, build and tests
+        run: |
+          bun scripts/audit-active-references.mjs
+          bun run typecheck
+          bun run build
+          bun run test
+      - name: Check ESLint toolchain without applying changes
+        shell: bash
+        run: |
+          set +e
+          bunx --no-install eslint . --format json > "$RUNNER_TEMP/web-residual/eslint.json"
+          status=$?
+          set -e
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const errors=r.flatMap(f=>f.messages).filter(m=>m.severity===2&&m.ruleId!=="prettier/prettier");if(errors.length){console.error(errors);process.exitCode=1} console.log("Non-format ESLint errors:",errors.length)' "$RUNNER_TEMP/web-residual/eslint.json"
+      - name: Install browser testing runtime
+        run: |
+          bun add --no-save playwright@1.58.2
+          bunx playwright@1.58.2 install chromium
+      - name: Browser smoke test
+        run: |
+          bunx vite dev --host 127.0.0.1 --port 4173 > /tmp/tokea-preview.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true; tail -60 /tmp/tokea-preview.log' EXIT
+          bun scripts/browser-smoke.mjs
+      - name: Verify candidate bytes and unrelated locks unchanged
+        run: |
+          sha256sum -c "$RUNNER_TEMP/web-residual/SHA256SUMS"
+          git diff --exit-code -- apps/mobile/package.json apps/mobile/bun.lock services/api/package.json services/api/bun.lock
+      - name: Upload candidate for review, never auto-promote
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-residual-candidate
+          path: ${{ runner.temp }}/web-residual/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Require successful advisory scan
+        if: always() && steps.audit.outcome != 'success'
+        run: exit 1

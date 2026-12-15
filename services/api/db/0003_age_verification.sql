@@ -53,8 +53,10 @@ CREATE TABLE IF NOT EXISTS admin_invitations (
 );
 CREATE INDEX IF NOT EXISTS idx_admin_invite_email ON admin_invitations(lower(email),expires_at);
 
+-- The migrator replays historical files on existing databases. Keep this list
+-- compatible with 0014 so an existing age reminder cannot break an upgrade.
 ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_kind_check;
 ALTER TABLE notifications ADD CONSTRAINT notifications_kind_check CHECK (
   kind IN ('request_accepted','request_declined','request_received','session_cancelled',
-  'new_message','verification_submitted','verification_approved','verification_declined','verification_expired')
+  'new_message','verification_submitted','verification_approved','verification_declined','verification_expired','age_verification_required')
 );

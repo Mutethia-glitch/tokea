@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import nodemailer from "nodemailer";
 import { pool } from "./db.js";
-import { ApiError, requireAdmin, type AuthenticatedUser } from "./auth.js";
+import { ApiError, requireAdmin, requireStaffSession, type AuthenticatedUser } from "./auth.js";
 import { z } from "zod";
+import { adminInviteSmtpOptions } from "./admin-invite-smtp.js";
 
 export const invitationSchema=z.object({
   email:z.email().trim().transform(x=>x.toLowerCase()),
@@ -13,7 +14,7 @@ function smtpSettings() {
   const host=process.env.SMTP_HOST,port=Number(process.env.SMTP_PORT??"587");
   const username=process.env.SMTP_USER,password=process.env.SMTP_PASSWORD;
   const sender=process.env.ADMIN_INVITES_FROM,link=process.env.ADMIN_PANEL_URL;
-  if(!host||!username||!password||!sender||!link||
+  if(!host||!username||!password||!sender||!link||!Number.isInteger(port)||port<1||port>65535||
     !(link.startsWith("https://")||/^http:\/\/127\.0\.0\.1(:\d+)?\/admin/.test(link)))
     throw new ApiError(503,"Admin invitation email provider and panel URL are not configured.");
   return {host,port,username,password,sender,link};
@@ -32,11 +33,7 @@ export async function sendAdminInvite(actor:AuthenticatedUser,email:string) {
   const id=saved.rows[0]!.id;
   const url=smtp.link.replace(/\/$/,"") + "#invite=" + encodeURIComponent(token);
   try {
-    const mailer=nodemailer.createTransport({
-      host:smtp.host,port:smtp.port,secure:smtp.port===465,
-      auth:{user:smtp.username,pass:smtp.password},
-      tls:{rejectUnauthorized:true},
-    });
+    const mailer=nodemailer.createTransport(adminInviteSmtpOptions(smtp));
     await mailer.sendMail({
       from:smtp.sender,to:email,subject:"Tokea — invitation to review age verifications",
       text:`You have been invited to join the Tokea verification team.\nOpen this invitation on the authorized admin workspace: ${url}\nSign in with this email using the configured identity provider before accepting.\nInvitation expires in 48 hours. Do not forward this link.`,
@@ -53,14 +50,18 @@ export async function acceptAdminInvite(actor:AuthenticatedUser,token:string) {
   const db=await pool.connect();
   try{
     await db.query("BEGIN");
+    // Serialize acceptance with revocation for this verified email.
+    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",[actor.email]);
+    await requireStaffSession(actor,db);
     const r=await db.query<{id:string;email:string;role:string;expires_at:Date;accepted_at:Date|null}>(
-      "SELECT * FROM admin_invitations WHERE token_hash=$1 FOR UPDATE",[hash]);
+      "SELECT i.* FROM admin_invitations i JOIN admin_memberships m ON m.user_id=i.invited_by AND m.role='owner' WHERE i.token_hash=$1 FOR UPDATE OF i",[hash]);
     const row=r.rows[0];
     if(!row||row.accepted_at||row.expires_at.getTime()<Date.now()||row.email!==actor.email)
       throw new ApiError(403,"Invitation invalid, expired, already used or addressed to another email.");
     await db.query(`INSERT INTO admin_memberships(user_id,role) VALUES($1,'reviewer')
       ON CONFLICT(user_id) DO NOTHING`,[actor.id]);
     await db.query("UPDATE admin_invitations SET accepted_at=NOW() WHERE id=$1",[row.id]);
+    await db.query("INSERT INTO staff_security_events(actor_user_id,target_user_id,action) VALUES($1,$1,'invitation_accepted')",[actor.id]);
     await db.query("COMMIT");
     return {accepted:true,role:"reviewer"};
   }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}

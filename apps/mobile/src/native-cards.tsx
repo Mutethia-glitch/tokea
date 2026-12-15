@@ -1,63 +1,101 @@
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
-import { colors, layout } from "./theme";
+import { ImageBackground, Pressable, Text, View } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { getDrinkBanner,BANNER_ASPECT_RATIO } from "./drink-photos";
+import { useMeetupBanner } from "./meetup-banner";
+import { PremiumButton, type ButtonIcon } from "./premium-button";
+import { PersonAvatar } from "./person-avatar";
+import { colors, layout, space } from "./theme";
+import { displayCopy } from "./display-copy";
 import type { NativeSession } from "./sessions";
+import { meetupTimeLabel } from "./meetup-time";
 
-const bannerColors:Record<string,[string,string]>={
-  Beer:["#FFF6DE","#78531D"],Wine:["#FCECF3","#814563"],
-  Cocktails:["#F5E9FD","#71428B"],Muratina:["#F7F1DA","#665724"],
-  Whiskey:["#F9EBDC","#7F5832"],Vodka:["#E8F4FC","#44718A"],
-  Gin:["#E8F5EB","#3E745C"],Rum:["#FBEEE0","#82603A"],
-  Tequila:["#E6F5F4","#42796E"],Brandy:["#FCEDDE","#8A5338"],
-  Spirits:["#F0ECFA","#6B5687"],Coffee:["#F3EBE3","#755B42"],
-  "Soft drinks":["#E9F8FA","#367985"],Tea:["#EDF6E6","#56783F"],
+const bannerColors:Record<string,string>={
+  Beer:"#FFF1D6",Wine:"#F7E9F0",Cocktails:"#F1E8FF",Muratina:"#F5EEDB",
+  Whiskey:"#F8E9DA",Vodka:"#E8F2FB",Gin:"#EAF5EE",Rum:"#F8EBDA",
+  Tequila:"#E9F5F0",Brandy:"#F7EBD8",Spirits:"#F0EAFB",
+  Coffee:"#F5EEE7","Soft drinks":"#E9F7FA",Tea:"#EFF6E7",
 };
-export function Pill({selected,children,onPress}:{
-  selected:boolean;children:ReactNode;onPress:()=>void;
-}) {
-  return <Pressable onPress={onPress} accessibilityRole="button" style={{
-    borderWidth:1,borderColor:selected?colors.brand:colors.border,
-    backgroundColor:selected?colors.brandSoft:colors.card,
-    paddingHorizontal:14,minHeight:layout.tapHeight,borderRadius:23,
-    alignItems:"center",justifyContent:"center",marginRight:8,
-  }}><Text style={{fontSize:13,color:selected?colors.brand:colors.text,fontWeight:selected?"700":"500"}}>{children}</Text></Pressable>;
-}
-export function Action({label,onPress,secondary=false,disabled=false}:{
-  label:string;onPress:()=>void;secondary?:boolean;disabled?:boolean;
-}) {
-  return <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
-    style={{backgroundColor:secondary?colors.card:colors.brand,
-      borderWidth:secondary?1:0,borderColor:colors.border,borderRadius:14,minHeight:46,
-      paddingHorizontal:18,alignItems:"center",justifyContent:"center",opacity:disabled?0.55:1}}>
-    <Text style={{color:secondary?colors.text:"#FFFFFF",fontWeight:"700",fontSize:14}}>{label}</Text>
-  </Pressable>;
-}
-export function SessionCard({session,onPress}:{
-  session:NativeSession;onPress:()=>void;
-}) {
-  const [bg,ink]=bannerColors[session.category]??[colors.brandSoft,colors.brand];
+
+export function Pill({selected,children,onPress}:{selected:boolean;children:ReactNode;onPress:()=>void}){
   return <Pressable onPress={onPress} accessibilityRole="button"
-    accessibilityLabel={`${session.hostName}: ${session.title}, ${session.category}`}
-    style={{backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
-      borderRadius:layout.cardRadius,overflow:"hidden",marginBottom:layout.cardGap}}>
-    <View style={{backgroundColor:bg,paddingHorizontal:20,paddingVertical:16,minHeight:70}}>
-      <Text style={{fontSize:10,textTransform:"uppercase",letterSpacing:2,color:ink}}>Drinks & company</Text>
-      <Text style={{fontSize:20,fontWeight:"700",color:ink,marginTop:4}}>{session.category}</Text>
-    </View>
-    <View style={{padding:20}}>
-      <Text style={{color:colors.text,fontSize:16,fontWeight:"700"}}>{session.hostName}</Text>
-      <Text style={{color:colors.text,fontSize:15,marginTop:8,lineHeight:22}}>{session.title}</Text>
-      <View style={{height:1,backgroundColor:colors.border,marginVertical:14}}/>
-      <Text style={{color:colors.muted,fontSize:12,lineHeight:20}}>
-        {session.neighbourhood} · {new Date(session.startsAt).toLocaleString("en-KE",
-          {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
-      </Text>
-      <Text style={{color:colors.muted,fontSize:12,marginTop:4}}>{session.seatsLeft} seats left · View details</Text>
+    accessibilityState={{selected}} style={({pressed})=>({
+      borderWidth:1,borderColor:selected?colors.brand:colors.border,
+      backgroundColor:selected?colors.brand:colors.card,
+      paddingHorizontal:space.lg,paddingVertical:space.sm,minHeight:layout.tapHeight,borderRadius:24,alignItems:"center",
+      justifyContent:"center",flexShrink:0,opacity:pressed?.82:1,
+    })}>
+    <Text style={{fontSize:13,color:selected?"#FFFFFF":colors.muted,
+      fontWeight:selected?"700":"600"}}>{children}</Text>
+  </Pressable>;
+}
+
+export function Action({label,onPress,secondary=false,disabled=false,compact=false,icon,rightIcon,shadow=false,large=false}:{
+  label:string;onPress:()=>void;secondary?:boolean;disabled?:boolean;compact?:boolean;icon?:ButtonIcon;rightIcon?:ButtonIcon;shadow?:boolean;large?:boolean;
+}){
+  return <PremiumButton {...{label,onPress,secondary,disabled,compact,icon,rightIcon,shadow,large}}/>;
+}
+
+export function VerifiedBadge({size=19}:{size?:number}){
+  return <View accessible accessibilityLabel="Age verified" style={{width:size,height:size,alignItems:"center",justifyContent:"center"}}>
+    <Ionicons name="checkmark-circle" color="#1684E8" size={size}/>
+  </View>;
+}
+export function SessionCard({session,onPress}:{session:NativeSession;onPress:()=>void}){
+  const bg=bannerColors[session.category]??colors.brandSoft;
+  const banner=useMeetupBanner(session,getDrinkBanner(session.category));
+  return <Pressable onPress={onPress} accessibilityRole="button"
+    accessibilityLabel={displayCopy(session.hostName)+": "+displayCopy(session.title)+", "+session.category}
+    style={({pressed})=>({backgroundColor:colors.card,borderWidth:1,borderColor:colors.border,
+      borderRadius:layout.cardRadius,overflow:"hidden",marginBottom:layout.cardGap,opacity:pressed?.93:1})}>
+    <ImageBackground source={{uri:banner.uri}} onError={banner.onError}
+      resizeMode={banner.resizeMode} style={{backgroundColor:bg,aspectRatio:BANNER_ASPECT_RATIO,justifyContent:"space-between"}}>
+      <View style={{alignSelf:"flex-start",margin:14,backgroundColor:"rgba(24,19,40,.78)",
+        borderRadius:50,paddingVertical:7,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:6}}>
+        <Ionicons name="wine-outline" color="#FFF" size={13}/>
+        <Text style={{fontSize:11,color:"#FFF",fontWeight:"700"}}>{displayCopy(session.category)}</Text>
+      </View>
+      <View style={{alignSelf:"flex-end",margin:12,backgroundColor:"rgba(255,255,255,.94)",
+        borderRadius:50,paddingVertical:7,paddingHorizontal:11}}>
+        <Text style={{fontSize:11,color:colors.ink,fontWeight:"700"}}>{session.seatsLeft} seats left</Text>
+      </View>
+    </ImageBackground>
+    <View style={{padding:layout.cardPadding}}>
+      <Text style={{color:colors.ink,fontSize:18,lineHeight:25,fontWeight:"800",
+        letterSpacing:-.25}} numberOfLines={2}>{displayCopy(session.title)}</Text>
+      {session.bio?.trim()?<Text numberOfLines={3} style={{fontSize:14,color:colors.muted,lineHeight:21,marginTop:space.sm}}>{displayCopy(session.bio)}</Text>:null}
+      <View style={{flexDirection:"row",alignItems:"center",gap:space.md,marginTop:space.lg}}>
+        <PersonAvatar userId={session.hostId} name={session.hostName} hasPhoto={session.hostHasPhoto}
+          photoVersion={session.hostPhotoVersion} size={48}/>
+        <View style={{flex:1,flexDirection:"row",alignItems:"center",gap:4}}>
+          <Text style={{color:colors.muted,fontSize:12,flexShrink:1}} numberOfLines={1}>Hosted by <Text style={{fontWeight:"700",color:colors.text}}>{displayCopy(session.hostName)}</Text></Text>
+          {session.hostVerified===true?<VerifiedBadge size={16}/>:null}
+        </View>
+        <Ionicons name="arrow-forward-circle-outline" color={colors.brand} size={24}/>
+      </View>
+      <View style={{height:1,backgroundColor:colors.border,marginVertical:space.md}}/>
+      <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",columnGap:space.lg,rowGap:space.sm}}>
+        <View style={{flexDirection:"row",alignItems:"center",gap:space.xs,maxWidth:"100%",flexShrink:1}}>
+          <Ionicons name="location-outline" color={colors.brand} size={16}/>
+          <Text style={{fontSize:13,color:colors.muted,flexShrink:1}}>{displayCopy(session.neighbourhood)}</Text>
+        </View>
+        <View style={{flexDirection:"row",alignItems:"center",gap:space.xs,maxWidth:"100%",flexShrink:1}}>
+          <Ionicons name="time-outline" color={colors.brand} size={16}/>
+          <Text style={{fontSize:13,color:colors.muted,flexShrink:1}}>{meetupTimeLabel(session.startsAt)}</Text>
+        </View>
+      </View>
+      {session.distanceLabel?<View style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:6,marginTop:space.md,paddingHorizontal:space.md,paddingVertical:space.sm,borderRadius:12,backgroundColor:colors.brandPale}}>
+        <Ionicons name="navigate-outline" color={colors.brand} size={13}/>
+        <Text style={{fontSize:11,fontWeight:"700",color:colors.brand}}>{session.distanceLabel}</Text>
+      </View>:null}
     </View>
   </Pressable>;
 }
-export function MessageBox({text}:{text:string}) {
-  return <View style={{padding:16,backgroundColor:colors.brandSoft,borderRadius:18,marginBottom:16}}>
-    <Text style={{fontSize:13,color:colors.text,lineHeight:20}}>{text}</Text>
+
+export function MessageBox({text}:{text:string}){
+  return <View style={{padding:layout.cardPadding,backgroundColor:colors.brandPale,borderRadius:layout.controlRadius,
+    marginBottom:16,borderWidth:1,borderColor:"#E9DFFC",flexDirection:"row",gap:10,alignItems:"flex-start"}}>
+    <Ionicons name="information-circle-outline" size={19} color={colors.brand}/>
+    <Text style={{fontSize:13,color:colors.text,lineHeight:21,flex:1}}>{displayCopy(text)}</Text>
   </View>;
 }

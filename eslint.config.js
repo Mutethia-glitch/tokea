@@ -36,5 +36,15 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // Metro's static asset requires are intentional and must remain statically analyzable.
+    files: ["apps/mobile/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-require-imports": [
+        "error",
+        { allow: ["^\\.\\./assets/(?:brand-mark\\.png|InstrumentSerif-Regular\\.ttf|Manrope\\.ttf)$"] },
+      ],
+    },
+  },
   eslintPluginPrettier,
 );

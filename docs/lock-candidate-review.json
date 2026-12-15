@@ -1,0 +1,90 @@
+{
+  "capturedAt": "2026-12-11",
+  "sourceCommit": "a54ea0ec3e1a4b366c8482fdfd87c6f325dcd8d9",
+  "source": "Owner-uploaded isolated worktree candidate lockfiles and dependency diff",
+  "status": "candidate; not production approved",
+  "mobile": {
+    "sha256": "1351b81432b032e23382b56877205514ec35a8e98e30c4509a6e0fd9368de1f3",
+    "bytes": 185453,
+    "lockfileVersion": 2,
+    "lockEntries": 672,
+    "installedBefore": 539,
+    "installedAfter": 625,
+    "changedNames": 164
+  },
+  "api": {
+    "sha256": "156729496ebb34657754e04249146d76509c2e39573b414db2e365754a0aec76",
+    "bytes": 36677,
+    "lockfileVersion": 2,
+    "lockEntries": 150,
+    "installedBefore": 73,
+    "installedAfter": 74,
+    "changedNames": 11
+  },
+  "criticalRuntimeDifferences": [],
+  "toolingFindings": [
+    {
+      "name": "@expo/cli",
+      "from": [
+        "58.1.21"
+      ],
+      "to": [
+        "58.1.24"
+      ]
+    },
+    {
+      "name": "@expo/metro-config",
+      "from": [
+        "58.0.23"
+      ],
+      "to": [
+        "58.0.26"
+      ]
+    },
+    {
+      "name": "babel-preset-expo",
+      "from": [
+        "58.0.26"
+      ],
+      "to": [
+        "58.0.29"
+      ]
+    },
+    {
+      "name": "@react-native/metro-config",
+      "from": [
+        "0.88.1"
+      ],
+      "to": [
+        "0.89.0"
+      ]
+    },
+    {
+      "name": "@react-native/codegen",
+      "from": [
+        "0.88.1"
+      ],
+      "to": [
+        "0.88.1",
+        "0.88.2",
+        "0.89.0"
+      ]
+    },
+    {
+      "name": "metro",
+      "from": [
+        "0.87.1"
+      ],
+      "to": [
+        "0.87.1",
+        "0.88.2"
+      ]
+    }
+  ],
+  "limitations": [
+    "Lockfile workspace dependencies and top-level resolutions matched pinned manifests; all inspected package records contain sha512 integrity strings, not independently downloaded/recomputed tarball hashes.",
+    "The original report's comparator omitted build tooling; zero critical differences is not sufficient for release.",
+    "Owner supplied files, not independently executed frozen-install logs. Candidate API includes newer test/build tooling; no isolated API runtime tests against this exact lockfile yet.",
+    "React DOM 19.3.1 declares React ^19.3.1 while React is 19.3.0; known baseline mismatch, investigate separately. No broad forced downgrade or native APK change."
+  ]
+}

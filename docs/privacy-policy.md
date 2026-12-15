@@ -1,18 +1,36 @@
 # Tokea Privacy Policy — draft update
 
 **Original effective date:** 16 November 2026
-**Age-verification revisions:** 19 November 2026
-**Status:** Proposed policy for the native Tokea app; **not yet operational or legally approved**. No public support or contact email is supplied at this stage.
+**Age-verification revisions:** 19 November 2026; readiness review 8 December 2026
+**Status:** Proposed policy for the native Tokea app; **not yet operational or legally approved**. Controller legal identity, address, privacy contact and applicable registration details are not confirmed. Do not publish as final notice. See [privacy readiness pack](privacy-readiness/README.md).
 
 ## Who may use Tokea
 
 Tokea is intended only for people aged 18 or older in Kenya. A signed-in account that has not completed age verification may browse available public sessions and manage its own profile. Hosting a session, sending or accepting joining requests and participating in private session chats require a successful age review.
 
+## Account sign-in, profile pictures and notifications
+
+To sign in, Tokea collects a Kenyan mobile number and sends a one-time code through Africa's Talking, a third-party SMS provider. SMS delivery requires sharing the destination mobile number and code with the provider. Tokea stores a cryptographic hash of the temporary code, not the plaintext code, and keeps limited throttling and account-session records to prevent abuse. Login sessions can be revoked.
+
+Your chosen display name and **optional public profile photo** are shown to other signed-in members on your sessions. A copy is retained in your device's persistent Tokea storage until you remove it, sign out and use account-specific data as applicable, or uninstall the app. If you enable backend photo sync, a resized, encrypted copy is stored separately from age-verification documents and remains until you change/remove it or request deletion under applicable retention rules. Profile photos are **not** subject to the 24-hour ID-photo deletion rule, because they are voluntary profile content. Originals in your phone's gallery are not removed.
+
+If you opt in to phone notifications, Tokea stores an Expo push device token and may relay notifications through Expo, Firebase Cloud Messaging (Android), and Apple Push Notification service (iOS). Notification text is designed not to include the raw private chat or ID photo. You can turn off system notification permission and revoke a device token.
+
+For staff account management, administrator invitations are sent through Gmail SMTP to the invited email address. Administrators authenticate using Google sign-in; the service verifies the Google email and records the staff role and review audit trail.
+
+These are planned production flows; limited local SMS sandbox and staff Google authentication have been tested. Production processing and vendor contracts/transfer safeguards remain unapproved. The specific provider countries, retention and disclosures will be confirmed before launch.
+
+## Optional nearby discovery and meetup areas
+
+After sign-in, Tokea asks for optional foreground device location and reduces it to an approximate grid (about 220 metres near the equator) before sending it in a discovery request. The server ranks nearby posts and returns broad straight-line distance bands. Viewer points are not persisted in the database. There is no background tracking. You can decline permission or revoke it in device Settings and still browse.
+
+Hosts enter a public venue name and general area. The name is stored separately from public discovery and is shared only when the host explicitly sends it to the approved meetup group. Approved later members may also see it while the meetup is active. Guests can open a Google Maps search link containing the host-entered venue and area (legacy pins use coordinates) or ask for directions in chat. Tokea does not call Google Places or send a search query to Google until a member opens the external link. Optional device geocoding of the general area alone enables approximate distance sorting; it may send that area to the device geocoding provider. If unavailable, no distance is shown. Private venue records and area cells are removed after meetup ends or on takedown; downtime may delay cleanup. Recipients may retain copies. Do not publish private addresses or exact venue names in public titles/bios. Review privacy, device geocoder terms and expiry/abuse safeguards before production.
+
 ## Personal information we collect for age verification
 
 To verify that you are an adult, Tokea requests (a) a clear picture of a government-issued photo identity document with a visible date of birth and (b) a clear selfie of the person applying. An authorized human reviewer visually checks that the date of birth shows 18+ and that the face reasonably matches the document. We do not need to retain an ID number in a separate searchable profile field or produce a facial-recognition template. We may also retain a limited review record: your account ID, submission time, review status, reviewer identifier, decision date, and any decline reason.
 
-We ask for informed, explicit consent on the submission page before accepting the review application. If you do not upload documents, you may still browse publicly available sessions, but cannot host, send join requests or use private session chat.
+The proposed interface requests explicit consent before upload. The current timestamp is not a complete consent-version/withdrawal system, and whether this conditional collection has a valid legal basis and is necessary remains under review. We will assess less intrusive age-assurance alternatives and appropriate handling of suspected underage applicants before launch. If you do not upload documents, you may still browse publicly available sessions, but cannot host, send join requests or use private session chat.
 
 ## Limited purpose and access
 
@@ -42,4 +60,6 @@ We intend to protect the images during the short retention period using encrypti
 
 This draft must be reviewed for compliance with the **Kenya Data Protection Act, 2019**, regulations and ODPC guidance. Government ID photos and identifiable face images involve highly sensitive personal information and may trigger additional data protection obligations, including a data protection impact assessment (DPIA), appropriate lawful processing conditions and ODPC registration obligations. No live ID/selfie collection should start before these issues and operational safeguards are resolved.
 
-**The software is currently being built and tested locally. No production identity collection, email invitation delivery or phone-push service has been activated.**
+**The software is currently being built and tested locally. No real ID intake, production phone-push service or monitoring email delivery is approved or enabled. Limited development sign-in tests have taken place.**
+
+Before publication, add the approved controller/contact and privacy rights channel, full processing/recipient/transfer disclosures, lawful bases, retention schedule, complaint/appeal and withdrawal procedures. See [DPIA draft](privacy-readiness/DPIA.md) and [launch gate](privacy-readiness/LAUNCH_GATE.md).

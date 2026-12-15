@@ -8,7 +8,12 @@ try {
   const migrations=(await readdir(dir)).filter(f=>/^\d+_.*\.sql$/.test(f)).sort();
   for(const file of migrations) {
     const sql=await readFile(new URL(file,dir),"utf8");
-    await db.query(sql); // additive, idempotent schema files; no external services.
+    try {
+      await db.query(sql); // additive, idempotent schema files; no external services.
+    } catch (error) {
+      console.error("Failed migration:", file);
+      throw error;
+    }
     console.log("Applied",file);
   }
 } finally { await db.end(); }

@@ -18,6 +18,8 @@ export async function requestToJoin(actorId:string,sessionId:string,input:z.infe
       "SELECT host_user_id,status,guest_capacity,ends_at FROM sessions WHERE id=$1 FOR UPDATE",[sessionId]);
     const s=ses.rows[0];
     if(!s)throw new ApiError(404,"Session not found.");
+    const eligible=await db.query("SELECT id FROM users WHERE id IN ($1,$2) AND is_active AND age_verified_at IS NOT NULL",[s.host_user_id,actorId]);
+    if(s.host_user_id!==actorId&&eligible.rowCount!==2)throw new ApiError(403,"Meetup or account unavailable.");
     if(s.host_user_id===actorId)throw new ApiError(409,"You cannot request your own session.");
     if(s.status!=="open"||s.ends_at.getTime()<=Date.now())throw new ApiError(409,"Session is no longer open.");
     const block=await db.query<{blocked:boolean}>(`SELECT EXISTS(
@@ -59,10 +61,16 @@ export async function requestToJoin(actorId:string,sessionId:string,input:z.infe
 export async function listRequests(actorId:string) {
   type Row={id:string;session_id:string;title:string;category:string;neighbourhood:string;
     host_user_id:string;host_name:string;applicant_user_id:string;applicant_name:string;
-    party_size:number;intro:string;status:string;created_at:Date};
+    party_size:number;intro:string;status:string;created_at:Date;session_open:boolean;chat_available:boolean;can_accept:boolean};
   const query=`SELECT r.id,r.session_id,s.title,s.category,s.neighbourhood,s.host_user_id,
     h.display_name AS host_name,r.applicant_user_id,a.display_name AS applicant_name,
-    r.party_size,r.intro,r.status,r.created_at
+    r.party_size,r.intro,r.status,r.created_at,
+    (s.status='open' AND s.ends_at>NOW()) AS session_open,
+    (r.status='accepted' AND h.is_active AND h.age_verified_at IS NOT NULL AND a.is_active AND a.age_verified_at IS NOT NULL
+      AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id=h.id AND b.blocked_user_id=a.id) OR (b.blocker_user_id=a.id AND b.blocked_user_id=h.id))) AS chat_available,
+    (r.status='pending' AND s.status='open' AND s.ends_at>NOW() AND h.is_active AND h.age_verified_at IS NOT NULL AND a.is_active AND a.age_verified_at IS NOT NULL
+      AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_user_id=h.id AND b.blocked_user_id=a.id) OR (b.blocker_user_id=a.id AND b.blocked_user_id=h.id))
+      AND r.party_size<=s.guest_capacity-COALESCE((SELECT SUM(ar.party_size) FROM join_requests ar WHERE ar.session_id=s.id AND ar.status='accepted'),0)) AS can_accept
     FROM join_requests r JOIN sessions s ON s.id=r.session_id
     JOIN users h ON h.id=s.host_user_id JOIN users a ON a.id=r.applicant_user_id`;
   const [incoming,sent]=await Promise.all([
@@ -72,7 +80,7 @@ export async function listRequests(actorId:string) {
   const convert=(r:Row)=>({id:r.id,sessionId:r.session_id,title:r.title,category:r.category,
     neighbourhood:r.neighbourhood,hostId:r.host_user_id,hostName:r.host_name,
     applicantId:r.applicant_user_id,applicantName:r.applicant_name,partySize:r.party_size,
-    intro:r.intro,status:r.status,createdAt:r.created_at});
+    intro:r.intro,status:r.status,createdAt:r.created_at,sessionOpen:r.session_open,chatAvailable:r.chat_available,canAccept:r.can_accept});
   return {incoming:incoming.rows.map(convert),sent:sent.rows.map(convert)};
 }
 

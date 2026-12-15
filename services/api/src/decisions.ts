@@ -11,8 +11,8 @@ export async function decideJoinRequest(actorId: string, sessionId: string, requ
     await connection.query("BEGIN");
     // Locking the session serializes concurrent approvals to prevent overbooking.
     const sessionResult = await connection.query<{
-      id: string; host_user_id: string; status: "open" | "paused" | "ended"; guest_capacity: number;
-    }>("SELECT id, host_user_id, status, guest_capacity FROM sessions WHERE id=$1 FOR UPDATE", [sessionId]);
+      id: string; host_user_id: string; status: "open" | "paused" | "ended"; guest_capacity: number; ends_at: Date;
+    }>("SELECT id, host_user_id, status, guest_capacity, ends_at FROM sessions WHERE id=$1 FOR UPDATE", [sessionId]);
     const session = sessionResult.rows[0];
     if (!session) throw new ApiError(404, "Session not found.");
     if (session.host_user_id !== actorId) throw new ApiError(403, "Only the host can decide a request.");
@@ -28,6 +28,11 @@ export async function decideJoinRequest(actorId: string, sessionId: string, requ
       return { decision, alreadyProcessed: true };
     }
 
+    if(decision==="accepted"){
+      if(session.ends_at.getTime()<=Date.now())throw new ApiError(409,"This meetup has ended.");
+      const eligible=await connection.query("SELECT id FROM users WHERE id IN ($1,$2) AND is_active AND age_verified_at IS NOT NULL",[actorId,request.applicant_user_id]);
+      if(eligible.rowCount!==2)throw new ApiError(403,"Host or guest is no longer eligible.");
+    }
     const [seats, blockResult] = await Promise.all([
       connection.query<{ count: string }>("SELECT COALESCE(SUM(party_size),0)::text AS count FROM join_requests WHERE session_id=$1 AND status='accepted'", [sessionId]),
       connection.query<{ blocked: boolean }>(
