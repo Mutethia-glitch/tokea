@@ -100,7 +100,7 @@ export async function signOut(){
   try{
     await refreshing?.catch(()=>{});
     const secret=await SecureStore.getItemAsync(refreshKey);
-    try{const {unregisterPhonePushForSignOut}=await import("./push");await unregisterPhonePushForSignOut();}catch{}
+    try{const {unregisterPhonePushForSignOut}=await import("./push");await unregisterPhonePushForSignOut();}catch{/* Push cleanup is best effort; local sign-out must continue. */}
     await mutate(clearStored);
     if(secret)await authCall("/v1/auth/sign-out",{refreshToken:secret}).catch(()=>{});
   }finally{signingOut=false;}

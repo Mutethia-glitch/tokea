@@ -17,7 +17,7 @@ async function detect(){
   if(pos.coords.accuracy!==null&&pos.coords.accuracy>500)return null;
   const point={latitude:Math.round(pos.coords.latitude*500)/500,longitude:Math.round(pos.coords.longitude*500)/500};
   let label="";
-  try{label=generalArea((await Location.reverseGeocodeAsync(point))[0]);}catch{}
+  try{label=generalArea((await Location.reverseGeocodeAsync(point))[0]);}catch{/* Reverse geocoding is optional; retain the coarse point without a label. */}
   return {point,label};
 }
 export function automaticNearbyArea(){

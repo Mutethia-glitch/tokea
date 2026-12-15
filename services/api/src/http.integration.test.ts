@@ -26,6 +26,13 @@ async function close(server?: Server) {
   await new Promise<void>((resolve, reject) => server.close((e) => e ? reject(e) : resolve()));
 }
 
+type TestJson = Record<string, unknown> & {
+  session?: { isHost?: boolean };
+  chats?: Array<{ sessionId: string }>;
+  messages?: Array<{ text: string }>;
+  sharedLocation?: { name?: string } | null;
+};
+
 async function request(path: string, token?: string, method = "GET", body?: object) {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -33,7 +40,7 @@ async function request(path: string, token?: string, method = "GET", body?: obje
   const response = await fetch(apiBase + path, {
     method, headers, ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  const json = await response.json() as Record<string, any>;
+  const json = await response.json() as TestJson;
   return { status: response.status, json };
 }
 
@@ -77,8 +84,8 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
        ($4,'Declined synthetic account',NULL),($5,'Synthetic Google owner',NULL)`,
       [hostId,applicantId,unverifiedId,declinedId,staffId],
     );
-    await pool.query("INSERT INTO admin_memberships(user_id,role) VALUES($1,\'owner\')",[staffId]);
-    await pool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES($1,$2,\'ci-fake-oidc-subject\')",["ci-owner@tokea.example",staffId]);
+    await pool.query("INSERT INTO admin_memberships(user_id,role) VALUES($1,'owner')",[staffId]);
+    await pool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES($1,$2,'ci-fake-oidc-subject')",["ci-owner@tokea.example",staffId]);
     await pool.query("INSERT INTO users(id,display_name) VALUES($1,'Synthetic reviewer')",[reviewerId]);
     await pool.query("INSERT INTO admin_memberships(user_id,role) VALUES($1,'reviewer')",[reviewerId]);
     await pool.query("INSERT INTO staff_google_identities(email,user_id,google_subject) VALUES('ci-reviewer@tokea.example',$1,'ci-fake-reviewer-subject')",[reviewerId]);
@@ -174,11 +181,11 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect(discovered.status).toBe(200);
     expect((discovered.json.sessions as {id:string}[]).some(s => s.id === sessionId)).toBe(true);
     const hostView = await request(`/v1/sessions/${sessionId}`, hostToken);
-    expect(hostView.json.session.isHost).toBe(true);
+    expect(hostView.json.session?.isHost).toBe(true);
     const hostChats=await request("/v1/chats",hostToken);
     expect(hostChats.status).toBe(200);
-    expect(hostChats.json.chats.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(true);
-    expect((await request("/v1/chats",applicantToken)).json.chats.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(false);
+    expect(hostChats.json.chats?.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(true);
+    expect((await request("/v1/chats",applicantToken)).json.chats?.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(false);
     expect((await request("/v1/chats",unverifiedToken)).status).toBe(403);
     expect((await request(`/v1/sessions/${sessionId}/messages`,hostToken)).json.locationStatus).toBe("missing");
     const ownMessage=await request(`/v1/sessions/${sessionId}/messages`,hostToken,"POST",{text:"Host before approval"});
@@ -186,12 +193,12 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect((await request(`/v1/sessions/${sessionId}/share-location`,hostToken,"POST",{venueName:"Synthetic public café"})).status).toBe(200);
     expect((await request(`/v1/sessions/${sessionId}/share-location`,hostToken,"POST",{})).status).toBe(200);
     const reopened=await request(`/v1/sessions/${sessionId}/messages`,hostToken);
-    expect(reopened.json.messages.map((m:{text:string})=>m.text)).toEqual(["Host before approval","Meeting location shared"]);
+    expect(reopened.json.messages?.map((m:{text:string})=>m.text)).toEqual(["Host before approval","Meeting location shared"]);
     expect(reopened.json.locationStatus).toBe("shared");
     expect(reopened.json.isHost).toBe(true);
-    expect(reopened.json.sharedLocation.name).toBe("Synthetic public café");
+    expect(reopened.json.sharedLocation?.name).toBe("Synthetic public café");
     const guestView = await request(`/v1/sessions/${sessionId}`, applicantToken);
-    expect(guestView.json.session.isHost).toBe(false);
+    expect(guestView.json.session?.isHost).toBe(false);
     expect(guestView.json.session).not.toHaveProperty("latitude");
   });
 
@@ -210,10 +217,10 @@ describe.skipIf(!enabled)("Signed-JWT authenticated HTTP lifecycle on loopback",
     expect((await request(`/v1/sessions/${sessionId}/requests/${requestId}/decision`,
       hostToken,"POST",{decision:"accepted"})).status).toBe(200);
     const acceptedChats=await request("/v1/chats",applicantToken);
-    expect(acceptedChats.json.chats.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(true);
+    expect(acceptedChats.json.chats?.some((s:{sessionId:string})=>s.sessionId===sessionId)).toBe(true);
     const approvedHistory=await request(`/v1/sessions/${sessionId}/messages`,applicantToken);
-    expect(approvedHistory.json.sharedLocation.name).toBe("Synthetic public café");
-    expect(approvedHistory.json.messages.map((m:{text:string})=>m.text)).toContain("Host before approval");
+    expect(approvedHistory.json.sharedLocation?.name).toBe("Synthetic public café");
+    expect(approvedHistory.json.messages?.map((m:{text:string})=>m.text)).toContain("Host before approval");
     const applicantInbox = await request("/v1/notifications", applicantToken);
     expect((applicantInbox.json.notifications as {kind:string}[]).some(n=>n.kind==="request_accepted")).toBe(true);
     expect((await request(`/v1/sessions/${sessionId}/requests/${requestId}/decision`,

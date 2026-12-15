@@ -52,7 +52,7 @@ export default function HostScreen(){
   async function pickBanner(){
     if(picking||busy)return;setPicking(true);
     try{const next=await chooseMeetupBanner();if(next)setBanner(next);}
-    catch(e){Alert.alert("Couldn\'t choose banner",e instanceof Error?e.message:"Try another photo.");}
+    catch(e){Alert.alert("Couldn't choose banner",e instanceof Error?e.message:"Try another photo.");}
     finally{setPicking(false);}
   }
 

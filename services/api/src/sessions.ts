@@ -124,7 +124,7 @@ export async function createSession(actorId:string,input:z.infer<typeof createSe
 }
 
 export async function purgeEndedMeetupAreas(){
-  await pool.query("DELETE FROM session_banners b USING sessions s WHERE b.session_id=s.id AND (s.ends_at<=NOW() OR s.status=\'ended\')");
+  await pool.query("DELETE FROM session_banners b USING sessions s WHERE b.session_id=s.id AND (s.ends_at<=NOW() OR s.status='ended')");
   await pool.query("UPDATE sessions SET area_lat_cell=NULL,area_lon_cell=NULL WHERE (ends_at<=NOW() OR status='ended') AND area_lat_cell IS NOT NULL");
   await pool.query("DELETE FROM session_meetup_places p USING sessions s WHERE p.session_id=s.id AND (s.ends_at<=NOW() OR s.status='ended')");
 }

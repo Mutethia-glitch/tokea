@@ -1,0 +1,167 @@
+name: Isolated remediation candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/kenya-otp-gmail-photos-push-local]
+    paths:
+      - '.github/workflows/remediation-candidates.yml'
+      - 'scripts/prepare-dependency-candidate.mjs'
+permissions:
+  contents: read
+env:
+  TOKEA_DISPOSABLE_CANDIDATE: '1'
+jobs:
+  dependency-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: api
+            directory: services/api
+          - scope: web-critical
+            directory: .
+          - scope: web-followup
+            directory: .
+          - scope: mobile-experiment
+            directory: apps/mobile
+    name: Candidate (${{ matrix.scope }})
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: tokea_ci
+          POSTGRES_PASSWORD: tokea_ci
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d tokea_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Verify proposed registry versions and prepare manifest
+        run: node scripts/prepare-dependency-candidate.mjs ${{ matrix.scope }}
+      - name: Generate authentic candidate lockfile
+        working-directory: ${{ matrix.directory }}
+        run: bun install --lockfile-only
+      - name: Capture generated file digests
+        working-directory: ${{ matrix.directory }}
+        run: sha256sum package.json bun.lock
+      - name: Verify candidate frozen install
+        working-directory: ${{ matrix.directory }}
+        run: bun install --frozen-lockfile
+      - name: Scan candidate lockfile
+        id: candidate-audit
+        if: success()
+        continue-on-error: true
+        working-directory: ${{ matrix.directory }}
+        shell: bash
+        run: |
+          set -o pipefail
+          bun audit 2>&1 | tee "$RUNNER_TEMP/candidate-audit.txt"
+      - name: Typecheck
+        working-directory: ${{ matrix.directory }}
+        run: bun run typecheck
+      - name: API compile and isolated integration tests
+        if: matrix.scope == 'api'
+        working-directory: services/api
+        env:
+          DATABASE_URL: postgresql://postgres:tokea_ci@127.0.0.1:5432/tokea_ci
+        run: |
+          bun run build
+          bun scripts/migrate.mjs
+          bun run test
+      - name: Web build and tests
+        if: startsWith(matrix.scope, 'web-')
+        run: |
+          bun run build
+          bun run test
+      - name: Native experimental checks
+        if: matrix.scope == 'mobile-experiment'
+        working-directory: apps/mobile
+        run: |
+          bun run test:copy
+          bun run generate:icons
+          node -e 'require("@expo/fingerprint").createFingerprintAsync(process.cwd()).then(x=>console.log("Fingerprint computed:",!!x.hash)).catch(e=>{console.error(e);process.exitCode=1})'
+          bunx --no-install expo export --platform android --output-dir .expo-dist
+      - name: Capture candidate metadata
+        if: always()
+        working-directory: ${{ matrix.directory }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/candidate"
+          cp package.json bun.lock "$RUNNER_TEMP/candidate/"
+          if test -f "$RUNNER_TEMP/candidate-audit.txt"; then cp "$RUNNER_TEMP/candidate-audit.txt" "$RUNNER_TEMP/candidate/"; fi
+          git diff -- package.json bun.lock > "$RUNNER_TEMP/candidate/changes.patch"
+          sha256sum package.json bun.lock > "$RUNNER_TEMP/candidate/SHA256SUMS"
+      - name: Upload candidate for review (not automatically promoted)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remediation-${{ matrix.scope }}
+          path: ${{ runner.temp }}/candidate/
+          retention-days: 14
+      - name: Require successful advisory scan
+        if: always() && steps.candidate-audit.outcome != 'success'
+        run: exit 1
+  lint-format-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - run: bun install --frozen-lockfile
+      - name: Apply only layout-class ESLint fixes in disposable checkout
+        id: layout
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          bunx --no-install eslint . --fix --fix-type layout 2>&1 | tee "$RUNNER_TEMP/layout-lint.txt"
+      - name: Root checks
+        run: |
+          bun run typecheck
+          bun run test
+          bun run build
+      - name: Native source checks
+        working-directory: apps/mobile
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun run test:copy
+      - name: API typecheck
+        working-directory: services/api
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+      - name: Save formatting-only candidate
+        if: always()
+        run: |
+          git diff --binary > "$RUNNER_TEMP/formatting.patch"
+          git diff --stat
+      - name: Upload format candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatting-candidate
+          path: |
+            ${{ runner.temp }}/formatting.patch
+            ${{ runner.temp }}/layout-lint.txt
+          retention-days: 14
+      - name: Require successful lint
+        if: always() && steps.layout.outcome != 'success'
+        run: exit 1

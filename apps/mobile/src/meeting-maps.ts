@@ -36,6 +36,6 @@ export function parseSelectedPlace(value:string):SharedMeetingPlace|null{
       return {name:(name.trim()||"Selected meeting location").slice(0,120),latitude,longitude};
     }
     if(name.trim().length>=2&&name.length<=120&&/\p{L}/u.test(name)&&!/[\r\n]/.test(name))return {name:name.trim()};
-  }catch{}
+  }catch{/* Malformed URLs are rejected below. */}
   return null;
 }
